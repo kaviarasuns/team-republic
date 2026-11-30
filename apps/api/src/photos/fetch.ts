@@ -8,7 +8,7 @@ import { PhotoImportError } from "./store-photo.ts";
 /** Sent with every photo-import request. Generic on purpose: no personal contact details. */
 export const PHOTO_USER_AGENT = "TeamRepublicPhotoImport/0.1";
 
-const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
+export const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
 export const photoCacheRoot = path.join(repoRoot, ".cache", "photos");
 
 const errorText = (cause: unknown): string =>
@@ -19,9 +19,9 @@ const retrySchedule = Schedule.exponential(Duration.seconds(2));
 
 class RetryableHttpError extends Error {}
 
-const fetchOnce = async (url: string, accept: string): Promise<Uint8Array> => {
+const fetchOnce = async (url: string, accept: string, userAgent: string): Promise<Uint8Array> => {
   const response = await fetch(url, {
-    headers: { "User-Agent": PHOTO_USER_AGENT, Accept: accept },
+    headers: { "User-Agent": userAgent, Accept: accept },
     redirect: "follow",
     signal: AbortSignal.timeout(30_000),
   });
@@ -33,9 +33,9 @@ const fetchOnce = async (url: string, accept: string): Promise<Uint8Array> => {
 };
 
 /** GET with retries. Fails with PhotoImportError naming the URL. */
-export const fetchBytes = (url: string, accept = "*/*") =>
+export const fetchBytes = (url: string, accept = "*/*", userAgent = PHOTO_USER_AGENT) =>
   Effect.tryPromise({
-    try: () => fetchOnce(url, accept),
+    try: () => fetchOnce(url, accept, userAgent),
     catch: (cause) => cause,
   }).pipe(
     Effect.retry({
@@ -64,22 +64,34 @@ export const fetchJson = (url: string) =>
     ),
   );
 
-const cachePath = (namespace: string, key: string, extension: string) => {
+const cachePath = (root: string, namespace: string, key: string, extension: string) => {
   const digest = createHash("sha256").update(key).digest("hex").slice(0, 32);
-  return path.join(photoCacheRoot, namespace, `${digest}${extension}`);
+  return path.join(root, namespace, `${digest}${extension}`);
 };
+
+export interface CachedFetchOptions {
+  readonly extension: string;
+  readonly refresh: boolean;
+  readonly accept?: string;
+  /** Directory the cache lives in. Defaults to `.cache/photos/`. */
+  readonly cacheRoot?: string;
+  /** Names the cached file instead of the URL, for URLs that change between visits. */
+  readonly cacheKey?: string;
+  readonly userAgent?: string;
+}
 
 /**
  * Reads a cached copy of `url`, or fetches and caches it. `refresh` skips the
- * cached copy. The cache lives under `.cache/photos/` and is never committed.
+ * cached copy. The cache lives under `.cache/` and is never committed.
  */
-export const cachedFetch = (
-  namespace: string,
-  url: string,
-  options: { readonly extension: string; readonly refresh: boolean; readonly accept?: string },
-) =>
+export const cachedFetch = (namespace: string, url: string, options: CachedFetchOptions) =>
   Effect.gen(function* () {
-    const file = cachePath(namespace, url, options.extension);
+    const file = cachePath(
+      options.cacheRoot ?? photoCacheRoot,
+      namespace,
+      options.cacheKey ?? url,
+      options.extension,
+    );
     if (!options.refresh) {
       const cached = yield* Effect.tryPromise({
         try: () => readFile(file),
@@ -87,7 +99,7 @@ export const cachedFetch = (
       }).pipe(Effect.orElseSucceed(() => null));
       if (cached !== null) return { bytes: new Uint8Array(cached), fromCache: true };
     }
-    const bytes = yield* fetchBytes(url, options.accept ?? "*/*");
+    const bytes = yield* fetchBytes(url, options.accept ?? "*/*", options.userAgent);
     yield* Effect.tryPromise({
       try: async () => {
         await mkdir(path.dirname(file), { recursive: true });
