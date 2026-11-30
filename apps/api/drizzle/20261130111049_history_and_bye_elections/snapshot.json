@@ -1,0 +1,365 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7778b0b8-3b9f-41ba-ac6b-bf750cc98ea7",
+  "prevIds": [
+    "0648ce24-9a7d-4d66-bf5a-c78fdf438e46"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "candidacy",
+        "source_page"
+      ],
+      "writes": [
+        "s|col|public.candidacy.source_page",
+        "n|col|public.candidacy.source_page",
+        "e|col|public.candidacy.source_page"
+      ],
+      "reads": [
+        "n|tbl|public.candidacy",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "constituency",
+        "source_page"
+      ],
+      "writes": [
+        "s|col|public.constituency.source_page",
+        "n|col|public.constituency.source_page",
+        "e|col|public.constituency.source_page"
+      ],
+      "reads": [
+        "n|tbl|public.constituency",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "election",
+        "term_election_id"
+      ],
+      "writes": [
+        "s|col|public.election.term_election_id",
+        "n|col|public.election.term_election_id",
+        "e|col|public.election.term_election_id"
+      ],
+      "reads": [
+        "n|tbl|public.election",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "party",
+        "source_page"
+      ],
+      "writes": [
+        "s|col|public.party.source_page",
+        "n|col|public.party.source_page",
+        "e|col|public.party.source_page"
+      ],
+      "reads": [
+        "n|tbl|public.party",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "party",
+        "abbreviation"
+      ],
+      "writes": [
+        "s|colprop|public.party.abbreviation.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.party",
+        "n|sch|public",
+        "n|col|public.party.abbreviation"
+      ],
+      "sqlHash": "1f4a13891b5bef0f"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "election",
+        "election_term_idx"
+      ],
+      "writes": [
+        "s|idx|public.election_term_idx",
+        "n|idx|public.election_term_idx",
+        "e|idx|public.election_term_idx",
+        "n|rel|public.election_term_idx"
+      ],
+      "reads": [
+        "n|tbl|public.election",
+        "n|sch|public",
+        "n|col|public.election.term_election_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "party",
+        "party_name_only_unique"
+      ],
+      "writes": [
+        "s|idx|public.party_name_only_unique",
+        "n|idx|public.party_name_only_unique",
+        "e|idx|public.party_name_only_unique",
+        "n|rel|public.party_name_only_unique"
+      ],
+      "reads": [
+        "n|tbl|public.party",
+        "n|sch|public",
+        "n|col|public.party.name_en"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "election"
+      ],
+      "writes": [
+        "s|fk|public.election.election_term_election_id_election_id_fkey",
+        "n|fk|public.election.election_term_election_id_election_id_fkey",
+        "e|fk|public.election.election_term_election_id_election_id_fkey",
+        "n|con|public.election.election_term_election_id_election_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.election",
+        "n|sch|public",
+        "n|tbl|public.election",
+        "n|sch|public",
+        "n|col|public.election.term_election_id",
+        "n|col|public.election.id",
+        "e|uniqueness|public.election.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "election"
+      ],
+      "writes": [
+        "s|ck|public.election.election_bye_has_term",
+        "n|ck|public.election.election_bye_has_term",
+        "e|ck|public.election.election_bye_has_term",
+        "n|con|public.election.election_bye_has_term"
+      ],
+      "reads": [
+        "n|tbl|public.election",
+        "n|sch|public",
+        "n|col|public.election.kind",
+        "n|col|public.election.term_election_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "party"
+      ],
+      "writes": [
+        "s|ck|public.party.party_has_abbreviation_or_name",
+        "n|ck|public.party.party_has_abbreviation_or_name",
+        "e|ck|public.party.party_has_abbreviation_or_name",
+        "n|con|public.party.party_has_abbreviation_or_name"
+      ],
+      "reads": [
+        "n|tbl|public.party",
+        "n|sch|public",
+        "n|col|public.party.abbreviation",
+        "n|col|public.party.name_en"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidacy",
+        "name": "source_page",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "constituency",
+        "name": "source_page",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "election",
+        "name": "term_election_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "party",
+        "name": "source_page",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "election",
+        "name": "election_term_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "term_election_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "party",
+        "name": "party_name_only_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name_en",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"abbreviation\" is null",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "election",
+        "name": "election_term_election_id_election_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "term_election_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "election",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "election",
+        "name": "election_bye_has_term",
+        "value": "(\"kind\" = 'bye') = (\"term_election_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "party",
+        "name": "party_has_abbreviation_or_name",
+        "value": "\"abbreviation\" is not null or \"name_en\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"party\",\"abbreviation\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}
