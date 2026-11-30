@@ -1,16 +1,10 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { enqueue } from "../outbox/outbox.ts";
-import type { AssembledElection } from "./assemble.ts";
-import {
-  LICENCE_NOTE,
-  PUBLISHER,
-  STATE_CODE,
-  XLSX_MIME,
-  type TnAssemblyElection,
-} from "./elections.ts";
+import type { AssembledElection, AssembledParty } from "./assemble.ts";
+import { LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
 import { IngestError } from "./errors.ts";
 
 export interface ArchivedSourceFile {
@@ -18,6 +12,7 @@ export interface ArchivedSourceFile {
   readonly title: string;
   readonly fileName: string;
   readonly downloadUrl: string;
+  readonly mediaType: string;
   readonly sha256: string;
   readonly byteSize: number;
   readonly storageKey: string;
@@ -31,6 +26,29 @@ export interface IngestSummary {
   readonly sourceDocuments: number;
 }
 
+/** The election row to write. */
+export interface StoredElection {
+  readonly id: string;
+  readonly kind: "general" | "bye";
+  readonly year: number;
+  /** Required for a bye-election, null for a general election. */
+  readonly termElectionId: string | null;
+  /** The public page a reader can open to find the same files. */
+  readonly landingUrl: string;
+  readonly nameEn: string;
+}
+
+export interface StoreInput {
+  readonly election: StoredElection;
+  /** Every file read for this election. Each is upserted as a source_document. */
+  readonly files: readonly ArchivedSourceFile[];
+  /** The file the constituency and candidacy rows cite (Detailed Results, or the index card). */
+  readonly resultsFile: ArchivedSourceFile;
+  /** The file new party rows cite (the parties list, or the index card). */
+  readonly partiesFile: ArchivedSourceFile;
+  readonly assembled: AssembledElection;
+}
+
 const sourceRow = (
   file: ArchivedSourceFile,
   landingUrl: string,
@@ -41,7 +59,7 @@ const sourceRow = (
   landingUrl,
   downloadUrl: file.downloadUrl,
   fileName: file.fileName,
-  mediaType: XLSX_MIME,
+  mediaType: file.mediaType,
   sha256: file.sha256,
   byteSize: file.byteSize,
   storageKey: file.storageKey,
@@ -56,29 +74,67 @@ const sourceRow = (
  * enqueue `results.stored`. A failure rolls the transaction back, including
  * the outbox insert.
  *
- * Parties are shared across elections and keyed by abbreviation. An existing
- * party keeps the name and source it was first stored with: the 2026 list
- * prints names in a different case ("Communist Party Of India (marxist)"), and
- * overwriting would change how earlier elections show the same party.
+ * Parties are shared across elections. A party with an abbreviation is keyed
+ * by it; a party stored by name alone (a bye-election party no parties list
+ * abbreviates) is keyed by its exact name. An existing party keeps the name
+ * and source it was first stored with: the 2026 list prints names in a
+ * different case ("Communist Party Of India (marxist)"), and overwriting would
+ * change how earlier elections show the same party.
+ *
+ * A bye-election's term election must already be stored as a general
+ * election with a constituency of the same number.
  */
-export const storeElection = (
-  election: TnAssemblyElection,
-  files: {
-    readonly detailed: ArchivedSourceFile;
-    readonly parties: ArchivedSourceFile;
-    readonly winners: ArchivedSourceFile;
-    readonly summary: ArchivedSourceFile;
-  },
-  electionName: string,
-  assembled: AssembledElection,
-) =>
+export const storeElection = (input: StoreInput) =>
   Effect.gen(function* () {
+    const { election, assembled } = input;
     const db = yield* Database;
     const retrievedAt = new Date();
     return yield* db.transaction((tx) =>
       Effect.gen(function* () {
+        if (election.kind === "bye") {
+          if (election.termElectionId === null) {
+            return yield* new IngestError({
+              message: `${election.id}: a bye-election needs a term election`,
+            });
+          }
+          const [term] = yield* tx
+            .select({ kind: t.election.kind, year: t.election.year })
+            .from(t.election)
+            .where(eq(t.election.id, election.termElectionId));
+          if (term === undefined || term.kind !== "general") {
+            return yield* new IngestError({
+              message: `${election.id}: term election ${election.termElectionId} is not stored as a general election; ingest it first`,
+            });
+          }
+          if (term.year > election.year) {
+            return yield* new IngestError({
+              message: `${election.id}: term election ${election.termElectionId} (${term.year}) is after the bye-election (${election.year})`,
+            });
+          }
+          for (const constituency of assembled.constituencies) {
+            const [seat] = yield* tx
+              .select({ id: t.constituency.id })
+              .from(t.constituency)
+              .where(
+                and(
+                  eq(t.constituency.electionId, election.termElectionId),
+                  eq(t.constituency.number, constituency.number),
+                ),
+              );
+            if (seat === undefined) {
+              return yield* new IngestError({
+                message: `${election.id}: term election ${election.termElectionId} has no AC ${constituency.number}`,
+              });
+            }
+          }
+        } else if (election.termElectionId !== null) {
+          return yield* new IngestError({
+            message: `${election.id}: a general election has no term election`,
+          });
+        }
+
         const documentIds = new Map<string, string>();
-        for (const file of [files.detailed, files.parties, files.winners, files.summary]) {
+        for (const file of input.files) {
           const [row] = yield* tx
             .insert(t.sourceDocument)
             .values(sourceRow(file, election.landingUrl, retrievedAt))
@@ -90,7 +146,7 @@ export const storeElection = (
                 landingUrl: election.landingUrl,
                 downloadUrl: file.downloadUrl,
                 fileName: file.fileName,
-                mediaType: XLSX_MIME,
+                mediaType: file.mediaType,
                 byteSize: file.byteSize,
                 storageKey: file.storageKey,
                 licenceNote: LICENCE_NOTE,
@@ -106,12 +162,11 @@ export const storeElection = (
           documentIds.set(row.sha256, row.id);
         }
 
-        const detailedId = documentIds.get(files.detailed.sha256);
-        const partiesId = documentIds.get(files.parties.sha256);
-        if (detailedId === undefined || partiesId === undefined) {
+        const resultsId = documentIds.get(input.resultsFile.sha256);
+        const partiesId = documentIds.get(input.partiesFile.sha256);
+        if (resultsId === undefined || partiesId === undefined) {
           return yield* new IngestError({
-            message:
-              "source document ids for Detailed Results or the parties list were not returned",
+            message: "the results file or the parties file is not among the files given",
           });
         }
 
@@ -135,53 +190,62 @@ export const storeElection = (
         }
         yield* tx.delete(t.constituency).where(eq(t.constituency.electionId, election.id));
 
+        const electionValues = {
+          kind: election.kind,
+          stateCode: STATE_CODE,
+          year: election.year,
+          termElectionId: election.termElectionId,
+          nameEn: election.nameEn,
+          nameTa: null,
+          sourceDocumentId: resultsId,
+        };
         yield* tx
           .insert(t.election)
-          .values({
-            id: election.id,
-            kind: "general",
-            stateCode: STATE_CODE,
-            year: election.year,
-            nameEn: electionName,
-            nameTa: null,
-            sourceDocumentId: detailedId,
-          })
-          .onConflictDoUpdate({
-            target: t.election.id,
-            set: {
-              kind: "general",
-              stateCode: STATE_CODE,
-              year: election.year,
-              nameEn: electionName,
+          .values({ id: election.id, ...electionValues })
+          .onConflictDoUpdate({ target: t.election.id, set: electionValues });
+
+        /** The stored party's id: the existing row for this key, or a new one. */
+        const upsertParty = (party: AssembledParty, sourceDocumentId: string) =>
+          Effect.gen(function* () {
+            const values = {
+              abbreviation: party.abbreviation,
+              nameEn: party.nameEn,
               nameTa: null,
-              sourceDocumentId: detailedId,
-            },
+              sourceDocumentId,
+              sourceSheet: party.sourceSheet,
+              sourceRow: party.sourceRow,
+              sourcePage: party.sourcePage,
+            };
+            if (party.abbreviation !== null) {
+              const [row] = yield* tx
+                .insert(t.party)
+                .values(values)
+                .onConflictDoUpdate({
+                  target: t.party.abbreviation,
+                  // Keep the stored row; the no-op update makes RETURNING give its id.
+                  set: { abbreviation: party.abbreviation },
+                })
+                .returning({ id: t.party.id });
+              return row?.id ?? null;
+            }
+            const [existing] = yield* tx
+              .select({ id: t.party.id })
+              .from(t.party)
+              .where(and(isNull(t.party.abbreviation), eq(t.party.nameEn, party.nameEn)));
+            if (existing !== undefined) return existing.id;
+            const [row] = yield* tx.insert(t.party).values(values).returning({ id: t.party.id });
+            return row?.id ?? null;
           });
 
         const partyIds = new Map<string, string>();
         for (const party of assembled.parties) {
-          const [row] = yield* tx
-            .insert(t.party)
-            .values({
-              abbreviation: party.abbreviation,
-              nameEn: party.nameEn,
-              nameTa: null,
-              sourceDocumentId: partiesId,
-              sourceSheet: party.sourceSheet,
-              sourceRow: party.sourceRow,
-            })
-            .onConflictDoUpdate({
-              target: t.party.abbreviation,
-              // Keep the stored row; the no-op update makes RETURNING give its id.
-              set: { abbreviation: party.abbreviation },
-            })
-            .returning({ id: t.party.id, abbreviation: t.party.abbreviation });
-          if (row === undefined) {
+          const id = yield* upsertParty(party, partiesId);
+          if (id === null) {
             return yield* new IngestError({
-              message: `party upsert returned no row for ${party.abbreviation}`,
+              message: `party upsert returned no row for ${party.key}`,
             });
           }
-          partyIds.set(row.abbreviation, row.id);
+          partyIds.set(party.key, id);
         }
 
         const insertedConstituencies = yield* tx
@@ -197,9 +261,10 @@ export const storeElection = (
               districtTa: null,
               electors: constituency.electors,
               notaVotes: constituency.notaVotes,
-              sourceDocumentId: detailedId,
+              sourceDocumentId: resultsId,
               sourceSheet: constituency.sourceSheet,
               sourceRow: constituency.sourceRow,
+              sourcePage: constituency.sourcePage,
             })),
           )
           .returning({ id: t.constituency.id, number: t.constituency.number });
@@ -239,11 +304,11 @@ export const storeElection = (
               });
             }
             let partyId: string | null = null;
-            if (candidate.partyAbbreviation !== null) {
-              const found = partyIds.get(candidate.partyAbbreviation);
+            if (candidate.partyKey !== null) {
+              const found = partyIds.get(candidate.partyKey);
               if (found === undefined) {
                 return yield* new IngestError({
-                  message: `AC ${constituency.number}: no party id for ${candidate.partyAbbreviation}`,
+                  message: `AC ${constituency.number}: no party id for ${candidate.partyKey}`,
                 });
               }
               partyId = found;
@@ -262,9 +327,10 @@ export const storeElection = (
               totalVotes: candidate.totalVotes,
               rank: candidate.rank,
               isWinner: candidate.isWinner,
-              sourceDocumentId: detailedId,
+              sourceDocumentId: resultsId,
               sourceSheet: candidate.sourceSheet,
               sourceRow: candidate.sourceRow,
+              sourcePage: candidate.sourcePage,
             });
           }
           yield* tx.insert(t.candidacy).values(candidacyRows);
