@@ -286,6 +286,10 @@ export const ElectionRepositoryDrizzle = Layer.effect(
                 liabilitiesPage: t.affidavit.liabilitiesPage,
                 education: t.affidavit.education,
                 educationPage: t.affidavit.educationPage,
+                criminalCasesStatus: t.affidavit.criminalCasesStatus,
+                criminalCasesPage: t.affidavit.criminalCasesPage,
+                reviewStatus: t.affidavit.reviewStatus,
+                downloadUrl: affidavitSource.downloadUrl,
                 sourceDocumentId: affidavitSource.id,
                 publisher: affidavitSource.publisher,
                 title: affidavitSource.title,
@@ -305,7 +309,8 @@ export const ElectionRepositoryDrizzle = Layer.effect(
                 page: t.affidavitCriminalCase.page,
               })
               .from(t.affidavitCriminalCase)
-              .where(eq(t.affidavitCriminalCase.affidavitId, row.id)),
+              .where(eq(t.affidavitCriminalCase.affidavitId, row.id))
+              .orderBy(t.affidavitCriminalCase.page, t.affidavitCriminalCase.createdAt),
           );
           return {
             document: {
@@ -323,7 +328,11 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             liabilitiesPage: row.liabilitiesPage,
             education: row.education,
             educationPage: row.educationPage,
+            pdfUrl: row.downloadUrl,
+            criminalCasesStatus: row.criminalCasesStatus,
+            criminalCasesPage: row.criminalCasesPage,
             criminalCases: cases,
+            reviewStatus: row.reviewStatus,
           };
         }),
     });
