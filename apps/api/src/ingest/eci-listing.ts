@@ -15,6 +15,11 @@ export interface ParsedListing {
   readonly electionName: string;
   /** XLSX reports keyed by title. */
   readonly reports: ReadonlyMap<string, ListedReport>;
+  /**
+   * Every listed file keyed by file name, PDF included (old-site listings
+   * only; the report index lists XLSX files alone).
+   */
+  readonly files: ReadonlyMap<string, ListedReport>;
 }
 
 const XLSX_SUFFIX = ".xlsx";
@@ -70,14 +75,14 @@ const parseOldSite = (body: unknown): ParsedListing => {
   if (!Array.isArray(attachments)) ingestFail("ECI listing: document_attach is missing");
 
   const reports = new Map<string, ListedReport>();
-  const seenNames = new Set<string>();
+  const files = new Map<string, ListedReport>();
   for (const attachment of attachments) {
     const entry = asRecord(attachment, "an attachment");
     const fileName = nonEmptyString(entry.record_realname, "record_realname");
     const downloadUrl = nonEmptyString(entry.record_location, "record_location");
     assertSingleSegment(fileName);
-    if (seenNames.has(fileName)) ingestFail(`ECI listing repeats ${fileName}`);
-    seenNames.add(fileName);
+    if (files.has(fileName)) ingestFail(`ECI listing repeats ${fileName}`);
+    files.set(fileName, { title: fileName.replace(/\.[^.]+$/, ""), fileName, downloadUrl });
     if (!isXlsx(fileName)) continue;
     addReport(reports, {
       title: fileName.slice(0, -XLSX_SUFFIX.length),
@@ -85,7 +90,7 @@ const parseOldSite = (body: unknown): ParsedListing => {
       downloadUrl,
     });
   }
-  return { electionName, reports };
+  return { electionName, reports, files };
 };
 
 /**
@@ -124,7 +129,12 @@ const parseReportIndex = (body: unknown): ParsedListing => {
     if (fileName === "") ingestFail(`ECI listing: xlsx_url of ${title} has no file name`);
     addReport(reports, { title, fileName, downloadUrl });
   }
-  return { electionName, reports };
+  const files = new Map<string, ListedReport>();
+  for (const report of reports.values()) {
+    if (files.has(report.fileName)) ingestFail(`ECI listing repeats ${report.fileName}`);
+    files.set(report.fileName, report);
+  }
+  return { electionName, reports, files };
 };
 
 /** Reads an ECI listing response. Throws IngestError when the shape is not the expected one. */
