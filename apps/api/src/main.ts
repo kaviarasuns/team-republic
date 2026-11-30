@@ -10,8 +10,11 @@ import { DatabaseLive } from "./db/database.ts";
 import { ElectionRepositoryDrizzle } from "./elections/repository-drizzle.ts";
 import { ElectionRpcsLive } from "./elections/rpc-handlers.ts";
 import { AuthRoutesLive } from "./http/auth-routes.ts";
+import { PhotoRoutesLive } from "./http/photo-routes.ts";
 import { PublicApiLive } from "./http/public-api.ts";
 import { OutboxHandlersLive, OutboxWorkerLive } from "./outbox/outbox.ts";
+import { PhotoRepositoryDrizzle } from "./photos/repository-drizzle.ts";
+import { ObjectStorageLive } from "./storage/object-storage.ts";
 import { TelemetryLive } from "./telemetry.ts";
 
 const RpcRoutes = RpcServer.layerHttp({
@@ -27,6 +30,7 @@ const Routes = Layer.unwrap(
       RpcRoutes,
       PublicApiLive,
       AuthRoutesLive,
+      PhotoRoutesLive,
       HttpRouter.cors({ allowedOrigins: api.corsOrigins, credentials: true }),
     );
   }),
@@ -42,7 +46,7 @@ const ServerLive = Layer.unwrap(
 const AppLive = HttpRouter.serve(Routes).pipe(
   Layer.provide(ServerLive),
   Layer.merge(OutboxWorkerLive.pipe(Layer.provide(OutboxHandlersLive))),
-  Layer.provide([ElectionRepositoryDrizzle, AuthLive]),
+  Layer.provide([ElectionRepositoryDrizzle, PhotoRepositoryDrizzle, ObjectStorageLive, AuthLive]),
   Layer.provide(DatabaseLive),
   Layer.provide(TelemetryLive),
 );

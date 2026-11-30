@@ -17,3 +17,7 @@ export class CandidateNotFound extends Schema.TaggedError<CandidateNotFound>()(
 export class DataUnavailable extends Schema.TaggedError<DataUnavailable>()("DataUnavailable", {
   message: Schema.String,
 }) {}
+
+export class PhotoNotFound extends Schema.TaggedError<PhotoNotFound>()("PhotoNotFound", {
+  photoId: Schema.String,
+}) {}

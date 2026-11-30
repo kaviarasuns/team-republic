@@ -231,6 +231,115 @@ export const affidavitCriminalCase = pgTable("affidavit_criminal_case", {
   createdAt: createdAt(),
 });
 
+/** Where a candidate photo came from, in the order the app prefers them. */
+export const PHOTO_SOURCES = ["candidate_grant", "tnla", "commons", "pib", "eci"] as const;
+export type PhotoSourceKind = (typeof PHOTO_SOURCES)[number];
+
+/**
+ * One photo of the candidate in one candidacy, with everything needed to
+ * credit it and to decide whether it may be shown (product-doc "Candidate
+ * photos"; candidate-photos.md "What to store for each photo").
+ */
+export const candidatePhoto = pgTable(
+  "candidate_photo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    candidacyId: uuid("candidacy_id")
+      .notNull()
+      .references(() => candidacy.id, { onDelete: "cascade" }),
+    source: text("source", { enum: PHOTO_SOURCES }).notNull(),
+    /** The page a reader can open to see the photo where we found it. */
+    sourcePageUrl: text("source_page_url").notNull(),
+    /** The URL the bytes were downloaded from, or `file:` for a file staff added. */
+    fileUrl: text("file_url").notNull(),
+    retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
+    mediaType: text("media_type").notNull(),
+    sha256: text("sha256").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    /** Key of our resized, metadata-stripped copy in object storage. */
+    storageKey: text("storage_key").notNull(),
+    /** SPDX-style code: `CC-BY-SA-4.0`, `CC0-1.0`, `permission-letter`, `none`, ... */
+    licenceCode: text("licence_code").notNull(),
+    licenceUrl: text("licence_url"),
+    authorText: text("author_text"),
+    /** The credit line printed under the photo. */
+    creditText: text("credit_text").notNull(),
+    attributionRequired: boolean("attribution_required").notNull(),
+    shareAlike: boolean("share_alike").notNull().default(false),
+    /** True when our copy is cropped or resized from the original. */
+    modified: boolean("modified").notNull().default(false),
+    commercialOk: text("commercial_ok", { enum: ["yes", "no", "unknown"] }).notNull(),
+    reviewStatus: text("review_status", { enum: ["auto", "reviewed", "rejected"] })
+      .notNull()
+      .default("auto"),
+    /** Link to the signed grant or permission letter, when there is one. */
+    permissionDocRef: text("permission_doc_ref"),
+    /** `hidden` as soon as anyone reports the photo; staff review afterwards. */
+    takedownStatus: text("takedown_status", { enum: ["none", "hidden", "removed"] })
+      .notNull()
+      .default("none"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("candidate_photo_candidacy_source_unique").on(t.candidacyId, t.source),
+    index("candidate_photo_candidacy_idx").on(t.candidacyId),
+  ],
+);
+
+/**
+ * A "Report this photo" submission. The photo is hidden when the report
+ * arrives. The log outlives the photo row: re-ingesting an election replaces
+ * its candidacies and photos, so a report also keeps the photo's SHA-256, and
+ * the photo importers keep any photo with an open or upheld report hidden.
+ */
+export const photoReport = pgTable(
+  "photo_report",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    candidatePhotoId: uuid("candidate_photo_id").references(() => candidatePhoto.id, {
+      onDelete: "set null",
+    }),
+    photoSha256: text("photo_sha256").notNull(),
+    reporterRole: text("reporter_role", {
+      enum: ["candidate", "agent", "photographer", "other"],
+    }).notNull(),
+    reason: text("reason", {
+      enum: ["copyright", "wrong_person", "out_of_date", "privacy", "other"],
+    }).notNull(),
+    details: text("details").notNull(),
+    contact: text("contact"),
+    status: text("status", { enum: ["open", "upheld", "rejected"] })
+      .notNull()
+      .default("open"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("photo_report_photo_idx").on(t.candidatePhotoId),
+    index("photo_report_sha256_idx").on(t.photoSha256),
+  ],
+);
+
+/**
+ * The candidate's entry on the ECI affidavit portal, matched to a candidacy.
+ * Kept separately from photos: the "View on ECI" link is shown even when the
+ * ECI photo itself is not.
+ */
+export const eciAffidavitEntry = pgTable("eci_affidavit_entry", {
+  candidacyId: uuid("candidacy_id")
+    .primaryKey()
+    .references(() => candidacy.id, { onDelete: "cascade" }),
+  /** The candidate's profile page. ECI issues encrypted tokens; re-checked on every crawl. */
+  profileUrl: text("profile_url").notNull(),
+  photoUrl: text("photo_url"),
+  listedName: text("listed_name").notNull(),
+  listedParty: text("listed_party").notNull(),
+  listedConstituency: text("listed_constituency").notNull(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
 /** Transactional outbox. Workers claim rows with `FOR UPDATE SKIP LOCKED`. */
 export const outbox = pgTable(
   "outbox",
