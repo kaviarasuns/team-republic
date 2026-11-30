@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   bigserial,
   boolean,
@@ -11,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -51,6 +53,12 @@ export const election = pgTable(
     kind: text("kind", { enum: ["general", "bye"] }).notNull(),
     stateCode: text("state_code").notNull(),
     year: integer("year").notNull(),
+    /**
+     * For a bye-election: the general election whose Assembly term it falls
+     * in. Its winner replaces that election's winner for the same AC number
+     * as the sitting member. Null for a general election.
+     */
+    termElectionId: text("term_election_id").references((): AnyPgColumn => election.id),
     nameEn: text("name_en"),
     nameTa: text("name_ta"),
     sourceDocumentId: uuid("source_document_id")
@@ -58,7 +66,11 @@ export const election = pgTable(
       .references(() => sourceDocument.id),
     createdAt: createdAt(),
   },
-  (t) => [index("election_state_year_idx").on(t.stateCode, t.year)],
+  (t) => [
+    index("election_state_year_idx").on(t.stateCode, t.year),
+    index("election_term_idx").on(t.termElectionId),
+    check("election_bye_has_term", sql`(${t.kind} = 'bye') = (${t.termElectionId} is not null)`),
+  ],
 );
 
 /** A delimitation order. Empty until we hold the order document itself. */
@@ -99,6 +111,8 @@ export const constituency = pgTable(
       .references(() => sourceDocument.id),
     sourceSheet: text("source_sheet"),
     sourceRow: integer("source_row"),
+    /** 1-based page in a PDF source; null for a spreadsheet. */
+    sourcePage: integer("source_page"),
     createdAt: createdAt(),
   },
   (t) => [unique("constituency_election_number_unique").on(t.electionId, t.number)],
@@ -128,11 +142,17 @@ export const constituencyLineage = pgTable(
   (t) => [unique("constituency_lineage_pair_unique").on(t.predecessorId, t.successorId)],
 );
 
+/**
+ * A party, keyed by the abbreviation an ECI parties list prints for it. A
+ * bye-election report prints only the full name; when no configured parties
+ * list gives that name an abbreviation, the party is stored by name alone
+ * with a null abbreviation (one row per name).
+ */
 export const party = pgTable(
   "party",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    abbreviation: text("abbreviation").notNull(),
+    abbreviation: text("abbreviation"),
     nameEn: text("name_en"),
     nameTa: text("name_ta"),
     sourceDocumentId: uuid("source_document_id")
@@ -140,9 +160,20 @@ export const party = pgTable(
       .references(() => sourceDocument.id),
     sourceSheet: text("source_sheet"),
     sourceRow: integer("source_row"),
+    /** 1-based page in a PDF source; null for a spreadsheet. */
+    sourcePage: integer("source_page"),
     createdAt: createdAt(),
   },
-  (t) => [unique("party_abbreviation_unique").on(t.abbreviation)],
+  (t) => [
+    unique("party_abbreviation_unique").on(t.abbreviation),
+    uniqueIndex("party_name_only_unique")
+      .on(t.nameEn)
+      .where(sql`${t.abbreviation} is null`),
+    check(
+      "party_has_abbreviation_or_name",
+      sql`${t.abbreviation} is not null or ${t.nameEn} is not null`,
+    ),
+  ],
 );
 
 /** A person as named in one source row. No cross-election identity resolution in v1. */
@@ -183,6 +214,8 @@ export const candidacy = pgTable(
       .references(() => sourceDocument.id),
     sourceSheet: text("source_sheet"),
     sourceRow: integer("source_row"),
+    /** 1-based page in a PDF source; null for a spreadsheet. */
+    sourcePage: integer("source_page"),
     createdAt: createdAt(),
   },
   (t) => [
