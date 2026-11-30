@@ -3,6 +3,7 @@ import { cell, parseCount, parseOptionalCount } from "./cell-value.ts";
 import { splitReservationSuffix, type Reservation } from "./constituency-name.ts";
 import { STATE_NAME } from "./elections.ts";
 import { ingestFail } from "./errors.ts";
+import { isFlatHeader, parseFlatDetailedResults } from "./parse-detailed-results-flat.ts";
 
 /**
  * The one sheet in "10- Detailed Results.xlsx". Two published layouts are
@@ -30,6 +31,9 @@ import { ingestFail } from "./errors.ts";
  * no sex, age, or category. Each constituency then has a TURN OUT row whose
  * GENERAL, POSTAL, and TOTAL cells are the printed constituency totals. The
  * sheet ends with one GRAND TOTAL row, a blank row, and a disclaimer.
+ *
+ * 2016 uses a flat layout with no state column, rank, TURN OUT or GRAND TOTAL
+ * row; `parse-detailed-results-flat.ts` reads it.
  */
 
 export interface VoteBreakdown {
@@ -48,12 +52,23 @@ export interface ParsedCandidate {
   readonly partyAbbreviation: string;
   readonly votes: VoteBreakdown;
   readonly sourceSheet: string;
+  /** The spreadsheet row, or for a PDF the line on `sourcePage`. */
   readonly sourceRow: number;
+  /** Set only for a PDF source: the 1-based page in the file. */
+  readonly sourcePage?: number;
 }
 
 export interface ParsedTotal extends VoteBreakdown {
   readonly sourceSheet: string;
   readonly sourceRow: number;
+  readonly sourcePage?: number;
+}
+
+/** Where a constituency heading is printed. */
+export interface ParsedLocation {
+  readonly sourceSheet: string;
+  readonly sourceRow: number;
+  readonly sourcePage?: number;
 }
 
 export interface ParsedConstituencyResult {
@@ -63,16 +78,32 @@ export interface ParsedConstituencyResult {
   /** The reservation printed as a name suffix, or null when the name has none. */
   readonly reservationSuffix: Reservation | null;
   readonly electors: number | null;
-  /** The NOTA line. Number, name, electors, and NOTA votes are all on this row. */
-  readonly nota: ParsedTotal;
+  /**
+   * The NOTA line. Number, name, electors, and NOTA votes are all on this row.
+   * Null before NOTA existed (2013).
+   */
+  readonly nota: ParsedTotal | null;
+  /** The heading line, cited when there is no NOTA line. */
+  readonly heading?: ParsedLocation;
   readonly candidates: readonly ParsedCandidate[];
   readonly printedTotal: ParsedTotal;
+}
+
+/** A constituency listed with every vote cell blank: its poll was adjourned. */
+export interface AdjournedConstituency {
+  readonly number: number;
+  readonly name: string;
+  readonly sourceSheet: string;
+  readonly sourceRow: number;
 }
 
 export interface ParsedDetailedResults {
   readonly sheet: string;
   readonly constituencies: readonly ParsedConstituencyResult[];
-  readonly grandTotal: ParsedTotal;
+  /** Null when the layout prints no GRAND TOTAL row (2016). */
+  readonly grandTotal: ParsedTotal | null;
+  /** Constituencies listed without votes. Always empty in the TURN OUT layouts. */
+  readonly adjourned: readonly AdjournedConstituency[];
 }
 
 interface Layout {
@@ -171,6 +202,14 @@ export const parseDetailedResults = (workbook: Workbook): ParsedDetailedResults 
   if (sheet === undefined) ingestFail("Detailed Results: workbook has no sheet");
 
   const rows = sheetRows(sheet);
+  const flatIndex = rows.findIndex(({ row, rowNumber }) => isFlatHeader(row, rowNumber));
+  if (flatIndex !== -1) {
+    const after = rows.slice(flatIndex + 1);
+    if (after.some(({ row, rowNumber }) => isFlatHeader(row, rowNumber))) {
+      ingestFail(`Detailed Results sheet ${sheet.name}: header row appears more than once`);
+    }
+    return parseFlatDetailedResults(sheet, after);
+  }
   const headerIndex = rows.findIndex(({ row, rowNumber }) => layoutOf(row, rowNumber) !== null);
   const headerRow = rows[headerIndex];
   const layout = headerRow === undefined ? null : layoutOf(headerRow.row, headerRow.rowNumber);
@@ -319,5 +358,5 @@ export const parseDetailedResults = (workbook: Workbook): ParsedDetailedResults 
   if (current !== null)
     ingestFail(`AC ${current.number} ${current.name}: sheet ended without a TURN OUT row`);
   if (grandTotal === null) ingestFail("Detailed Results: no GRAND TOTAL row");
-  return { sheet: sheet.name, constituencies, grandTotal };
+  return { sheet: sheet.name, constituencies, grandTotal, adjourned: [] };
 };

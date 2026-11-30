@@ -41,7 +41,7 @@ import {
 } from "./repository.ts";
 import { constituencyTotal, margin, voteShare } from "./result-math.ts";
 
-const toSourceRef = (source: SourceRow, page: number | null = null): SourceRef => ({
+const toSourceRef = (source: SourceRow, page: number | null = source.page): SourceRef => ({
   sourceDocumentId: source.sourceDocumentId as SourceDocumentId,
   publisher: source.publisher,
   title: source.title,
@@ -182,6 +182,39 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         return election;
       });
 
+    /**
+     * Bye-elections for the same AC number later in the same Assembly term:
+     * for a general election, every bye-election in its term; for a
+     * bye-election, the ones after it.
+     */
+    const laterByeElections = (election: ElectionRow, constituency: ConstituencyRow) =>
+      Effect.gen(function* () {
+        const termElectionId = election.kind === "general" ? election.id : election.termElectionId;
+        if (termElectionId === null) return [];
+        const seats = (yield* repo.listByeElectionSeats(
+          termElectionId,
+          constituency.number,
+        )).filter((seat) => election.kind === "general" || seat.election.id > election.id);
+        return yield* Effect.forEach(seats, (seat) =>
+          Effect.gen(function* () {
+            const rows = yield* repo.listCandidacies(seat.constituency.id);
+            const winner = rows.find((row) => row.isWinner) ?? null;
+            return {
+              election: toElection(seat.election),
+              constituencyId: seat.constituency.id as ConstituencyId,
+              winner:
+                winner === null
+                  ? null
+                  : {
+                      candidateId: winner.candidateId as CandidateId,
+                      name: { en: winner.candidateNameEn, ta: winner.candidateNameTa },
+                      party: toParty(winner.party),
+                    },
+            };
+          }),
+        );
+      });
+
     return {
       ListElections: () =>
         repo.listElections.pipe(
@@ -228,7 +261,10 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             partySeatTotals: [...seatTotals]
               .sort(
                 (a, b) =>
-                  b.seats - a.seats || a.party.abbreviation.localeCompare(b.party.abbreviation),
+                  b.seats - a.seats ||
+                  (a.party.abbreviation ?? a.party.nameEn ?? "").localeCompare(
+                    b.party.abbreviation ?? b.party.nameEn ?? "",
+                  ),
               )
               .flatMap(({ party, seats }) => {
                 const mapped = toParty(party);
@@ -269,6 +305,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             totalVotes: total,
             margin: margin(rows),
             source: toSourceRef(constituency.source),
+            laterByeElections: yield* laterByeElections(election, constituency),
           };
         }),
 

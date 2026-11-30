@@ -1,4 +1,4 @@
-import type { LocalizedName } from "@team-republic/contracts";
+import type { LocalizedName, Party } from "@team-republic/contracts";
 
 export type Locale = "en" | "ta";
 
@@ -15,6 +15,11 @@ export const labels = {
     votes: "Votes",
     voteShare: "Vote share",
     winner: "Winner",
+    byeElection: "Bye-election",
+    restOfTermMember: "Member for the rest of the term",
+    replacedByByeElection:
+      "A later bye-election filled this seat in the same Assembly term. Its winner replaced the winner below.",
+    byeElectionNoWinner: "No winner recorded",
     margin: "Margin",
     nota: "None of the above (NOTA)",
     totalVotes: "Total votes",
@@ -103,6 +108,11 @@ export const labels = {
     votes: "வாக்குகள்",
     voteShare: "வாக்கு சதவீதம்",
     winner: "வெற்றியாளர்",
+    byeElection: "இடைத்தேர்தல்",
+    restOfTermMember: "பதவிக்காலத்தின் எஞ்சிய காலத்துக்கான உறுப்பினர்",
+    replacedByByeElection:
+      "இதே சட்டமன்றப் பதவிக்காலத்தில் பின்னர் நடந்த இடைத்தேர்தல் இந்தத் தொகுதியை நிரப்பியது. அதன் வெற்றியாளர் கீழே உள்ள வெற்றியாளருக்குப் பதிலானார்.",
+    byeElectionNoWinner: "வெற்றியாளர் பதிவு இல்லை",
     margin: "வாக்கு வித்தியாசம்",
     nota: "மேற்கண்ட யாருமில்லை (நோட்டா)",
     totalVotes: "மொத்த வாக்குகள்",
@@ -189,6 +199,15 @@ export type Labels = (typeof labels)[Locale];
  */
 export const localizedName = (name: LocalizedName, locale: Locale): string | null =>
   (locale === "ta" ? (name.ta ?? name.en) : (name.en ?? name.ta)) ?? null;
+
+/**
+ * "ABBR · Name", or the name alone for a party stored without an
+ * abbreviation (a bye-election report prints only the full name).
+ */
+export const partyText = (party: Party, locale: Locale): string => {
+  const name = localizedName(party.name, locale) ?? labels[locale].nameNotInSource;
+  return party.abbreviation === null ? name : `${party.abbreviation} · ${name}`;
+};
 
 export const formatNumber = (value: number, locale: Locale): string =>
   new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN").format(value);

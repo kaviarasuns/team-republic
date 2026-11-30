@@ -1,5 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import { candidateProfileAtom, formatNumber, formatPercent, labels } from "@team-republic/client";
+import {
+  candidateProfileAtom,
+  formatNumber,
+  formatPercent,
+  labels,
+  partyText,
+} from "@team-republic/client";
 import type { Affidavit, Candidacy, CandidateId, CandidateProfile } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -175,13 +181,7 @@ function CandidacyDetails({
       </h2>
       <p className="mt-1 text-sm text-neutral-600">
         {displayName(candidacy.election.name, locale)} ({candidacy.election.year}){" · "}
-        {candidacy.party ? (
-          <>
-            {candidacy.party.abbreviation} · {displayName(candidacy.party.name, locale)}
-          </>
-        ) : (
-          L.independent
-        )}
+        {candidacy.party ? partyText(candidacy.party, locale) : L.independent}
       </p>
       <p className="mt-2 text-sm text-neutral-800">
         {L.votes}:{" "}

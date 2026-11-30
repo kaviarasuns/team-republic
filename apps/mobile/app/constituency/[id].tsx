@@ -1,8 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { LegendList } from "@legendapp/list/react-native";
-import { constituencyResultAtom, formatNumber, formatPercent, labels } from "@team-republic/client";
-import type { ConstituencyId, ResultRow } from "@team-republic/contracts";
-import { useLocalSearchParams } from "expo-router";
+import {
+  constituencyResultAtom,
+  formatNumber,
+  formatPercent,
+  labels,
+  partyText,
+} from "@team-republic/client";
+import type { ConstituencyId, LaterByeElection, ResultRow } from "@team-republic/contracts";
+import { Link, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,8 +23,7 @@ const partyLine = (row: ResultRow, locale: "en" | "ta"): string => {
   if (row.party === null) {
     return labels[locale].independent;
   }
-  const name = displayName(row.party.name, locale);
-  return `${row.party.abbreviation} · ${name}`;
+  return partyText(row.party, locale);
 };
 
 const CandidateRow = ({
@@ -72,6 +77,44 @@ const CandidateRow = ({
     </View>
   </View>
 );
+
+/**
+ * Bye-elections that later filled this seat in the same term. The last winner
+ * held it for the rest of the term.
+ */
+const LaterByeElections = ({
+  entries,
+  locale,
+}: {
+  readonly entries: ReadonlyArray<LaterByeElection>;
+  readonly locale: "en" | "ta";
+}) => {
+  const L = labels[locale];
+  return (
+    <View className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
+      <Text className="text-sm text-neutral-900 dark:text-neutral-100">
+        {L.replacedByByeElection}
+      </Text>
+      {entries.map((entry, index) => (
+        <Link
+          key={entry.election.id}
+          href={{ pathname: "/constituency/[id]", params: { id: entry.constituencyId } }}
+          className="mt-2 text-sm text-neutral-900 underline dark:text-neutral-100"
+        >
+          {`${L.byeElection} ${entry.election.year}: ${
+            entry.winner === null
+              ? L.byeElectionNoWinner
+              : `${displayName(entry.winner.name, locale)} (${
+                  entry.winner.party === null
+                    ? L.independent
+                    : partyText(entry.winner.party, locale)
+                })`
+          }${index === entries.length - 1 && entry.winner !== null ? ` · ${L.restOfTermMember}` : ""}`}
+        </Link>
+      ))}
+    </View>
+  );
+};
 
 export default function ConstituencyResultScreen() {
   const { locale } = useLocale();
@@ -133,6 +176,9 @@ export default function ConstituencyResultScreen() {
                   <Text className="mt-1 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
                     {displayName(data.constituency.name, locale)}
                   </Text>
+                  {data.laterByeElections.length > 0 ? (
+                    <LaterByeElections entries={data.laterByeElections} locale={locale} />
+                  ) : null}
                 </View>
               }
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16 }}

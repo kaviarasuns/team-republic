@@ -19,6 +19,7 @@ const source = {
   landingUrl: "https://example.test/fixture",
   sheet: "Sheet1",
   row: 2,
+  page: null as number | null,
 };
 
 const candidacy = (
@@ -44,8 +45,22 @@ const candidacy = (
 
 const fixtures: InMemoryData = {
   elections: [
-    { id: "test-1996", kind: "general", year: 1996, nameEn: "Older test election", nameTa: null },
-    { id: "test-2001", kind: "general", year: 2001, nameEn: "Test election", nameTa: null },
+    {
+      id: "test-1996",
+      kind: "general",
+      year: 1996,
+      termElectionId: null,
+      nameEn: "Older test election",
+      nameTa: null,
+    },
+    {
+      id: "test-2001",
+      kind: "general",
+      year: 2001,
+      termElectionId: null,
+      nameEn: "Test election",
+      nameTa: null,
+    },
   ],
   constituencies: [
     {
@@ -178,9 +193,23 @@ describe("ElectionRpcs", () => {
       });
     const data: InMemoryData = {
       elections: [
-        { id: "g-1", kind: "general", year: 2001, nameEn: null, nameTa: null },
-        { id: "g-2", kind: "general", year: 2006, nameEn: null, nameTa: null },
-        { id: "b-1", kind: "bye", year: 2007, nameEn: null, nameTa: null },
+        {
+          id: "g-1",
+          kind: "general",
+          year: 2001,
+          termElectionId: null,
+          nameEn: null,
+          nameTa: null,
+        },
+        {
+          id: "g-2",
+          kind: "general",
+          year: 2006,
+          termElectionId: null,
+          nameEn: null,
+          nameTa: null,
+        },
+        { id: "b-1", kind: "bye", year: 2007, termElectionId: "g-2", nameEn: null, nameTa: null },
       ],
       constituencies: [],
       candidacies: [
@@ -270,4 +299,129 @@ describe("ElectionRpcs", () => {
       expect(error._tag).toBe("CandidateNotFound");
     }),
   );
+
+  describe("bye-elections", () => {
+    const seat = (id: string, electionId: string, number: number) => ({
+      id,
+      electionId,
+      number,
+      nameEn: `Seat ${number}`,
+      nameTa: null,
+      reservation: "GEN" as const,
+      districtEn: null,
+      districtTa: null,
+      notaVotes: 0,
+      source,
+    });
+    const winner = (constituencyId: string, electionId: string, name: string) =>
+      candidacy({
+        candidacyId: `win-${constituencyId}`,
+        candidateId: `cand-${constituencyId}`,
+        candidateNameEn: name,
+        constituencyId,
+        electionId,
+        totalVotes: 10,
+        isWinner: true,
+        party: { id: "p-n", abbreviation: null, nameEn: "Name Only Party", nameTa: null },
+      });
+    const general = (id: string, year: number) => ({
+      id,
+      kind: "general" as const,
+      year,
+      termElectionId: null,
+      nameEn: null,
+      nameTa: null,
+    });
+    const bye = (id: string, year: number, termElectionId: string) => ({
+      id,
+      kind: "bye" as const,
+      year,
+      termElectionId,
+      nameEn: null,
+      nameTa: null,
+    });
+    const data: InMemoryData = {
+      elections: [
+        general("g-2016", 2016),
+        general("g-2021", 2021),
+        bye("tn-be-2023-02-ac005", 2023, "g-2021"),
+        bye("tn-be-2025-02-ac005", 2025, "g-2021"),
+        bye("tn-be-2024-07-ac006", 2024, "g-2021"),
+        bye("tn-be-2019-04-ac005", 2019, "g-2016"),
+        // A bye-election newer than every general election must not become the default.
+        bye("tn-be-2026-10-ac005", 2026, "g-2021"),
+      ],
+      constituencies: [
+        seat("g21-5", "g-2021", 5),
+        seat("b23-5", "tn-be-2023-02-ac005", 5),
+        seat("b25-5", "tn-be-2025-02-ac005", 5),
+        seat("b24-6", "tn-be-2024-07-ac006", 6),
+        seat("b19-5", "tn-be-2019-04-ac005", 5),
+        seat("b26-5", "tn-be-2026-10-ac005", 5),
+      ],
+      candidacies: [
+        winner("g21-5", "g-2021", "General Winner"),
+        winner("b23-5", "tn-be-2023-02-ac005", "First Bye Winner"),
+        winner("b25-5", "tn-be-2025-02-ac005", "Second Bye Winner"),
+        winner("b24-6", "tn-be-2024-07-ac006", "Other Seat Winner"),
+        winner("b19-5", "tn-be-2019-04-ac005", "Earlier Term Winner"),
+      ],
+    };
+    const runWith = <A, E>(
+      f: (client: Effect.Success<ReturnType<typeof makeClient>>) => Effect.Effect<A, E>,
+    ) =>
+      Effect.gen(function* () {
+        const client = yield* makeClient();
+        return yield* f(client);
+      }).pipe(Effect.provide(ElectionRpcsLive.pipe(Layer.provide(inMemoryRepository(data)))));
+
+    it.effect("lists later bye-elections for the same AC in the same term, oldest first", () =>
+      Effect.gen(function* () {
+        const result = yield* runWith((client) =>
+          client.GetConstituencyResult({ constituencyId: "g21-5" as ConstituencyId }),
+        );
+        expect(
+          result.laterByeElections.map((entry) => [
+            entry.election.id,
+            entry.constituencyId,
+            entry.winner?.name.en ?? null,
+          ]),
+        ).toEqual([
+          ["tn-be-2023-02-ac005", "b23-5", "First Bye Winner"],
+          ["tn-be-2025-02-ac005", "b25-5", "Second Bye Winner"],
+          ["tn-be-2026-10-ac005", "b26-5", null],
+        ]);
+        expect(result.laterByeElections[0]?.winner?.party).toEqual({
+          id: "p-n",
+          abbreviation: null,
+          name: { en: "Name Only Party", ta: null },
+        });
+      }),
+    );
+
+    it.effect("lists only the bye-elections after this one when viewing a bye-election", () =>
+      Effect.gen(function* () {
+        const result = yield* runWith((client) =>
+          client.GetConstituencyResult({ constituencyId: "b23-5" as ConstituencyId }),
+        );
+        expect(result.election.kind).toBe("bye");
+        expect(result.laterByeElections.map((entry) => entry.election.id)).toEqual([
+          "tn-be-2025-02-ac005",
+          "tn-be-2026-10-ac005",
+        ]);
+      }),
+    );
+
+    it.effect("defaults lists and the map to the latest general election", () =>
+      Effect.gen(function* () {
+        const [map, list] = yield* runWith((client) =>
+          Effect.all([client.GetElectionMap({}), client.ListConstituencies({})]),
+        );
+        expect(map.election.id).toBe("g-2021");
+        expect(list.election.id).toBe("g-2021");
+        // Only the general-election seat counts; the three bye-election wins do not.
+        expect(map.partySeatTotals.map((entry) => entry.seats)).toEqual([1]);
+      }),
+    );
+  });
 });
