@@ -4,7 +4,8 @@ import { Data, Effect } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { ObjectStorage } from "../storage/object-storage.ts";
-import { inspectJpeg, JpegError, stripJpegMetadata } from "./jpeg.ts";
+import { inspectJpeg, stripJpegMetadata } from "./jpeg.ts";
+import { inspectPng, isPng, stripPngMetadata } from "./png.ts";
 
 export class PhotoImportError extends Data.TaggedError("PhotoImportError")<{
   readonly message: string;
@@ -15,7 +16,7 @@ export interface NewPhoto {
   readonly source: t.PhotoSourceKind;
   readonly sourcePageUrl: string;
   readonly fileUrl: string;
-  /** The original JPEG bytes; metadata is stripped before storing. */
+  /** The original JPEG or PNG bytes; metadata is stripped before storing. */
   readonly bytes: Uint8Array;
   readonly licenceCode: string;
   readonly licenceUrl: string | null;
@@ -28,6 +29,19 @@ export interface NewPhoto {
   readonly reviewStatus: "auto" | "reviewed";
   readonly permissionDocRef: string | null;
 }
+
+/**
+ * Strips metadata and reads the size. Some files on the ECI portal are PNGs
+ * with a .jpg name, so the format is taken from the bytes, not the URL.
+ */
+export const prepareImage = (bytes: Uint8Array) => {
+  if (isPng(bytes)) {
+    const stripped = stripPngMetadata(bytes);
+    return { stripped, size: inspectPng(stripped), mediaType: "image/png", extension: "png" };
+  }
+  const stripped = stripJpegMetadata(bytes);
+  return { stripped, size: inspectJpeg(stripped), mediaType: "image/jpeg", extension: "jpg" };
+};
 
 export const sha256Of = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
@@ -45,25 +59,22 @@ export const storePhoto = (photo: NewPhoto) =>
     const storage = yield* ObjectStorage;
 
     const prepared = yield* Effect.try({
-      try: () => {
-        const stripped = stripJpegMetadata(photo.bytes);
-        return { stripped, size: inspectJpeg(stripped) };
-      },
+      try: () => prepareImage(photo.bytes),
       catch: (cause) =>
         new PhotoImportError({
-          message: `not a usable JPEG (${cause instanceof JpegError ? cause.message : String(cause)})`,
+          message: `not a usable JPEG or PNG (${cause instanceof Error ? cause.message : String(cause)})`,
         }),
     });
     // Reports are keyed by the original bytes' hash as well, so either form is caught.
     const originalSha = sha256Of(photo.bytes);
     const sha256 = sha256Of(prepared.stripped);
-    const storageKey = `photos/${photo.source}/${sha256}.jpg`;
+    const storageKey = `photos/${photo.source}/${sha256}.${prepared.extension}`;
 
     if (!(yield* storage.exists(storageKey))) {
       yield* storage.put({
         key: storageKey,
         body: prepared.stripped,
-        contentType: "image/jpeg",
+        contentType: prepared.mediaType,
         sha256,
       });
     }
@@ -102,7 +113,7 @@ export const storePhoto = (photo: NewPhoto) =>
       sourcePageUrl: photo.sourcePageUrl,
       fileUrl: photo.fileUrl,
       retrievedAt: new Date(),
-      mediaType: "image/jpeg",
+      mediaType: prepared.mediaType,
       sha256,
       byteSize: prepared.stripped.byteLength,
       width: prepared.size.width,
