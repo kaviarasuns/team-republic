@@ -14,7 +14,9 @@
     "photos:eci": "node --env-file-if-exists=../../.env src/photos/import-eci.ts",
     "photos:commons": "node --env-file-if-exists=../../.env src/photos/import-commons.ts",
     "photos:add": "node --env-file-if-exists=../../.env src/photos/add-photo.ts",
-    "photos:reports": "node --env-file-if-exists=../../.env src/photos/reports-cli.ts"
+    "photos:reports": "node --env-file-if-exists=../../.env src/photos/reports-cli.ts",
+    "affidavits:eci": "node --env-file-if-exists=../../.env src/affidavits/import-eci.ts",
+    "affidavits:review": "node --env-file-if-exists=../../.env src/affidavits/review-cli.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1155.0",
