@@ -41,6 +41,7 @@ const RootNavigator = () => {
       >
         <Stack.Screen name="index" options={{ title: labels[locale].constituencies }} />
         <Stack.Screen name="constituency/[id]" options={{ title: labels[locale].results }} />
+        <Stack.Screen name="candidate/[id]" options={{ title: labels[locale].candidate }} />
       </Stack>
     </>
   );
