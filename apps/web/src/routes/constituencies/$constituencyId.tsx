@@ -1,6 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
-import { constituencyResultAtom, formatNumber, formatPercent, labels } from "@team-republic/client";
-import type { ConstituencyId, ConstituencyResult, ResultRow } from "@team-republic/contracts";
+import {
+  constituencyResultAtom,
+  formatNumber,
+  formatPercent,
+  labels,
+  partyText,
+} from "@team-republic/client";
+import type {
+  ConstituencyId,
+  ConstituencyResult,
+  LaterByeElection,
+  ResultRow,
+} from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo } from "react";
@@ -73,6 +84,10 @@ function ConstituencyResultView({
         ) : null}
       </header>
 
+      {data.laterByeElections.length > 0 ? (
+        <LaterByeElections entries={data.laterByeElections} locale={locale} />
+      ) : null}
+
       <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
         <table className="w-full min-w-[32rem] text-left text-sm">
           <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-700">
@@ -136,6 +151,59 @@ function ConstituencyResultView({
   );
 }
 
+/**
+ * Bye-elections that later filled this seat in the same term. The last winner
+ * held it for the rest of the term; in the current term, that is the sitting member.
+ */
+function LaterByeElections({
+  entries,
+  locale,
+}: {
+  entries: ReadonlyArray<LaterByeElection>;
+  locale: keyof typeof labels;
+}) {
+  const L = labels[locale];
+  return (
+    <section
+      aria-label={L.byeElection}
+      className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-neutral-900"
+    >
+      <p>{L.replacedByByeElection}</p>
+      <ul className="mt-2 space-y-1">
+        {entries.map((entry, index) => (
+          <li key={entry.election.id}>
+            <Link
+              to="/constituencies/$constituencyId"
+              params={{ constituencyId: entry.constituencyId }}
+              className="underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-800"
+            >
+              {L.byeElection} {formatNumber(entry.election.year, locale)}
+            </Link>
+            {": "}
+            {entry.winner === null ? (
+              L.byeElectionNoWinner
+            ) : (
+              <>
+                <span className="font-medium">{displayName(entry.winner.name, locale)}</span>
+                {" ("}
+                {entry.winner.party === null
+                  ? L.independent
+                  : partyText(entry.winner.party, locale)}
+                {")"}
+              </>
+            )}
+            {index === entries.length - 1 && entry.winner !== null ? (
+              <span className="ml-2 inline-block rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-medium text-neutral-800">
+                {L.restOfTermMember}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function CandidateRow({ row, locale }: { row: ResultRow; locale: keyof typeof labels }) {
   const L = labels[locale];
 
@@ -164,8 +232,13 @@ function CandidateRow({ row, locale }: { row: ResultRow; locale: keyof typeof la
       <td className="px-3 py-2 text-neutral-800">
         {row.party ? (
           <>
-            <span className="font-medium">{row.party.abbreviation}</span>
-            <span className="text-neutral-600"> · {displayName(row.party.name, locale)}</span>
+            {row.party.abbreviation === null ? null : (
+              <>
+                <span className="font-medium">{row.party.abbreviation}</span>
+                <span className="text-neutral-600"> · </span>
+              </>
+            )}
+            <span className="text-neutral-600">{displayName(row.party.name, locale)}</span>
           </>
         ) : (
           L.independent

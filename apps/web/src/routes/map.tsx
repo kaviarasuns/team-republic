@@ -7,6 +7,7 @@ import {
   labels,
   type Locale,
   localizedName,
+  partyText,
 } from "@team-republic/client";
 import type {
   ConstituencyOutcome,
@@ -77,7 +78,9 @@ function MapPage() {
   const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
   const result = useAtomValue(mapAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
-  const onMap = data !== null && data.election.year >= FIRST_MAP_YEAR;
+  // Bye-elections cover one seat each and never colour the map.
+  const onMap =
+    data !== null && data.election.kind === "general" && data.election.year >= FIRST_MAP_YEAR;
 
   const [boundaries, setBoundaries] = useState<SeatCollection | null>(null);
   const [boundaryError, setBoundaryError] = useState(false);
@@ -315,7 +318,7 @@ function PartyLegend({
           ? L.noResult
           : party === null
             ? L.independent
-            : `${party.abbreviation} · ${displayName(party.name, locale)}`;
+            : partyText(party, locale);
       const color = partyColor(outcome, featured);
       const entry = seats.get(key) ?? { label, color, seats: 0 };
       seats.set(key, { ...entry, seats: entry.seats + 1 });
@@ -409,9 +412,7 @@ function partyLabel(outcome: ConstituencyOutcome, locale: Locale): string {
   const L = labels[locale];
   if (outcome.winner === null) return L.noResult;
   const party = outcome.winner.party;
-  return party === null
-    ? L.independent
-    : `${party.abbreviation} · ${displayName(party.name, locale)}`;
+  return party === null ? L.independent : partyText(party, locale);
 }
 
 function SeatCard({ outcome, locale }: { outcome: ConstituencyOutcome | null; locale: Locale }) {

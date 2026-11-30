@@ -5,6 +5,7 @@ import {
   formatPercent,
   labels,
   type Locale,
+  partyText,
 } from "@team-republic/client";
 import type {
   Affidavit,
@@ -33,9 +34,7 @@ const newestFirst = (candidacies: readonly Candidacy[]): Candidacy[] =>
   [...candidacies].sort((a, b) => b.election.year - a.election.year);
 
 const partyLine = (candidacy: Candidacy, locale: Locale): string =>
-  candidacy.party === null
-    ? labels[locale].independent
-    : `${candidacy.party.abbreviation} · ${displayName(candidacy.party.name, locale)}`;
+  candidacy.party === null ? labels[locale].independent : partyText(candidacy.party, locale);
 
 /** A figure that opens the file it was read from; the text is also what a screen reader says. */
 const Figure = ({ text, source }: { readonly text: string; readonly source: SourceRef }) => (
