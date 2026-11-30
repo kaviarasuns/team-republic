@@ -65,7 +65,11 @@ export type ConstituencySummary = typeof ConstituencySummary.Type;
 
 export const Party = Schema.Struct({
   id: PartyId,
-  abbreviation: Schema.String,
+  /**
+   * As an ECI parties list prints it. Null when the only source is a
+   * bye-election report, which prints the full name alone.
+   */
+  abbreviation: Schema.NullOr(Schema.String),
   name: LocalizedName,
 });
 export type Party = typeof Party.Type;
@@ -117,6 +121,26 @@ export const ResultRow = Schema.Struct({
 });
 export type ResultRow = typeof ResultRow.Type;
 
+/**
+ * A later bye-election for the same seat in the same Assembly term. Its winner
+ * replaces the winner shown above as the sitting member.
+ */
+export const LaterByeElection = Schema.Struct({
+  election: Election,
+  /** The bye-election's own constituency row, for its full result. */
+  constituencyId: ConstituencyId,
+  /** Null when the report records no winner. */
+  winner: Schema.NullOr(
+    Schema.Struct({
+      candidateId: CandidateId,
+      name: LocalizedName,
+      /** Null for an independent candidate. */
+      party: Schema.NullOr(Party),
+    }),
+  ),
+});
+export type LaterByeElection = typeof LaterByeElection.Type;
+
 export const ConstituencyResult = Schema.Struct({
   election: Election,
   constituency: ConstituencySummary,
@@ -130,6 +154,12 @@ export const ConstituencyResult = Schema.Struct({
    * computed from the candidate rows of this same document.
    */
   source: SourceRef,
+  /**
+   * Bye-elections held later for the same seat (same AC number) before the
+   * next general election, oldest first. The last winner is the sitting
+   * member; with none, the winner above is.
+   */
+  laterByeElections: Schema.Array(LaterByeElection),
 });
 export type ConstituencyResult = typeof ConstituencyResult.Type;
 

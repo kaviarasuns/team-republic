@@ -88,6 +88,17 @@ const electionRepository = (data: InMemoryData) =>
         Effect.sync(() => data.constituencies.filter((c) => c.electionId === electionId)),
       findConstituency: (id) =>
         Effect.sync(() => data.constituencies.find((c) => c.id === id) ?? null),
+      listByeElectionSeats: (termElectionId, number) =>
+        Effect.sync(() =>
+          data.elections
+            .filter((e) => e.kind === "bye" && e.termElectionId === termElectionId)
+            .sort((a, b) => a.id.localeCompare(b.id))
+            .flatMap((election) =>
+              data.constituencies
+                .filter((c) => c.electionId === election.id && c.number === number)
+                .map((constituency) => ({ election, constituency })),
+            ),
+        ),
       listElectionCandidacies: (electionId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.electionId === electionId)),
       partySeatTotals: Effect.sync(() => {
