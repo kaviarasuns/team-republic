@@ -29,7 +29,7 @@ pnpm install
 cp .env.example .env
 docker compose up -d --wait     # Postgres 18 + SeaweedFS (S3-compatible)
 pnpm db:migrate                 # apply drizzle migrations
-pnpm db:seed                    # load TN Assembly 2021 and 2026 from ECI (downloads are cached in .cache/)
+pnpm db:seed                    # load TN Assembly results from ECI (see "Results data"; downloads are cached in .cache/)
 ```
 
 Every day:
@@ -56,6 +56,43 @@ Checks: `pnpm exec vp fmt --check`, `pnpm exec vp lint`, `pnpm -r typecheck`, `p
 Schema changes: edit `apps/api/src/db/schema.ts`, then `pnpm --filter @team-republic/api db:generate`.
 
 API image: `docker build -f apps/api/Dockerfile -t team-republic-api .`
+
+## Results data
+
+`pnpm db:seed` runs `pnpm --filter @team-republic/api ingest:tn`. With no arguments it loads every configured general election, oldest first, then every bye-election in poll order. Pass election ids to load only those, in the order given:
+
+```sh
+pnpm --filter @team-republic/api ingest:tn tn-ae-2016 tn-ae-2021
+pnpm --filter @team-republic/api ingest:tn tn-be-2025-02-ac098   # its term election must be stored first
+```
+
+The configuration is `apps/api/src/ingest/elections.ts`. Every file is cross-checked before anything is written; a failed check writes nothing. Re-running an election replaces its rows.
+
+| Election | Id | ECI files | Stored |
+| --- | --- | --- | --- |
+| General 2011 | `tn-ae-2011` | One text PDF, `2011.pdf` (old-site docid 3340): its Detailed Results, Successful Candidates and Parties sections, read with pdfjs-dist. Each figure cites its PDF page and line. No NOTA existed; no district, and reservation only from a printed "(SC)"/"(ST)" | 234 ACs, 2,748 candidates. Every candidate % and turnout % is recomputed and must match to 2 decimals |
+| General 2016 | `tn-ae-2016` | Detailed Results, Successful Candidates, Parties (XLSX). The constituency summary is PDF only, so no district, and reservation only where the name prints "(SC)"/"(ST)" | 232 ACs, 3,728 candidates. 134 Aravakurichi and 174 Thanjavur were adjourned and polled in Nov 2016; the successful-candidates file leaves out 7 ACs (listed in `knownGaps`) |
+| General 2021 | `tn-ae-2021` | Detailed Results, Successful Candidates, Parties, Constituency Summary (XLSX) | 234 ACs, 3,998 candidates |
+| General 2026 | `tn-ae-2026` | same four reports | 234 ACs, 4,023 candidates |
+| Bye 2023, 98 Erode (East) | `tn-be-2023-02-ac098` | one index card (XLSX) | 77 candidates |
+| Bye 2024, 233 Vilavancode | `tn-be-2024-04-ac233` | index card | 10 candidates |
+| Bye 2024, 75 Vikravandi | `tn-be-2024-07-ac075` | index card | 29 candidates |
+| Bye 2025, 98 Erode (East) | `tn-be-2025-02-ac098` | index card | 46 candidates |
+| Bye 2026, 35 Madurantakam | `tn-be-2026-10-ac035` | index card | 27 candidates |
+| Bye 2026, 101 Dharapuram | `tn-be-2026-10-ac101` | index card | 22 candidates |
+
+**Ids.** General elections are `tn-ae-<year>`. A bye-election is `tn-be-<yyyy>-<mm>-ac<nnn>`: the year and month of the poll and the three-digit AC number. The importer checks all three against the file, and ids sort in poll order.
+
+**Bye-elections.** Each is its own election (`kind = 'bye'`) with one constituency, linked to the general election whose Assembly term it falls in (`election.term_election_id`). A constituency result lists the later bye-elections for the same AC number in the same term; the last winner replaces the general-election winner for the rest of the term, so in the current term that winner is the sitting MLA. Bye-elections are never the default election in lists or on the map, and the map's party seat totals count general elections only. The index card prints the full party name only: it is matched (ignoring case and spacing) against the XLSX parties lists of the term election and then the other configured general elections, newest first. A name no list has is stored by name alone, with no abbreviation.
+
+**Parties across years.** Parties are keyed by the abbreviation each report prints, and nothing is joined by guesswork. ECI abbreviates the same party differently over time (2011 prints `AIADMK`, 2016 onward `ADMK`), so those are separate party rows and get separate map colours.
+
+**Delimitation.** Every election keeps the constituency names and numbers its own report prints. Nothing is joined across the 1976 or 2008 delimitations. The map draws 2008 boundaries and shows general elections from 2011 on.
+
+**Not loaded yet.**
+
+- General elections 1967, 1971, 1977, 1980, 1984, 1989, 1991, 1996, 2001 and 2006. ECI publishes each as one text PDF (old-site docids 3325–3339) with no XLSX. They use two layouts the importer does not read yet: 1967–2001 (rank, name, sex, party, votes, %; an ELECTORS/VOTERS/POLL PERCENTAGE/VALID VOTES footer) and 2006 (one constituency per page, general/postal/total). The PDF text layer (`pdf-text.ts`) is shared; each needs its own section parser like `parse-pdf-2011.ts`.
+- Bye-elections before 2021. ECI's bye-election index covers 1996 onward (plus a 1952–1995 Excel file); only the TN index cards from 2023 on are configured.
 
 ## Candidate photos
 
