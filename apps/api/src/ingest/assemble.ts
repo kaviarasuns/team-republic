@@ -2,19 +2,21 @@ import { ingestFail } from "./errors.ts";
 import type {
   ParsedCandidate,
   ParsedDetailedResults,
+  ParsedTotal,
   VoteBreakdown,
 } from "./parse-detailed-results.ts";
 import type { ParsedConstituencySummary, Reservation } from "./parse-constituency-summary.ts";
 import type { ParsedParty } from "./parse-parties.ts";
 import type { ParsedWinner } from "./parse-winners.ts";
-import { CONSTITUENCY_COUNT } from "./elections.ts";
+import { CONSTITUENCY_COUNT, type KnownGaps } from "./elections.ts";
 
 /**
  * Joins the four workbooks and checks them before anything is written.
  *
  * The 2021 successful-candidates file has no AC number. The number used in
  * the comparison is the Detailed Results number of the constituency whose
- * name matches exactly. A name that does not match is an error, not a fuzzy
+ * name matches exactly (ignoring case for a listing marked `ignoreCase`,
+ * such as 2011's title-case list). A name that does not match is an error, not a fuzzy
  * match, and a name printed for two ACs is an error. When the file prints the
  * AC number (2026), the row is joined on the number and the name must still
  * match; two ACs may then share a name (2026 prints AC 50 and AC 185 both as
@@ -30,6 +32,18 @@ import { CONSTITUENCY_COUNT } from "./elections.ts";
  * that prints the AC number, the AC name, total electors, and NOTA votes.
  * The summary sheet is the only place the reservation is printed; the schema
  * has one source pointer per constituency, so that second row is not stored.
+ *
+ * Without a summary sheet (2016) the reservation is the printed name suffix,
+ * or null when there is none, and the district is null.
+ *
+ * Every number from 1 to 234 is either a constituency with a result or one in
+ * `knownGaps.pollAdjourned`, which must be exactly the ACs listed without
+ * votes. The other known gaps are also exact: an AC in `winnersListOmits`
+ * must be missing from the successful-candidates list and every other result
+ * must be in it.
+ *
+ * When the file prints no rank, candidates are ranked by total votes; equal
+ * votes share a rank (1, 2, 3, 3, 5). A tie for first place is an error.
  */
 
 export interface AssembledCandidate {
@@ -37,35 +51,56 @@ export interface AssembledCandidate {
   readonly sex: string | null;
   readonly age: number | null;
   readonly category: string | null;
-  /** Null for an independent (party abbreviation IND). */
-  readonly partyAbbreviation: string | null;
+  /** The `key` of an AssembledParty; null for an independent (party abbreviation IND). */
+  readonly partyKey: string | null;
   readonly generalVotes: number | null;
   readonly postalVotes: number | null;
   readonly totalVotes: number;
   readonly rank: number;
   readonly isWinner: boolean;
-  readonly sourceSheet: string;
+  /** Null for a PDF source. */
+  readonly sourceSheet: string | null;
+  /** The spreadsheet row, or the line on the PDF page. */
   readonly sourceRow: number;
+  /** The 1-based PDF page; null for a spreadsheet. */
+  readonly sourcePage: number | null;
 }
 
 export interface AssembledConstituency {
   readonly number: number;
   readonly nameEn: string;
-  readonly reservation: Reservation;
+  /** Null when no file prints it (2016 general seats). */
+  readonly reservation: Reservation | null;
   readonly districtEn: string | null;
   readonly electors: number | null;
-  readonly notaVotes: number;
-  readonly sourceSheet: string;
+  /** Null before NOTA existed (2013). */
+  readonly notaVotes: number | null;
+  readonly sourceSheet: string | null;
   readonly sourceRow: number;
+  readonly sourcePage: number | null;
   readonly candidates: readonly AssembledCandidate[];
 }
 
 export interface AssembledParty {
-  readonly abbreviation: string;
+  /** The abbreviation, or `name:<full name>` for a party stored by name alone. */
+  readonly key: string;
+  /** Null for a bye-election party no configured parties list abbreviates. */
+  readonly abbreviation: string | null;
   readonly nameEn: string;
+  readonly sourceSheet: string | null;
+  readonly sourceRow: number;
+  readonly sourcePage: number | null;
+}
+
+/** Sheet, row and page for a stored row: a PDF location has no sheet. */
+export const locationOf = (source: {
   readonly sourceSheet: string;
   readonly sourceRow: number;
-}
+  readonly sourcePage?: number;
+}) =>
+  source.sourcePage === undefined
+    ? { sourceSheet: source.sourceSheet, sourceRow: source.sourceRow, sourcePage: null }
+    : { sourceSheet: null, sourceRow: source.sourceRow, sourcePage: source.sourcePage };
 
 export interface AssembledElection {
   readonly constituencies: readonly AssembledConstituency[];
@@ -76,7 +111,8 @@ export interface ResultSources {
   readonly detailed: ParsedDetailedResults;
   readonly parties: readonly ParsedParty[];
   readonly winners: readonly ParsedWinner[];
-  readonly summaries: readonly ParsedConstituencySummary[];
+  /** Null when ECI publishes no constituency-summary XLSX for the year. */
+  readonly summaries: readonly ParsedConstituencySummary[] | null;
 }
 
 const addUp = (general: number | null, postal: number | null, total: number, where: string) => {
@@ -87,13 +123,16 @@ const addUp = (general: number | null, postal: number | null, total: number, whe
 
 const columnSum = (
   candidates: readonly ParsedCandidate[],
-  nota: VoteBreakdown,
+  nota: VoteBreakdown | null,
   pick: (votes: VoteBreakdown) => number | null,
   printed: number | null,
   where: string,
 ) => {
   if (printed === null) return;
-  const parts = [...candidates.map((candidate) => pick(candidate.votes)), pick(nota)];
+  const parts = [
+    ...candidates.map((candidate) => pick(candidate.votes)),
+    ...(nota === null ? [] : [pick(nota)]),
+  ];
   if (parts.some((part) => part === null)) {
     ingestFail(
       `${where}: a printed total cannot be checked because a candidate or NOTA figure is blank`,
@@ -119,22 +158,30 @@ const ranksFor = (candidates: readonly ParsedCandidate[], where: string): number
   if (present.length > 0)
     ingestFail(`${where}: some candidates have a printed rank and some do not`);
 
-  const order = candidates.map((candidate, index) => ({
-    index,
-    votes: candidate.votes.totalVotes,
-  }));
+  return competitionRanks(
+    candidates.map((candidate) => candidate.votes.totalVotes),
+    where,
+  );
+};
+
+/**
+ * Ranks by votes, most first; equal votes share a rank (1, 2, 3, 3, 5). A tie
+ * for first place is an error: the file would not say who won.
+ */
+export const competitionRanks = (votes: readonly number[], where: string): number[] => {
+  const order = votes.map((total, index) => ({ index, votes: total }));
   order.sort((left, right) => right.votes - left.votes || left.index - right.index);
-  for (let index = 1; index < order.length; index++) {
-    const previous = order[index - 1];
-    const current = order[index];
-    if (previous !== undefined && current !== undefined && previous.votes === current.votes) {
-      ingestFail(`${where}: tie on ${current.votes} votes and the file prints no rank`);
-    }
+  const [first, second] = order;
+  if (first !== undefined && second !== undefined && first.votes === second.votes) {
+    ingestFail(`${where}: tie for first place on ${first.votes} votes`);
   }
-  const ranks = Array.from({ length: candidates.length }, () => 0);
+  const ranks = Array.from({ length: votes.length }, () => 0);
+  let rank = 0;
+  let previousVotes: number | null = null;
   for (const [position, entry] of order.entries()) {
-    if (entry === undefined) ingestFail(`${where}: missing candidate while ranking`);
-    ranks[entry.index] = position + 1;
+    if (entry.votes !== previousVotes) rank = position + 1;
+    previousVotes = entry.votes;
+    ranks[entry.index] = rank;
   }
   return ranks;
 };
@@ -178,14 +225,41 @@ const checkListedFigures = (
   }
 };
 
-export const assembleResults = (sources: ResultSources): AssembledElection => {
-  const { constituencies } = sources.detailed;
-  if (constituencies.length !== CONSTITUENCY_COUNT) {
-    ingestFail(`expected ${CONSTITUENCY_COUNT} constituencies, found ${constituencies.length}`);
+const sortedNumbers = (numbers: Iterable<number>) =>
+  [...numbers].sort((left, right) => left - right);
+
+/** Fails unless the two sets hold the same numbers. */
+const sameNumbers = (found: Iterable<number>, expected: Iterable<number>, what: string) => {
+  const left = sortedNumbers(new Set(found));
+  const right = sortedNumbers(new Set(expected));
+  if (left.join(",") !== right.join(",")) {
+    ingestFail(`${what}: found [${left.join(", ")}], expected [${right.join(", ")}]`);
   }
-  const numbers = constituencies
-    .map((constituency) => constituency.number)
-    .sort((left, right) => left - right);
+};
+
+/** Exact match, or a match ignoring case when the listing prints another case. */
+const sameName = (printed: string, listed: string, ignoreCase: boolean): boolean =>
+  ignoreCase ? printed.toUpperCase() === listed.toUpperCase() : printed === listed;
+
+export const assembleResults = (
+  sources: ResultSources,
+  knownGaps: KnownGaps = {},
+): AssembledElection => {
+  const { constituencies } = sources.detailed;
+  const adjourned = sources.detailed.adjourned;
+  sameNumbers(
+    adjourned.map((constituency) => constituency.number),
+    knownGaps.pollAdjourned ?? [],
+    "ACs listed without votes (poll adjourned)",
+  );
+  const polledCount = CONSTITUENCY_COUNT - adjourned.length;
+  if (constituencies.length !== polledCount) {
+    ingestFail(`expected ${polledCount} constituencies, found ${constituencies.length}`);
+  }
+  const numbers = sortedNumbers([
+    ...constituencies.map((constituency) => constituency.number),
+    ...adjourned.map((constituency) => constituency.number),
+  ]);
   for (let index = 0; index < CONSTITUENCY_COUNT; index++) {
     if (numbers[index] !== index + 1) {
       ingestFail(
@@ -203,24 +277,28 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
   }
 
   const summaryByNumber = new Map<number, ParsedConstituencySummary>();
-  for (const summary of sources.summaries) {
+  for (const summary of sources.summaries ?? []) {
     if (summaryByNumber.has(summary.number))
       ingestFail(`duplicate constituency summary for AC ${summary.number}`);
     summaryByNumber.set(summary.number, summary);
   }
-  if (summaryByNumber.size !== CONSTITUENCY_COUNT) {
-    ingestFail(
-      `expected ${CONSTITUENCY_COUNT} constituency summaries, found ${summaryByNumber.size}`,
-    );
+  if (sources.summaries !== null && summaryByNumber.size !== polledCount) {
+    ingestFail(`expected ${polledCount} constituency summaries, found ${summaryByNumber.size}`);
   }
 
   const nameByNumber = new Map<number, string>();
   const numberByName = new Map<string, number>();
   const repeatedNames = new Set<string>();
+  /** The same, keyed by the upper-case name, for a listing in another case. */
+  const numberByUpperName = new Map<string, number>();
+  const repeatedUpperNames = new Set<string>();
   for (const constituency of constituencies) {
     nameByNumber.set(constituency.number, constituency.name);
     if (numberByName.has(constituency.name)) repeatedNames.add(constituency.name);
     numberByName.set(constituency.name, constituency.number);
+    const upper = constituency.name.toUpperCase();
+    if (numberByUpperName.has(upper)) repeatedUpperNames.add(upper);
+    numberByUpperName.set(upper, constituency.number);
   }
   const winnerByNumber = new Map<number, ParsedWinner>();
   for (const winner of sources.winners) {
@@ -230,18 +308,21 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
       number = winner.constituencyNumber;
       const name = nameByNumber.get(number);
       if (name === undefined) ingestFail(`${row}: AC ${number} is not in Detailed Results`);
-      if (name !== winner.constituencyName) {
+      if (!sameName(name, winner.constituencyName, winner.ignoreCase)) {
         ingestFail(
           `${row}: AC ${number} is named ${JSON.stringify(winner.constituencyName)}, Detailed Results names it ${JSON.stringify(name)}`,
         );
       }
     } else {
-      if (repeatedNames.has(winner.constituencyName)) {
+      const key = winner.ignoreCase
+        ? winner.constituencyName.toUpperCase()
+        : winner.constituencyName;
+      if ((winner.ignoreCase ? repeatedUpperNames : repeatedNames).has(key)) {
         ingestFail(
           `${row}: constituency ${JSON.stringify(winner.constituencyName)} names more than one AC and the file prints no AC number`,
         );
       }
-      const found = numberByName.get(winner.constituencyName);
+      const found = (winner.ignoreCase ? numberByUpperName : numberByName).get(key);
       if (found === undefined) {
         ingestFail(
           `${row}: constituency ${JSON.stringify(winner.constituencyName)} does not match a Detailed Results name`,
@@ -254,6 +335,7 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
     winnerByNumber.set(number, winner);
   }
 
+  const omittedWinners = new Set(knownGaps.winnersListOmits ?? []);
   const grand = { general: 0, postal: 0, total: 0 };
   const assembled: AssembledConstituency[] = constituencies.map((constituency) => {
     const where = `AC ${constituency.number} ${constituency.name}`;
@@ -261,37 +343,41 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
       ingestFail(`${where}: ${constituency.candidates.length} candidates, expected at least 2`);
     }
     const summary = summaryByNumber.get(constituency.number);
-    if (summary === undefined) ingestFail(`${where}: no constituency-summary sheet`);
-    if (summary.name !== constituency.name) {
-      ingestFail(
-        `${where}: name ${JSON.stringify(constituency.name)} in Detailed Results, ${JSON.stringify(summary.name)} in the summary sheet ${summary.sourceSheet}`,
-      );
-    }
-    if (
-      constituency.reservationSuffix !== null &&
-      constituency.reservationSuffix !== summary.reservation
-    ) {
-      ingestFail(
-        `${where}: Detailed Results prints (${constituency.reservationSuffix}), the summary sheet ${summary.sourceSheet} says ${summary.reservation}`,
-      );
-    }
-    if (summary.electors !== constituency.electors) {
-      ingestFail(
-        `${where}: electors are ${constituency.electors} in Detailed Results and ${summary.electors} on summary row ${summary.electorsRow}`,
-      );
-    }
-    if (summary.notaVotes !== constituency.nota.totalVotes) {
-      ingestFail(
-        `${where}: NOTA votes are ${constituency.nota.totalVotes} on Detailed Results row ${constituency.nota.sourceRow} and ${summary.notaVotes} on summary row ${summary.notaRow}`,
-      );
+    if (sources.summaries !== null) {
+      if (summary === undefined) ingestFail(`${where}: no constituency-summary sheet`);
+      if (summary.name !== constituency.name) {
+        ingestFail(
+          `${where}: name ${JSON.stringify(constituency.name)} in Detailed Results, ${JSON.stringify(summary.name)} in the summary sheet ${summary.sourceSheet}`,
+        );
+      }
+      if (
+        constituency.reservationSuffix !== null &&
+        constituency.reservationSuffix !== summary.reservation
+      ) {
+        ingestFail(
+          `${where}: Detailed Results prints (${constituency.reservationSuffix}), the summary sheet ${summary.sourceSheet} says ${summary.reservation}`,
+        );
+      }
+      if (summary.electors !== constituency.electors) {
+        ingestFail(
+          `${where}: electors are ${constituency.electors} in Detailed Results and ${summary.electors} on summary row ${summary.electorsRow}`,
+        );
+      }
+      if (summary.notaVotes !== (constituency.nota?.totalVotes ?? null)) {
+        ingestFail(
+          `${where}: NOTA votes are ${constituency.nota?.totalVotes ?? "not printed"} on Detailed Results row ${constituency.nota?.sourceRow ?? "-"} and ${summary.notaVotes} on summary row ${summary.notaRow}`,
+        );
+      }
     }
 
-    addUp(
-      constituency.nota.generalVotes,
-      constituency.nota.postalVotes,
-      constituency.nota.totalVotes,
-      `${where} NOTA row ${constituency.nota.sourceRow}`,
-    );
+    if (constituency.nota !== null) {
+      addUp(
+        constituency.nota.generalVotes,
+        constituency.nota.postalVotes,
+        constituency.nota.totalVotes,
+        `${where} NOTA row ${constituency.nota.sourceRow}`,
+      );
+    }
     addUp(
       constituency.printedTotal.generalVotes,
       constituency.printedTotal.postalVotes,
@@ -328,15 +414,17 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
       `${where} total votes`,
     );
 
-    if (
-      constituency.printedTotal.generalVotes === null ||
-      constituency.printedTotal.postalVotes === null
-    ) {
-      ingestFail(`${where}: TURN OUT row does not print both general and postal totals`);
+    if (sources.detailed.grandTotal !== null) {
+      if (
+        constituency.printedTotal.generalVotes === null ||
+        constituency.printedTotal.postalVotes === null
+      ) {
+        ingestFail(`${where}: TURN OUT row does not print both general and postal totals`);
+      }
+      grand.general += constituency.printedTotal.generalVotes;
+      grand.postal += constituency.printedTotal.postalVotes;
+      grand.total += constituency.printedTotal.totalVotes;
     }
-    grand.general += constituency.printedTotal.generalVotes;
-    grand.postal += constituency.printedTotal.postalVotes;
-    grand.total += constituency.printedTotal.totalVotes;
 
     const ranks = ranksFor(constituency.candidates, where);
     const winnerIndexes = ranks.flatMap((rank, index) => (rank === 1 ? [index] : []));
@@ -354,16 +442,25 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
       }
     }
     const listed = winnerByNumber.get(constituency.number);
-    if (listed === undefined) ingestFail(`${where}: no row in the successful-candidates file`);
-    if (
-      listed.candidateName !== winner.name ||
-      listed.partyAbbreviation !== winner.partyAbbreviation
-    ) {
-      ingestFail(
-        `${where}: Detailed Results rank 1 is ${JSON.stringify(winner.name)} (${winner.partyAbbreviation}), successful-candidates row ${listed.sourceRow} is ${JSON.stringify(listed.candidateName)} (${listed.partyAbbreviation})`,
-      );
+    if (listed === undefined) {
+      if (!omittedWinners.has(constituency.number))
+        ingestFail(`${where}: no row in the successful-candidates file`);
+    } else {
+      if (omittedWinners.has(constituency.number)) {
+        ingestFail(
+          `${where}: listed in winnersListOmits, but successful-candidates row ${listed.sourceRow} prints it`,
+        );
+      }
+      if (
+        !sameName(winner.name, listed.candidateName, listed.ignoreCase) ||
+        listed.partyAbbreviation !== winner.partyAbbreviation
+      ) {
+        ingestFail(
+          `${where}: Detailed Results rank 1 is ${JSON.stringify(winner.name)} (${winner.partyAbbreviation}), successful-candidates row ${listed.sourceRow} is ${JSON.stringify(listed.candidateName)} (${listed.partyAbbreviation})`,
+        );
+      }
+      checkListedFigures(listed, winner, ranks, constituency.candidates, where);
     }
-    checkListedFigures(listed, winner, ranks, constituency.candidates, where);
 
     const candidates: AssembledCandidate[] = constituency.candidates.map((candidate, index) => {
       const rank = ranks[index];
@@ -384,37 +481,62 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
         sex: candidate.sex,
         age: candidate.age,
         category: candidate.category,
-        partyAbbreviation:
-          candidate.partyAbbreviation === "IND" ? null : candidate.partyAbbreviation,
+        partyKey: candidate.partyAbbreviation === "IND" ? null : candidate.partyAbbreviation,
         generalVotes: candidate.votes.generalVotes,
         postalVotes: candidate.votes.postalVotes,
         totalVotes: candidate.votes.totalVotes,
         rank,
         isWinner: rank === 1,
-        sourceSheet: candidate.sourceSheet,
-        sourceRow: candidate.sourceRow,
+        ...locationOf(candidate),
       };
     });
 
+    const cited = constituency.nota ?? constituency.heading;
+    if (cited === undefined) ingestFail(`${where}: no NOTA line and no heading to cite`);
     return {
       number: constituency.number,
       nameEn: constituency.name,
-      reservation: summary.reservation,
-      districtEn: summary.district,
+      reservation: summary?.reservation ?? constituency.reservationSuffix,
+      districtEn: summary?.district ?? null,
       electors: constituency.electors,
-      notaVotes: constituency.nota.totalVotes,
-      sourceSheet: constituency.nota.sourceSheet,
-      sourceRow: constituency.nota.sourceRow,
+      notaVotes: constituency.nota?.totalVotes ?? null,
+      ...locationOf(cited),
       candidates,
     };
   });
 
-  if (winnerByNumber.size !== CONSTITUENCY_COUNT) {
+  const expectedWinners = polledCount - omittedWinners.size;
+  if (winnerByNumber.size !== expectedWinners) {
     ingestFail(
-      `successful-candidates file has ${winnerByNumber.size} constituencies, expected ${CONSTITUENCY_COUNT}`,
+      `successful-candidates file has ${winnerByNumber.size} constituencies, expected ${expectedWinners}`,
     );
   }
+  for (const number of omittedWinners) {
+    if (!nameByNumber.has(number))
+      ingestFail(`winnersListOmits names AC ${number}, which has no result in Detailed Results`);
+  }
   const printedGrand = sources.detailed.grandTotal;
+  if (printedGrand !== null) checkGrandTotal(printedGrand, grand);
+
+  const parties: AssembledParty[] = sources.parties
+    .filter((party) => party.abbreviation !== "IND" && party.abbreviation !== "NOTA")
+    .map((party) => ({
+      key: party.abbreviation,
+      abbreviation: party.abbreviation,
+      nameEn: party.name,
+      ...locationOf(party),
+    }));
+
+  return {
+    constituencies: assembled.sort((left, right) => left.number - right.number),
+    parties,
+  };
+};
+
+const checkGrandTotal = (
+  printedGrand: ParsedTotal,
+  grand: { readonly general: number; readonly postal: number; readonly total: number },
+) => {
   addUp(
     printedGrand.generalVotes,
     printedGrand.postalVotes,
@@ -430,18 +552,4 @@ export const assembleResults = (sources: ResultSources): AssembledElection => {
       `GRAND TOTAL row ${printedGrand.sourceRow} prints ${printedGrand.generalVotes}/${printedGrand.postalVotes}/${printedGrand.totalVotes}, constituency totals sum to ${grand.general}/${grand.postal}/${grand.total}`,
     );
   }
-
-  const parties = sources.parties
-    .filter((party) => party.abbreviation !== "IND" && party.abbreviation !== "NOTA")
-    .map((party) => ({
-      abbreviation: party.abbreviation,
-      nameEn: party.name,
-      sourceSheet: party.sourceSheet,
-      sourceRow: party.sourceRow,
-    }));
-
-  return {
-    constituencies: assembled.sort((left, right) => left.number - right.number),
-    parties,
-  };
 };
