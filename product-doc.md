@@ -1,6 +1,6 @@
 # Team Republic — Product Doc (working name)
 
-_Last updated: 2026-11-13_
+_Last updated: 2026-11-30_
 
 ## Vision
 A politically neutral app for Indian election history and candidate information, starting with Tamil Nadu and India.
@@ -37,6 +37,26 @@ The voter can find a constituency, check the candidates before polling day, and 
 - The map covers elections held on the 2008 boundaries, 2011 onward. It draws the DataMeet assembly boundaries (`India_AC`, CC BY 2.5 India, credited on the map) and joins them to results on the AC number. An election on earlier boundaries stays off the map.
 - On the map, the three parties with the most seats across all stored general elections each get a colour from a neutral set, not a party's own colours. Every other party is grey "Other". A legend and the seat panel name the exact party.
 
+#### Candidate photos
+Decided 2026-11-30 (option G in `eci-photos-legal.md`). Sources and licences are in `candidate-photos.md`.
+
+- A candidate profile and a candidate row in a constituency result may show a photo of the candidate. The photo exists so a voter can recognise the person on the ballot. It is not decoration.
+- Every photo has the same size, crop, and position. No party colour, symbol, or border goes around it. Cropping and resizing are allowed. Changing the face is not.
+- A constituency's candidate list for an election shows photos only when every candidate in that list has a cleared photo. If one candidate has none, every candidate in that list gets the placeholder. A candidate's own profile shows that candidate's cleared photo either way.
+- A photo is shown only when its stored record has a source URL, a licence, a credit line, the date it was fetched, and a commercial-use status of yes. The profile prints the credit under the photo and links to the source. An attributions page lists every credit.
+- Photos are copied into our own object storage and resized there. The app does not hotlink a government or Wikimedia server.
+- v1 takes a photo from the first of these sources that has one:
+  1. A headshot the candidate or the party sends us with a written grant: non-exclusive, commercial use allowed, cropping allowed, and a statement that they own the photo or have the photographer's permission. The grant may cover the photo the candidate already filed with ECI, and it also covers use of the candidate's likeness.
+  2. The TN Assembly photo of a sitting MLA, once the Assembly Secretariat gives written permission. Its copyright page allows reuse "after taking prior proper permission".
+  3. A Wikimedia Commons file under CC0, public domain, CC BY, or CC BY-SA, credited the way the file page asks. Staff check files marked GODL-India, PD-India, or personality rights by hand before using them. A file whose source is eci.gov.in or suvidha.eci.gov.in is rejected, whatever its tag says: Commons has deleted ECI affidavit photos as not being government works.
+  4. A PIB photo of a minister, with PIB's acknowledgement.
+- The public app does not show the ECI affidavit portal photo. It has nearly every candidate, but carries no licence, and the candidate or the studio owns it, not ECI (`eci-photos-legal.md`). We keep a copy of each one behind a switch (`PHOTOS_ECI_ENABLED`), which is on only in local development. Showing them for the current election only, from nomination to results, is open question 8. If the lawyer says no, the copies are deleted. ECI photos never go into pro tools, exports, or a public data API.
+- v1 does not take photos from MyNeta/ADR, the TN CEO or TN SEC sites, a party website, a news site, or social media. v1 does not get a photo by going around a block or a CAPTCHA.
+- A candidate with no usable photo gets a placeholder: one or two initials on one neutral grey, in Tamil when the app is in Tamil and in English otherwise. The placeholder is not a party symbol, a party colour, a silhouette, or an AI-generated face. It carries a short "No licensed photo yet" note with a link where the candidate can send one. Where the candidate has an ECI affidavit profile, the placeholder also links to it ("View on ECI"). ECI profile links are tokens that may change, so the link is checked before it is shown.
+- Photos do not appear in ads, push notifications, or shareable cards.
+- Every profile has a "Report this photo" link. The form asks who is reporting (the candidate, an agent, or the photographer), which photo, and why (copyright, wrong person, out of date, or privacy). Staff take the photo down first and check the request afterwards. The placeholder takes its place. The response time is open question 10.
+- The map does not show photos.
+
 v1 does not load MyNeta or TCPD Lok Dhaba. Staff may cross-check a figure against those sites by hand. Written permission is open question 4.
 
 v1 reads a data.gov.in dataset only when `data-sources.md` lists that dataset under GODL. The listed GODL sets do not replace the ECI Tamil Nadu Assembly reports.
@@ -55,6 +75,8 @@ Ideas still to discuss: candidate comparison, vote-swing maps, alliance history,
 
 ## Data sources
 See `data-sources.md`. Key finding: MyNeta/ADR and TCPD Lok Dhaba are non-commercial only; PRS terms are contradictory. Commercial-safe core: ECI XLSX statistical reports, data.gov.in (GODL), TN Form 20 PDFs, own affidavit parsing from ECI portal, DataMeet maps (CC BY 4.0).
+
+Candidate photos: see `candidate-photos.md`. Key finding: ECI affidavit photos cover almost every candidate but have no licence. Commons, candidate grants, PIB, and the TN Assembly (with permission) are the commercial-safe routes.
 
 ## Monetisation
 Free app for voters; paid professional tools (booth-level analysis, exports, API) for media/researchers; possible media widget licensing. Avoid political ads and party consulting to protect neutrality.
@@ -103,6 +125,10 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 3. Free/non-commercial or commercial? Decides whether MyNeta/TCPD data can be used.
 4. Seek written permission from ADR and TCPD? (not contacted yet)
 5. Legal opinion on reusing ECI result data commercially.
+8. Can we show ECI affidavit photos for the current election only, from nomination to results, with credit and fast takedown? `eci-photos-legal.md` rates this the most defensible ECI option, but untested in court. Put its lawyer questions to the lawyer together with question 5. The first three: does filing a photo with ECI give third parties an implied licence; does fair dealing for current affairs cover the election window, and does pro-tool revenue defeat it; and does the DPDP s.3(c)(ii) exemption still cover our stored copy after the election.
+9. When only some candidates in a constituency have a photo, should the list show the photos that exist, or placeholders for everyone? **Resolved: all or none per constituency list (see 2026-11-30 decision).**
+10. How fast do we act on a photo report? The research suggests within 72 hours, and within 24 hours in an election week.
+11. Do we write to the TN Assembly Secretariat for MLA photo permission, to ECI and the TN CEO for a no-objection letter on affidavit photos, and to candidates and parties for headshot grants? **Resolved: yes (see 2026-11-30 decision).** Not sent yet. The grant wording goes to the lawyer first, including whether a party can sign one bulk grant for its candidates. Every party and independent candidate gets the same offer.
 
 ## Decisions
 - 2026-10-19: Model is free for voters + paid pro tools. Therefore core data must be commercial-safe (ECI, Form 20, data.gov.in, own affidavit parsing); MyNeta/TCPD only for cross-checking unless written permission.
@@ -120,3 +146,5 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-10-21: The Tech stack opening assumptions are retired. Next.js, NestJS, Spring Boot, and Prisma are not the build target. Build the Final stack section. Mobile stays on Expo.
 - 2026-10-24: Lok Sabha timing deferred. V1 and the near-term roadmap stay Tamil Nadu Assembly only (234 constituencies). Lok Sabha comes later, once the TN Assembly experience is stronger. Resolves open question 7.
 - 2026-11-13: A constituency map moves into v1, web first, with Electricity Maps (app.electricitymaps.com) as the layout reference: a full-screen map, a layer choice, a year control, and a side panel. It covers 2011 onward on the DataMeet `India_AC` boundaries (CC BY 2.5 India per that dataset's README, not the repo-wide CC BY 4.0). Parties get a neutral palette, not party colours, to protect neutrality. Supersedes the 2026-10-21 decision that kept maps outside the v1 list.
+- 2026-11-30: Candidate photos follow option G in `eci-photos-legal.md`. v1 takes photos from candidate or party written grants, TN Assembly photos with permission, Wikimedia Commons under an allowed licence, and PIB. It asks ECI and the TN CEO for a no-objection letter. A candidate with no cleared photo gets an initials placeholder and a "View on ECI" link. v1 does not copy ECI affidavit photos. Showing them for the current election only waits on the lawyer (open question 8). There is never a permanent ECI photo archive, and ECI photos never go into pro tools, exports, or the API. A constituency candidate list shows photos for all its candidates or for none. Resolves open questions 9 and 11.
+- 2026-11-30: Build the whole photo system now, including an import of every ECI affidavit photo (TN 2021 and 2026), so every candidate can have a photo the day question 8 is cleared. The ECI photos stay behind a switch that is off on the public site; the public site shows Commons photos and initials until then. Supersedes "v1 does not copy ECI affidavit photos" in the decision above: v1 copies them but does not show them publicly.
