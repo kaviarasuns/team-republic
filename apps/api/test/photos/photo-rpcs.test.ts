@@ -21,6 +21,7 @@ const source = {
   landingUrl: "https://example.test/fixture",
   sheet: "Sheet1",
   row: 2,
+  page: null as number | null,
 };
 
 const candidacy = (id: string, rank: number): CandidacyRow => ({
@@ -66,7 +67,14 @@ const photo = (
 
 const base = (photos: ReadonlyArray<PhotoRecord>, reports?: PhotoReportInput[]): InMemoryData => ({
   elections: [
-    { id: "test-2001", kind: "general", year: 2001, nameEn: "Test election", nameTa: null },
+    {
+      id: "test-2001",
+      kind: "general",
+      year: 2001,
+      termElectionId: null,
+      nameEn: "Test election",
+      nameTa: null,
+    },
   ],
   constituencies: [
     {

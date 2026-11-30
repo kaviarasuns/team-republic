@@ -30,6 +30,7 @@ const candidacyColumns = {
   landingUrl: t.sourceDocument.landingUrl,
   sheet: t.candidacy.sourceSheet,
   row: t.candidacy.sourceRow,
+  page: t.candidacy.sourcePage,
 };
 
 type CandidacySelect = {
@@ -48,7 +49,7 @@ const toCandidacyRow = (r: CandidacySelect): CandidacyRow => ({
       ? null
       : {
           id: r.partyId,
-          abbreviation: r.partyAbbreviation!,
+          abbreviation: r.partyAbbreviation,
           nameEn: r.partyNameEn,
           nameTa: r.partyNameTa,
         },
@@ -67,6 +68,7 @@ const toCandidacyRow = (r: CandidacySelect): CandidacyRow => ({
     landingUrl: r.landingUrl!,
     sheet: r.sheet,
     row: r.row,
+    page: r.page,
   },
 });
 
@@ -74,6 +76,7 @@ const electionColumns = {
   id: t.election.id,
   kind: t.election.kind,
   year: t.election.year,
+  termElectionId: t.election.termElectionId,
   nameEn: t.election.nameEn,
   nameTa: t.election.nameTa,
 };
@@ -94,6 +97,7 @@ const constituencyColumns = {
   landingUrl: t.sourceDocument.landingUrl,
   sheet: t.constituency.sourceSheet,
   row: t.constituency.sourceRow,
+  page: t.constituency.sourcePage,
 };
 
 type ConstituencySelect = {
@@ -117,6 +121,7 @@ const toConstituencyRow = (r: ConstituencySelect): ConstituencyRow => ({
     landingUrl: r.landingUrl!,
     sheet: r.sheet,
     row: r.row,
+    page: r.page,
   },
 });
 
@@ -178,6 +183,30 @@ export const ElectionRepositoryDrizzle = Layer.effect(
               Effect.map((rows) => (rows[0] === undefined ? null : toConstituencyRow(rows[0]))),
             )
           : Effect.succeed(null),
+
+      listByeElectionSeats: (termElectionId, number) =>
+        run(
+          db
+            .select({ election: electionColumns, constituency: constituencyColumns })
+            .from(t.election)
+            .innerJoin(t.constituency, eq(t.constituency.electionId, t.election.id))
+            .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
+            .where(
+              and(
+                eq(t.election.kind, "bye"),
+                eq(t.election.termElectionId, termElectionId),
+                eq(t.constituency.number, number),
+              ),
+            )
+            .orderBy(t.election.id),
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              election: row.election,
+              constituency: toConstituencyRow(row.constituency),
+            })),
+          ),
+        ),
 
       listElectionCandidacies: (electionId) =>
         run(
@@ -286,6 +315,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
               landingUrl: row.landingUrl,
               sheet: null,
               row: null,
+              page: null,
             },
             assetsRupees: row.assetsRupees,
             assetsPage: row.assetsPage,
