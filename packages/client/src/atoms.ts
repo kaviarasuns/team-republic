@@ -16,3 +16,9 @@ export const constituencyResultAtom = (constituencyId: ConstituencyId) =>
 
 export const candidateProfileAtom = (candidateId: CandidateId) =>
   ElectionClient.query("GetCandidateProfile", { candidateId });
+
+/** Credits for every photo the app shows, for the photo credits page. */
+export const photoCreditsAtom = ElectionClient.query("ListPhotoCredits", {});
+
+/** "Report this photo". Call with `{ payload: { photoId, reporterRole, reason, details, contact } }`. */
+export const reportPhotoAtom = ElectionClient.mutation("ReportPhoto");

@@ -4,6 +4,7 @@ import type { ConstituencyId, ConstituencyResult, ResultRow } from "@team-republ
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo } from "react";
+import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
@@ -142,18 +143,23 @@ function CandidateRow({ row, locale }: { row: ResultRow; locale: keyof typeof la
     <tr className="align-middle">
       <td className="px-3 py-2 font-mono text-neutral-600">{formatNumber(row.rank, locale)}</td>
       <td className="px-3 py-2">
-        <Link
-          to="/candidates/$candidateId"
-          params={{ candidateId: row.candidateId }}
-          className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
-        >
-          {displayName(row.name, locale)}
-        </Link>
-        {row.isWinner ? (
-          <span className="ml-2 inline-block rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-medium text-neutral-800">
-            {L.winner}
-          </span>
-        ) : null}
+        <div className="flex items-center gap-3">
+          <CandidateAvatar name={row.name} photo={row.photo} locale={locale} size="sm" />
+          <div>
+            <Link
+              to="/candidates/$candidateId"
+              params={{ candidateId: row.candidateId }}
+              className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
+            >
+              {displayName(row.name, locale)}
+            </Link>
+            {row.isWinner ? (
+              <span className="ml-2 inline-block rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-medium text-neutral-800">
+                {L.winner}
+              </span>
+            ) : null}
+          </div>
+        </div>
       </td>
       <td className="px-3 py-2 text-neutral-800">
         {row.party ? (

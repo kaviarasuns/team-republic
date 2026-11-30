@@ -1,8 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { candidateProfileAtom, formatNumber, formatPercent, labels } from "@team-republic/client";
-import type { Affidavit, Candidacy, CandidateId } from "@team-republic/contracts";
+import type { Affidavit, Candidacy, CandidateId, CandidateProfile } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
+import { ReportPhotoForm } from "../../components/report-photo-form.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
@@ -37,6 +39,7 @@ function CandidateProfilePage() {
                 <CandidacyBlock
                   key={`${candidacy.election.id}-${candidacy.constituency.id}`}
                   candidacy={candidacy}
+                  name={profile.name}
                   locale={locale}
                 />
               ))}
@@ -55,6 +58,103 @@ function CandidateProfilePage() {
 
 function CandidacyBlock({
   candidacy,
+  name,
+  locale,
+}: {
+  candidacy: Candidacy;
+  name: CandidateProfile["name"];
+  locale: keyof typeof labels;
+}) {
+  return (
+    <li className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4 sm:flex-row">
+      <PhotoBlock candidacy={candidacy} name={name} locale={locale} />
+      <div className="min-w-0 flex-1">
+        <CandidacyDetails candidacy={candidacy} locale={locale} />
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The candidacy's photo with its credit and the report form, or the
+ * placeholder with a way for the candidate to send one. "View on ECI" links
+ * to the candidate's affidavit-portal page either way.
+ */
+function PhotoBlock({
+  candidacy,
+  name,
+  locale,
+}: {
+  candidacy: Candidacy;
+  name: CandidateProfile["name"];
+  locale: keyof typeof labels;
+}) {
+  const L = labels[locale];
+  const [hidden, setHidden] = useState(false);
+  const photo = hidden ? null : candidacy.photo;
+  const linkClass =
+    "underline decoration-neutral-400 underline-offset-2 hover:text-neutral-900 hover:decoration-neutral-800";
+
+  return (
+    <div className="w-32 shrink-0 text-xs text-neutral-600">
+      <CandidateAvatar name={name} photo={photo} locale={locale} size="lg" />
+      {photo !== null ? (
+        <p className="mt-2">
+          <a
+            href={photo.sourcePageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClass}
+          >
+            {photo.credit}
+          </a>
+          {photo.licence.url ? (
+            <>
+              {" · "}
+              <a
+                href={photo.licence.url}
+                target="_blank"
+                rel="noopener noreferrer license"
+                className={linkClass}
+              >
+                {L.licence}
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : (
+        <p className="mt-2">
+          {L.noLicensedPhoto}{" "}
+          <Link to="/photos" hash="send" className={linkClass}>
+            {L.sendPhoto}
+          </Link>
+        </p>
+      )}
+      {candidacy.eciProfileUrl ? (
+        <p className="mt-2">
+          <a
+            href={candidacy.eciProfileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClass}
+          >
+            {L.viewOnEci}
+          </a>
+        </p>
+      ) : null}
+      {candidacy.photo !== null ? (
+        <ReportPhotoForm
+          photoId={candidacy.photo.id}
+          locale={locale}
+          onReported={() => setHidden(true)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function CandidacyDetails({
+  candidacy,
   locale,
 }: {
   candidacy: Candidacy;
@@ -63,7 +163,7 @@ function CandidacyBlock({
   const L = labels[locale];
 
   return (
-    <li className="rounded-lg border border-neutral-200 bg-white p-4">
+    <>
       <h2 className="text-lg font-semibold text-neutral-900">
         <Link
           to="/constituencies/$constituencyId"
@@ -100,7 +200,7 @@ function CandidacyBlock({
         ) : null}
       </p>
       <AffidavitBlock affidavit={candidacy.affidavit} locale={locale} />
-    </li>
+    </>
   );
 }
 

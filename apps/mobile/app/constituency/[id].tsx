@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AsyncResultView } from "../../src/async-result";
+import { CandidateAvatar } from "../../src/candidate-avatar";
 import { displayName, reservationLabel } from "../../src/display-name";
 import { useLocale } from "../../src/locale-context";
 import { SourceLink } from "../../src/source-link";
@@ -29,6 +30,7 @@ const CandidateRow = ({
 }) => (
   <View className="mb-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900">
     <View className="flex-row items-start justify-between gap-3">
+      <CandidateAvatar locale={locale} name={row.name} photo={row.photo} />
       <View className="flex-1">
         <Text className="text-xs text-neutral-500 dark:text-neutral-400">{row.rank}</Text>
         <Text className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
