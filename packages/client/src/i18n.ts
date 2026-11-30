@@ -49,6 +49,48 @@ export const labels = {
     education: "Education",
     criminalCases: "Criminal cases (as declared)",
     language: "தமிழ்",
+    photo: "Photo",
+    photoOf: (name: string) => `Photo of ${name}`,
+    noLicensedPhoto: "No licensed photo yet.",
+    sendPhoto: "Candidates: send a photo",
+    viewOnEci: "View on ECI",
+    reportPhoto: "Report this photo",
+    reportWho: "Who are you?",
+    reporterRole: {
+      candidate: "The candidate",
+      agent: "The candidate's agent",
+      photographer: "The photographer",
+      other: "Someone else",
+    },
+    reportReason: "Why?",
+    reason: {
+      copyright: "Copyright",
+      wrong_person: "Wrong person",
+      out_of_date: "Out of date",
+      privacy: "Privacy",
+      other: "Something else",
+    },
+    reportDetails: "Details",
+    reportContact: "How can we reach you? (optional)",
+    send: "Send",
+    cancel: "Cancel",
+    sending: "Sending…",
+    reportThanks: "Thank you. The photo is hidden while we check your report.",
+    reportFailed: "Your report could not be sent. Please try again.",
+    photosTitle: "Candidate photos",
+    photoCredits: "Photo credits",
+    photosIntro:
+      "A photo helps you recognise a candidate on the ballot. We show a photo only when its licence allows us to, and we credit every photo. When some candidates in a constituency have no photo, the list shows initials for all of them, so no candidate looks better placed than another.",
+    photoSources:
+      "Photos come from candidates and parties who send us one with written permission, from the Tamil Nadu Legislative Assembly with its permission, from Wikimedia Commons under a free licence, and from the Press Information Bureau.",
+    sendPhotoHelp:
+      "Candidates and parties can send a recent head-and-shoulders photo with written permission to show it. We are setting up the address for this and will publish it here.",
+    reportHelp:
+      'To have a photo removed or corrected, use "Report this photo" on the candidate\'s page. The photo is hidden as soon as you send the report.',
+    eciPhotoCredit: (count: string) =>
+      `${count} photos were submitted by the candidates to the Election Commission of India (affidavit.eci.gov.in).`,
+    noCredits: "No photos are shown yet.",
+    licence: "Licence",
   },
   ta: {
     appName: "டீம் ரிபப்ளிக்",
@@ -94,6 +136,48 @@ export const labels = {
     education: "கல்வித் தகுதி",
     criminalCases: "குற்ற வழக்குகள் (அறிவித்தபடி)",
     language: "English",
+    photo: "புகைப்படம்",
+    photoOf: (name: string) => `${name} அவர்களின் புகைப்படம்`,
+    noLicensedPhoto: "உரிமம் பெற்ற புகைப்படம் இன்னும் இல்லை.",
+    sendPhoto: "வேட்பாளர்கள்: புகைப்படம் அனுப்ப",
+    viewOnEci: "தேர்தல் ஆணையத் தளத்தில் பார்க்க",
+    reportPhoto: "இந்தப் புகைப்படம் குறித்துப் புகார் செய்ய",
+    reportWho: "நீங்கள் யார்?",
+    reporterRole: {
+      candidate: "வேட்பாளர்",
+      agent: "வேட்பாளரின் முகவர்",
+      photographer: "புகைப்படக் கலைஞர்",
+      other: "வேறு ஒருவர்",
+    },
+    reportReason: "காரணம் என்ன?",
+    reason: {
+      copyright: "பதிப்புரிமை",
+      wrong_person: "தவறான நபர்",
+      out_of_date: "பழைய புகைப்படம்",
+      privacy: "தனியுரிமை",
+      other: "வேறு காரணம்",
+    },
+    reportDetails: "விவரங்கள்",
+    reportContact: "உங்களை எப்படித் தொடர்புகொள்வது? (விருப்பத்தேர்வு)",
+    send: "அனுப்பு",
+    cancel: "ரத்து செய்",
+    sending: "அனுப்புகிறது…",
+    reportThanks: "நன்றி. உங்கள் புகாரைச் சரிபார்க்கும் வரை இந்தப் புகைப்படம் மறைக்கப்பட்டுள்ளது.",
+    reportFailed: "உங்கள் புகாரை அனுப்ப முடியவில்லை. மீண்டும் முயலவும்.",
+    photosTitle: "வேட்பாளர் புகைப்படங்கள்",
+    photoCredits: "புகைப்பட நன்றி",
+    photosIntro:
+      "வாக்குச்சீட்டில் உள்ள வேட்பாளரை அடையாளம் காண புகைப்படம் உதவுகிறது. உரிமம் அனுமதிக்கும் புகைப்படங்களை மட்டுமே காட்டுகிறோம்; ஒவ்வொரு புகைப்படத்துக்கும் நன்றி குறிப்பிடுகிறோம். ஒரு தொகுதியில் சில வேட்பாளர்களுக்குப் புகைப்படம் இல்லையெனில், அனைவருக்கும் முதலெழுத்துகளையே காட்டுகிறோம்; எந்த வேட்பாளரும் மற்றவரைவிட முன்னிலைப்படுத்தப்படுவதில்லை.",
+    photoSources:
+      "எழுத்துப்பூர்வ அனுமதியுடன் வேட்பாளர்களும் கட்சிகளும் அனுப்பும் புகைப்படங்கள், அனுமதியுடன் தமிழ்நாடு சட்டமன்றப் புகைப்படங்கள், கட்டற்ற உரிமத்தில் உள்ள விக்கிமீடியா காமன்ஸ் புகைப்படங்கள், பத்திரிகை தகவல் அலுவலகப் புகைப்படங்கள் ஆகியவற்றைப் பயன்படுத்துகிறோம்.",
+    sendPhotoHelp:
+      "வேட்பாளர்களும் கட்சிகளும் அண்மைய புகைப்படத்தை, அதைக் காட்டுவதற்கான எழுத்துப்பூர்வ அனுமதியுடன் அனுப்பலாம். இதற்கான முகவரியை அமைத்து வருகிறோம்; விரைவில் இங்கே வெளியிடுவோம்.",
+    reportHelp:
+      'ஒரு புகைப்படத்தை நீக்க அல்லது திருத்த, வேட்பாளர் பக்கத்தில் உள்ள "இந்தப் புகைப்படம் குறித்துப் புகார் செய்ய" என்பதைப் பயன்படுத்தவும். புகார் அனுப்பியவுடன் புகைப்படம் மறைக்கப்படும்.',
+    eciPhotoCredit: (count: string) =>
+      `${count} புகைப்படங்களை வேட்பாளர்கள் இந்தியத் தேர்தல் ஆணையத்திடம் சமர்ப்பித்தனர் (affidavit.eci.gov.in).`,
+    noCredits: "இன்னும் புகைப்படங்கள் எதுவும் காட்டப்படவில்லை.",
+    licence: "உரிமம்",
   },
 } as const;
 
@@ -114,3 +198,30 @@ export const formatPercent = (value: number, locale: Locale): string =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value)}%`;
+
+const graphemes = (text: string): string[] => {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].map(
+      (part) => part.segment,
+    );
+  }
+  return Array.from(text);
+};
+
+/**
+ * One or two initials for a candidate with no photo, from the name in the
+ * app's language: the first letter of each of the first two words. A Tamil
+ * letter keeps its vowel sign ("கா", not "க").
+ */
+export const initials = (name: LocalizedName, locale: Locale): string => {
+  const text = localizedName(name, locale) ?? "";
+  const words = text
+    .split(/[\s.,]+/u)
+    .map((word) => word.trim())
+    .filter((word) => /\p{L}/u.test(word));
+  return words
+    .slice(0, 2)
+    .map((word) => graphemes(word)[0] ?? "")
+    .join("")
+    .toLocaleUpperCase(locale === "ta" ? "ta-IN" : "en-IN");
+};

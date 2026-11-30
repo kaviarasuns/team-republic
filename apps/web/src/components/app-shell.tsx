@@ -60,7 +60,19 @@ export function AppShell({
       {fullWidth ? (
         <main className="min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">{children}</main>
       ) : (
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
+        <>
+          <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
+          <footer className="border-t border-neutral-200">
+            <div className="mx-auto max-w-3xl px-4 py-4 text-xs text-neutral-600">
+              <Link
+                to="/photos"
+                className="underline decoration-neutral-400 underline-offset-2 hover:text-neutral-900"
+              >
+                {L.photosTitle} · {L.photoCredits}
+              </Link>
+            </div>
+          </footer>
+        </>
       )}
     </div>
   );
