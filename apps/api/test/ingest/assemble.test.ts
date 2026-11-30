@@ -90,6 +90,7 @@ const validSources = (): ResultSources => {
       sourceSheet: "Worksheet",
       sourceRow: 9000,
     },
+    adjourned: [],
   };
   const parties: ParsedParty[] = [
     { abbreviation: "TPA", name: "Test Party A", sourceSheet: "Worksheet", sourceRow: 4 },
@@ -105,6 +106,7 @@ const validSources = (): ResultSources => {
     totalVotes: null,
     runnerUp: null,
     margin: null,
+    ignoreCase: false,
     sourceSheet: "Worksheet",
     sourceRow: 100 + item.number,
   }));
@@ -115,7 +117,7 @@ const validSources = (): ResultSources => {
     district: null,
     electors: item.electors ?? 0,
     electorsRow: 13,
-    notaVotes: item.nota.totalVotes,
+    notaVotes: item.nota!.totalVotes,
     notaRow: 30,
     sourceSheet: `S22-${item.number}-${item.name}`,
     headerRow: 2,
@@ -172,7 +174,7 @@ const withGrandTotal = (sources: ResultSources): ResultSources => {
     detailed: {
       ...sources.detailed,
       grandTotal: {
-        ...sources.detailed.grandTotal,
+        ...sources.detailed.grandTotal!,
         generalVotes: grand.general,
         postalVotes: grand.postal,
         totalVotes: grand.total,
@@ -196,7 +198,7 @@ describe("assembleResults", () => {
       second?.candidates.map((candidate) => [
         candidate.rank,
         candidate.isWinner,
-        candidate.partyAbbreviation,
+        candidate.partyKey,
         candidate.totalVotes,
       ]),
     ).toEqual([
@@ -239,7 +241,7 @@ describe("assembleResults", () => {
       ],
     );
     const sources = replaceConstituency(validSources(), 0, tied);
-    expect(() => assembleResults(sources)).toThrow(/tie on 5 votes/);
+    expect(() => assembleResults(sources)).toThrow(/tie for first place on 5 votes/);
   });
 
   it("aborts when a constituency is missing", () => {
@@ -250,7 +252,7 @@ describe("assembleResults", () => {
         ...sources.detailed,
         constituencies: sources.detailed.constituencies.slice(0, -1),
       },
-      summaries: sources.summaries.slice(0, -1),
+      summaries: sources.summaries!.slice(0, -1),
       winners: sources.winners.slice(0, -1),
     };
     expect(() => assembleResults(shortened)).toThrow(/expected 234 constituencies, found 233/);
@@ -320,10 +322,10 @@ describe("assembleResults", () => {
 
   it("aborts when the summary sheet disagrees on electors", () => {
     const sources = validSources();
-    const summary = sources.summaries[0]!;
+    const summary = sources.summaries![0]!;
     const broken: ResultSources = {
       ...sources,
-      summaries: sources.summaries.map((item, index) =>
+      summaries: sources.summaries!.map((item, index) =>
         index === 0 ? { ...summary, electors: 1 } : item,
       ),
     };
