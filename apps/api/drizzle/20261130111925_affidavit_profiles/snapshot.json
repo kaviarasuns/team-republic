@@ -1,0 +1,319 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "62a4dd5f-9fed-4fcf-af24-d2d64cb34e35",
+  "prevIds": [
+    "7778b0b8-3b9f-41ba-ac6b-bf750cc98ea7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affidavit",
+        "portal_affidavit_id"
+      ],
+      "writes": [
+        "s|col|public.affidavit.portal_affidavit_id",
+        "n|col|public.affidavit.portal_affidavit_id",
+        "e|col|public.affidavit.portal_affidavit_id"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affidavit",
+        "criminal_cases_status"
+      ],
+      "writes": [
+        "s|col|public.affidavit.criminal_cases_status",
+        "n|col|public.affidavit.criminal_cases_status",
+        "e|col|public.affidavit.criminal_cases_status"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affidavit",
+        "criminal_cases_page"
+      ],
+      "writes": [
+        "s|col|public.affidavit.criminal_cases_page",
+        "n|col|public.affidavit.criminal_cases_page",
+        "e|col|public.affidavit.criminal_cases_page"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affidavit",
+        "origin"
+      ],
+      "writes": [
+        "s|col|public.affidavit.origin",
+        "n|col|public.affidavit.origin",
+        "e|col|public.affidavit.origin"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affidavit",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.affidavit.updated_at",
+        "n|col|public.affidavit.updated_at",
+        "e|col|public.affidavit.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "affidavit_criminal_case",
+        "affidavit_criminal_case_affidavit_idx"
+      ],
+      "writes": [
+        "s|idx|public.affidavit_criminal_case_affidavit_idx",
+        "n|idx|public.affidavit_criminal_case_affidavit_idx",
+        "e|idx|public.affidavit_criminal_case_affidavit_idx",
+        "n|rel|public.affidavit_criminal_case_affidavit_idx"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit_criminal_case",
+        "n|sch|public",
+        "n|col|public.affidavit_criminal_case.affidavit_id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "affidavit"
+      ],
+      "writes": [
+        "s|fk|public.affidavit.affidavit_candidacy_id_candidacy_id_fkey",
+        "n|fk|public.affidavit.affidavit_candidacy_id_candidacy_id_fkey",
+        "e|fk|public.affidavit.affidavit_candidacy_id_candidacy_id_fkey",
+        "n|con|public.affidavit.affidavit_candidacy_id_candidacy_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public",
+        "n|tbl|public.candidacy",
+        "n|sch|public",
+        "n|col|public.affidavit.candidacy_id",
+        "n|col|public.candidacy.id",
+        "e|uniqueness|public.candidacy.id"
+      ],
+      "sqlHash": "c1b5a8336a537cf1"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "affidavit_criminal_case"
+      ],
+      "writes": [
+        "s|fk|public.affidavit_criminal_case.affidavit_criminal_case_affidavit_id_affidavit_id_fkey",
+        "n|fk|public.affidavit_criminal_case.affidavit_criminal_case_affidavit_id_affidavit_id_fkey",
+        "e|fk|public.affidavit_criminal_case.affidavit_criminal_case_affidavit_id_affidavit_id_fkey",
+        "n|con|public.affidavit_criminal_case.affidavit_criminal_case_affidavit_id_affidavit_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit_criminal_case",
+        "n|sch|public",
+        "n|tbl|public.affidavit",
+        "n|sch|public",
+        "n|col|public.affidavit_criminal_case.affidavit_id",
+        "n|col|public.affidavit.id",
+        "e|uniqueness|public.affidavit.id"
+      ],
+      "sqlHash": "cdf72ae5ce7de6b6"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "affidavit"
+      ],
+      "writes": [
+        "s|ck|public.affidavit.affidavit_cases_page",
+        "n|ck|public.affidavit.affidavit_cases_page",
+        "e|ck|public.affidavit.affidavit_cases_page",
+        "n|con|public.affidavit.affidavit_cases_page"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public",
+        "n|col|public.affidavit.criminal_cases_status",
+        "n|col|public.affidavit.criminal_cases_page"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit",
+        "name": "portal_affidavit_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit",
+        "name": "criminal_cases_status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'unread'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit",
+        "name": "criminal_cases_page",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit",
+        "name": "origin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'parser'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit_criminal_case",
+        "name": "affidavit_criminal_case_affidavit_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "affidavit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit",
+        "name": "affidavit_cases_page",
+        "value": "\"criminal_cases_status\" <> 'none_declared' or \"criminal_cases_page\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"affidavit\",\"affidavit_candidacy_id_candidacy_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"affidavit_criminal_case\",\"affidavit_criminal_case_affidavit_id_affidavit_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    }
+  ]
+}

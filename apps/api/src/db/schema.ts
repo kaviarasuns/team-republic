@@ -228,41 +228,75 @@ export const candidacy = pgTable(
   ],
 );
 
-/** Figures parsed from one Form 26 affidavit PDF. Each figure keeps its page number. */
+/**
+ * Figures read from one Form 26 affidavit PDF. Each figure keeps its page
+ * number. A null figure was not read (scanned PDF, unclear text); the reason
+ * is in the importer's report, and staff can enter it with `affidavits:review`.
+ */
 export const affidavit = pgTable(
   "affidavit",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     candidacyId: uuid("candidacy_id")
       .notNull()
-      .references(() => candidacy.id),
+      .references(() => candidacy.id, { onDelete: "cascade" }),
     sourceDocumentId: uuid("source_document_id")
       .notNull()
       .references(() => sourceDocument.id),
+    /** The affidavit's id on the ECI portal, when it came from there. */
+    portalAffidavitId: text("portal_affidavit_id"),
     assetsRupees: bigint("assets_rupees", { mode: "number" }),
     assetsPage: integer("assets_page"),
     liabilitiesRupees: bigint("liabilities_rupees", { mode: "number" }),
     liabilitiesPage: integer("liabilities_page"),
     education: text("education"),
     educationPage: integer("education_page"),
+    /**
+     * `unread`: nobody has read the case sections yet. `none_declared`: the
+     * candidate declares no pending case and no conviction (on
+     * `criminal_cases_page`). `declared`: the cases are in
+     * `affidavit_criminal_case`.
+     */
+    criminalCasesStatus: text("criminal_cases_status", {
+      enum: ["unread", "none_declared", "declared"],
+    })
+      .notNull()
+      .default("unread"),
+    criminalCasesPage: integer("criminal_cases_page"),
+    /** `parser` rows are replaced by a re-import; `staff` rows never are. */
+    origin: text("origin", { enum: ["parser", "staff"] })
+      .notNull()
+      .default("parser"),
     reviewStatus: text("review_status", { enum: ["unreviewed", "verified"] })
       .notNull()
       .default("unreviewed"),
     createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique("affidavit_candidacy_unique").on(t.candidacyId)],
+  (t) => [
+    unique("affidavit_candidacy_unique").on(t.candidacyId),
+    check(
+      "affidavit_cases_page",
+      sql`${t.criminalCasesStatus} <> 'none_declared' or ${t.criminalCasesPage} is not null`,
+    ),
+  ],
 );
 
-export const affidavitCriminalCase = pgTable("affidavit_criminal_case", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  affidavitId: uuid("affidavit_id")
-    .notNull()
-    .references(() => affidavit.id),
-  description: text("description").notNull(),
-  status: text("status", { enum: ["pending", "convicted"] }).notNull(),
-  page: integer("page").notNull(),
-  createdAt: createdAt(),
-});
+/** One declared criminal case, with the description as the affidavit writes it. */
+export const affidavitCriminalCase = pgTable(
+  "affidavit_criminal_case",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    affidavitId: uuid("affidavit_id")
+      .notNull()
+      .references(() => affidavit.id, { onDelete: "cascade" }),
+    description: text("description").notNull(),
+    status: text("status", { enum: ["pending", "convicted"] }).notNull(),
+    page: integer("page").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("affidavit_criminal_case_affidavit_idx").on(t.affidavitId)],
+);
 
 /** Where a candidate photo came from, in the order the app prefers them. */
 export const PHOTO_SOURCES = ["candidate_grant", "tnla", "commons", "pib", "eci"] as const;

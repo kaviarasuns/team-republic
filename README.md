@@ -113,6 +113,23 @@ pnpm --filter @team-republic/api photos:reports -- list    # also: uphold|reject
 - "Report this photo" hides the photo at once. Importers keep reported photos hidden (by SHA-256) until staff reject the report.
 - Commons files under GODL-India, PD-India or a personality-rights warning are stored but not shown until staff `approve` them. Files copied from ECI are rejected.
 
+## Affidavit profiles
+
+A candidate page shows assets, liabilities, education and criminal cases from the candidate's Form 26 affidavit on the ECI affidavit portal. Each figure links to the PDF and names its page. Never an address, phone number, PAN or signature.
+
+```sh
+pnpm --filter @team-republic/api photos:eci tn-ae-2026          # first: links each candidacy to its ECI profile
+pnpm --filter @team-republic/api affidavits:eci tn-ae-2026 --sample 200   # a fixed spread, to measure the PDFs
+pnpm --filter @team-republic/api affidavits:eci tn-ae-2026      # every linked candidacy (resumable)
+pnpm --filter @team-republic/api affidavits:review -- queue     # also: show | set | add-case | clear-cases | verify
+```
+
+- Needs poppler (`apt install poppler-utils`, `brew install poppler`). `pdftotext` reads the text layer and `pdfimages` finds scanned pages, both locally. No PDF or candidate data goes to any outside service, and the importer runs no OCR.
+- The importer archives each PDF in object storage with a `source_document` row and stores what it could read with `review_status = 'unreviewed'`. A figure it cannot read reliably stays null and shows as "not read yet", never as zero or "none". The reason goes into `.cache/affidavits/report-<election>.json`, with each PDF's kind (`digital`, `scanned_with_text`, `scanned`).
+- Fields are read only from typed PDFs. A scanner app's OCR layer can misread digits and still look well formed, so it is not used. In a 214-PDF sample of TN 2026 (30 Nov 2026), 188 were scans with no text and 26 were scans with OCR text. None was typed, so for now every figure comes from staff through `affidavits:review`. Staff-entered or verified rows are never overwritten by a re-import (`--reparse` re-reads cached PDFs; `--refresh` downloads again).
+- Criminal cases are stored and shown exactly as declared, each with its page. The app shows no case count (open question 6).
+- ECI serves the PDF as a download, so most browsers ignore `#page=N`; the page number is also printed next to each figure.
+
 ## Data rules
 
 Every stored figure references a `source_document` (the archived file, its URL and SHA-256) plus the sheet/row or page it was read from. Raw files are archived in object storage (SeaweedFS locally, S3 in production), never committed. MyNeta/ADR and TCPD Lok Dhaba data are not loaded. See `data-sources.md`.

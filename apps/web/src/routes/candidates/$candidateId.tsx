@@ -6,7 +6,13 @@ import {
   labels,
   partyText,
 } from "@team-republic/client";
-import type { Affidavit, Candidacy, CandidateId, CandidateProfile } from "@team-republic/contracts";
+import type {
+  Affidavit,
+  Candidacy,
+  CandidateId,
+  CandidateProfile,
+  SourceRef,
+} from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
@@ -217,45 +223,89 @@ function AffidavitBlock({
     return <p className="mt-4 text-sm text-neutral-600">{L.affidavitNotAvailable}</p>;
   }
 
+  const pageNote = (source: SourceRef) =>
+    source.page == null ? null : <span className="text-neutral-500"> ({L.page(source.page)})</span>;
+  const notRead = <span className="text-neutral-500">{L.notReadYet}</span>;
+  const anyFigure =
+    affidavit.assets !== null ||
+    affidavit.liabilities !== null ||
+    affidavit.education !== null ||
+    affidavit.criminalCases.status !== "not_read";
+  const cases = affidavit.criminalCases;
+
   return (
     <div className="mt-4 space-y-2 border-t border-neutral-100 pt-4 text-sm">
       <h3 className="font-medium text-neutral-900">{L.affidavit}</h3>
-      {affidavit.assets ? (
-        <p>
-          {L.assets}: ₹
-          <SourceLink source={affidavit.assets.source}>
-            {formatNumber(affidavit.assets.rupees, locale)}
-          </SourceLink>
-        </p>
+      {anyFigure && !affidavit.reviewed ? (
+        <p className="text-xs text-neutral-500">{L.affidavitUnreviewed}</p>
       ) : null}
-      {affidavit.liabilities ? (
-        <p>
-          {L.liabilities}: ₹
-          <SourceLink source={affidavit.liabilities.source}>
-            {formatNumber(affidavit.liabilities.rupees, locale)}
-          </SourceLink>
-        </p>
-      ) : null}
-      {affidavit.education ? (
-        <p>
-          {L.education}: {affidavit.education.declared} (
-          <SourceLink source={affidavit.education.source}>{L.source}</SourceLink>)
-        </p>
-      ) : null}
-      {affidavit.criminalCases.length > 0 ? (
+      <p>
+        {L.assets}:{" "}
+        {affidavit.assets ? (
+          <>
+            ₹
+            <SourceLink source={affidavit.assets.source}>
+              {formatNumber(affidavit.assets.rupees, locale)}
+            </SourceLink>
+            {pageNote(affidavit.assets.source)}
+          </>
+        ) : (
+          notRead
+        )}
+      </p>
+      <p>
+        {L.liabilities}:{" "}
+        {affidavit.liabilities ? (
+          <>
+            ₹
+            <SourceLink source={affidavit.liabilities.source}>
+              {formatNumber(affidavit.liabilities.rupees, locale)}
+            </SourceLink>
+            {pageNote(affidavit.liabilities.source)}
+          </>
+        ) : (
+          notRead
+        )}
+      </p>
+      <p>
+        {L.education}:{" "}
+        {affidavit.education ? (
+          <>
+            {affidavit.education.declared} (
+            <SourceLink source={affidavit.education.source}>{L.source}</SourceLink>)
+            {pageNote(affidavit.education.source)}
+          </>
+        ) : (
+          notRead
+        )}
+      </p>
+      {cases.status === "declared" ? (
         <>
           <p>{L.criminalCases}:</p>
           <ul className="list-disc space-y-1 pl-5">
-            {affidavit.criminalCases.map((c, i) => (
+            {cases.cases.map((c, i) => (
               <li key={i}>
                 {c.description} (<SourceLink source={c.source}>{L.source}</SourceLink>)
+                {pageNote(c.source)}
               </li>
             ))}
           </ul>
         </>
-      ) : null}
+      ) : (
+        <p>
+          {L.criminalCases}:{" "}
+          {cases.status === "none_declared" ? (
+            <>
+              <SourceLink source={cases.source}>{L.noCasesDeclared}</SourceLink>
+              {pageNote(cases.source)}
+            </>
+          ) : (
+            notRead
+          )}
+        </p>
+      )}
       <p>
-        <SourceLink source={affidavit.document}>{L.source}</SourceLink>
+        <SourceLink source={affidavit.document}>{L.affidavitPdf}</SourceLink>
       </p>
     </div>
   );
