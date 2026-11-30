@@ -79,6 +79,7 @@ describe("parseWinners", () => {
         totalVotes: null,
         runnerUp: null,
         margin: null,
+        ignoreCase: false,
         sourceSheet: "Worksheet",
         sourceRow: 3,
       },
@@ -90,6 +91,7 @@ describe("parseWinners", () => {
         totalVotes: null,
         runnerUp: null,
         margin: null,
+        ignoreCase: false,
         sourceSheet: "Worksheet",
         sourceRow: 4,
       },
@@ -119,6 +121,7 @@ describe("parseWinners", () => {
         totalVotes: 10,
         runnerUp: { partyAbbreviation: "IND", totalVotes: 4 },
         margin: 6,
+        ignoreCase: false,
         sourceSheet: "Worksheet",
         sourceRow: 4,
       },
@@ -130,6 +133,7 @@ describe("parseWinners", () => {
         totalVotes: 10,
         runnerUp: { partyAbbreviation: "IND", totalVotes: 4 },
         margin: 6,
+        ignoreCase: false,
         sourceSheet: "Worksheet",
         sourceRow: 5,
       },
@@ -150,5 +154,40 @@ describe("parseWinners", () => {
       winner2026(2, 7, "OTHER AC", "Candidate B"),
     ]);
     expect(() => parseWinners(workbook)).toThrow(/duplicate AC number 7/);
+  });
+
+  it("reads the 2016 layout in upper case, with no state column, and marks it ignoreCase", () => {
+    const workbook = newWorkbook();
+    const sheet = workbook.addWorksheet("WorksheetName");
+    sheet.addRow(["List of Successful Candidates"]);
+    sheet.addRow(["Constituency", "AC NO", "Winner", "Sex", "Party"]);
+    sheet.addRow(["Test Ac (Sc)", 7, "Candidate  a", "M", "TPA"]);
+    sheet.addRow(["Other Ac", 8, "Candidate b", "F", "IND"]);
+    expect(parseWinners(workbook)).toEqual([
+      {
+        constituencyNumber: 7,
+        constituencyName: "TEST AC",
+        candidateName: "CANDIDATE  A",
+        partyAbbreviation: "TPA",
+        totalVotes: null,
+        runnerUp: null,
+        margin: null,
+        ignoreCase: true,
+        sourceSheet: "WorksheetName",
+        sourceRow: 3,
+      },
+      {
+        constituencyNumber: 8,
+        constituencyName: "OTHER AC",
+        candidateName: "CANDIDATE B",
+        partyAbbreviation: "IND",
+        totalVotes: null,
+        runnerUp: null,
+        margin: null,
+        ignoreCase: true,
+        sourceSheet: "WorksheetName",
+        sourceRow: 4,
+      },
+    ]);
   });
 });
