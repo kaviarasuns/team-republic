@@ -91,6 +91,7 @@ export const labels = {
       `${count} photos were submitted by the candidates to the Election Commission of India (affidavit.eci.gov.in).`,
     noCredits: "No photos are shown yet.",
     licence: "Licence",
+    openProfile: "Opens the candidate's profile",
   },
   ta: {
     appName: "டீம் ரிபப்ளிக்",
@@ -178,6 +179,7 @@ export const labels = {
       `${count} புகைப்படங்களை வேட்பாளர்கள் இந்தியத் தேர்தல் ஆணையத்திடம் சமர்ப்பித்தனர் (affidavit.eci.gov.in).`,
     noCredits: "இன்னும் புகைப்படங்கள் எதுவும் காட்டப்படவில்லை.",
     licence: "உரிமம்",
+    openProfile: "வேட்பாளரின் விவரப் பக்கத்தைத் திறக்கும்",
   },
 } as const;
 

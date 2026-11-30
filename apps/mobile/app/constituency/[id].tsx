@@ -2,9 +2,9 @@ import { useAtomValue } from "@effect/atom-react";
 import { LegendList } from "@legendapp/list/react-native";
 import { constituencyResultAtom, formatNumber, formatPercent, labels } from "@team-republic/client";
 import type { ConstituencyId, ResultRow } from "@team-republic/contracts";
-import { useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AsyncResultView } from "../../src/async-result";
@@ -29,25 +29,36 @@ const CandidateRow = ({
   readonly locale: "en" | "ta";
 }) => (
   <View className="mb-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900">
-    <View className="flex-row items-start justify-between gap-3">
-      <CandidateAvatar locale={locale} name={row.name} photo={row.photo} />
-      <View className="flex-1">
-        <Text className="text-xs text-neutral-500 dark:text-neutral-400">{row.rank}</Text>
-        <Text className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-          {displayName(row.name, locale)}
-        </Text>
-        <Text className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">
-          {partyLine(row, locale)}
-        </Text>
-      </View>
-      {row.isWinner ? (
-        <View className="rounded-md border border-neutral-400 px-2 py-1 dark:border-neutral-500">
-          <Text className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
-            {labels[locale].winner}
+    <Link asChild href={`/candidate/${row.candidateId}`}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={[
+          displayName(row.name, locale),
+          partyLine(row, locale),
+          ...(row.isWinner ? [labels[locale].winner] : []),
+        ].join(", ")}
+        accessibilityHint={labels[locale].openProfile}
+        className="-m-2 flex-row items-start justify-between gap-3 rounded-lg p-2 active:bg-neutral-100 dark:active:bg-neutral-800"
+      >
+        <CandidateAvatar locale={locale} name={row.name} photo={row.photo} size="sm" />
+        <View className="flex-1">
+          <Text className="text-xs text-neutral-500 dark:text-neutral-400">{row.rank}</Text>
+          <Text className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
+            {displayName(row.name, locale)}
+          </Text>
+          <Text className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">
+            {partyLine(row, locale)}
           </Text>
         </View>
-      ) : null}
-    </View>
+        {row.isWinner ? (
+          <View className="rounded-md border border-neutral-400 px-2 py-1 dark:border-neutral-500">
+            <Text className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
+              {labels[locale].winner}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </Link>
     <View className="mt-3 flex-row flex-wrap items-center gap-x-4 gap-y-1">
       <SourceLink
         accessibilityLabel={labels[locale].votes}
