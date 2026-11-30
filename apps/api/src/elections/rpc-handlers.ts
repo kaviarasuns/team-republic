@@ -1,6 +1,7 @@
 import {
   type Affidavit,
   type CandidateId,
+  type CriminalCases,
   type CandidatePhoto,
   CandidateNotFound,
   type ConstituencyId,
@@ -78,9 +79,41 @@ const toParty = (row: PartyRow | null): Party | null =>
         name: { en: row.nameEn, ta: row.nameTa },
       };
 
+/** A PDF link that opens at `page` in browsers that honour the fragment. */
+export const pdfPageUrl = (pdfUrl: string, page: number | null): string =>
+  page === null ? pdfUrl : `${pdfUrl}#page=${page}`;
+
+const toCriminalCases = (
+  row: AffidavitRow,
+  at: (page: number | null) => SourceRef,
+): CriminalCases => {
+  switch (row.criminalCasesStatus) {
+    case "none_declared":
+      return row.criminalCasesPage === null
+        ? { status: "not_read" }
+        : { status: "none_declared", source: at(row.criminalCasesPage) };
+    case "declared":
+      return row.criminalCases.length === 0
+        ? { status: "not_read" }
+        : {
+            status: "declared",
+            cases: row.criminalCases.map((c) => ({
+              description: c.description,
+              status: c.status,
+              source: at(c.page),
+            })),
+          };
+    case "unread":
+      return { status: "not_read" };
+  }
+};
+
 const toAffidavit = (row: AffidavitRow | null): Affidavit => {
   if (row === null) return { status: "not_available" };
-  const at = (page: number | null) => toSourceRef(row.document, page);
+  const at = (page: number | null): SourceRef => ({
+    ...toSourceRef(row.document, page),
+    url: pdfPageUrl(row.pdfUrl, page),
+  });
   return {
     status: "available",
     assets:
@@ -91,11 +124,8 @@ const toAffidavit = (row: AffidavitRow | null): Affidavit => {
         : { rupees: row.liabilitiesRupees, source: at(row.liabilitiesPage) },
     education:
       row.education === null ? null : { declared: row.education, source: at(row.educationPage) },
-    criminalCases: row.criminalCases.map((c) => ({
-      description: c.description,
-      status: c.status,
-      source: at(c.page),
-    })),
+    criminalCases: toCriminalCases(row, at),
+    reviewed: row.reviewStatus === "verified",
     document: at(null),
   };
 };

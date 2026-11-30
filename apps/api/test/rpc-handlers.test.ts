@@ -7,7 +7,7 @@ import {
 } from "@team-republic/contracts";
 import { Effect, Layer } from "effect";
 import { RpcTest } from "effect/rpc";
-import type { CandidacyRow } from "../src/elections/repository.ts";
+import type { AffidavitRow, CandidacyRow } from "../src/elections/repository.ts";
 import { ElectionRpcsLive } from "../src/elections/rpc-handlers.ts";
 import { type InMemoryData, inMemoryRepository } from "./support/in-memory-repository.ts";
 
@@ -290,6 +290,127 @@ describe("ElectionRpcs", () => {
       expect(profile.candidacies[0]?.affidavit).toEqual({ status: "not_available" });
     }),
   );
+
+  describe("affidavit", () => {
+    const pdfUrl = "https://example.test/affidavit.pdf";
+    const affidavitRow = (overrides: Partial<AffidavitRow> = {}): AffidavitRow => ({
+      document: {
+        sourceDocumentId: "00000000-0000-0000-0000-00000000000b",
+        publisher: "Test Publisher",
+        title: "Synthetic affidavit",
+        landingUrl: "https://example.test/profile",
+        sheet: null,
+        row: null,
+        page: null,
+      },
+      pdfUrl,
+      assetsRupees: 1_165_500,
+      assetsPage: 3,
+      liabilitiesRupees: 250_000,
+      liabilitiesPage: 5,
+      education: "B.A. (History)",
+      educationPage: 6,
+      criminalCasesStatus: "none_declared",
+      criminalCasesPage: 2,
+      criminalCases: [],
+      reviewStatus: "unreviewed",
+      ...overrides,
+    });
+    const profileWith = (row: AffidavitRow) =>
+      Effect.gen(function* () {
+        const client = yield* makeClient();
+        const profile = yield* client.GetCandidateProfile({ candidateId: "cand-a" as CandidateId });
+        return profile.candidacies[0]?.affidavit;
+      }).pipe(
+        Effect.provide(
+          ElectionRpcsLive.pipe(
+            Layer.provide(inMemoryRepository({ ...fixtures, affidavits: new Map([["c-a", row]]) })),
+          ),
+        ),
+      );
+
+    it.effect("links every figure to its page of the affidavit PDF", () =>
+      Effect.gen(function* () {
+        const affidavit = yield* profileWith(affidavitRow());
+        if (affidavit?.status !== "available") throw new Error("expected an affidavit");
+        expect(affidavit.assets).toMatchObject({
+          rupees: 1_165_500,
+          source: { url: `${pdfUrl}#page=3`, page: 3 },
+        });
+        expect(affidavit.liabilities?.source).toMatchObject({ url: `${pdfUrl}#page=5`, page: 5 });
+        expect(affidavit.education).toMatchObject({
+          declared: "B.A. (History)",
+          source: { url: `${pdfUrl}#page=6`, page: 6 },
+        });
+        expect(affidavit.criminalCases).toMatchObject({
+          status: "none_declared",
+          source: { url: `${pdfUrl}#page=2`, page: 2 },
+        });
+        expect(affidavit.document).toMatchObject({ url: pdfUrl, page: null });
+        expect(affidavit.reviewed).toBe(false);
+      }),
+    );
+
+    it.effect("lists declared cases as written, each with its page", () =>
+      Effect.gen(function* () {
+        const affidavit = yield* profileWith(
+          affidavitRow({
+            criminalCasesStatus: "declared",
+            criminalCasesPage: null,
+            criminalCases: [
+              { description: "Crime No. 1/2020, Test Police Station", status: "pending", page: 7 },
+              { description: "C.C. No. 2/2019, Test Court", status: "convicted", page: 8 },
+            ],
+            reviewStatus: "verified",
+          }),
+        );
+        if (affidavit?.status !== "available") throw new Error("expected an affidavit");
+        expect(affidavit.criminalCases).toMatchObject({
+          status: "declared",
+          cases: [
+            {
+              description: "Crime No. 1/2020, Test Police Station",
+              status: "pending",
+              source: { url: `${pdfUrl}#page=7`, page: 7 },
+            },
+            { description: "C.C. No. 2/2019, Test Court", status: "convicted" },
+          ],
+        });
+        expect(affidavit.reviewed).toBe(true);
+      }),
+    );
+
+    it.effect("never shows unread figures or cases as zero or none", () =>
+      Effect.gen(function* () {
+        const unread = yield* profileWith(
+          affidavitRow({
+            assetsRupees: null,
+            assetsPage: null,
+            liabilitiesRupees: null,
+            liabilitiesPage: null,
+            education: null,
+            educationPage: null,
+            criminalCasesStatus: "unread",
+            criminalCasesPage: null,
+          }),
+        );
+        expect(unread).toMatchObject({
+          status: "available",
+          assets: null,
+          liabilities: null,
+          education: null,
+          criminalCases: { status: "not_read" },
+        });
+        // Inconsistent rows fall back to "not read" rather than "none".
+        const declaredWithoutCases = yield* profileWith(
+          affidavitRow({ criminalCasesStatus: "declared", criminalCasesPage: null }),
+        );
+        expect(declaredWithoutCases).toMatchObject({ criminalCases: { status: "not_read" } });
+        const noneWithoutPage = yield* profileWith(affidavitRow({ criminalCasesPage: null }));
+        expect(noneWithoutPage).toMatchObject({ criminalCases: { status: "not_read" } });
+      }),
+    );
+  });
 
   it.effect("fails with CandidateNotFound for an unknown candidate", () =>
     Effect.gen(function* () {

@@ -219,7 +219,11 @@ export const ElectionMap = Schema.Struct({
 export type ElectionMap = typeof ElectionMap.Type;
 
 export const Money = Schema.Struct({
-  /** Whole rupees as declared in the affidavit. */
+  /**
+   * Whole rupees as declared in the affidavit: the form's own total lines
+   * summed over the candidate, spouse, HUF and dependants. Assets are the
+   * movable "Gross Total value" plus the immovable "Total current market value".
+   */
   rupees: Schema.Number,
   source: SourceRef,
 });
@@ -230,14 +234,32 @@ export const CriminalCase = Schema.Struct({
   source: SourceRef,
 });
 
+/**
+ * What the affidavit says about criminal cases. `not_read` means nobody has
+ * read those pages yet, which says nothing about the candidate: the reader
+ * should open the PDF. It is never shown as "no cases".
+ */
+export const CriminalCases = Schema.Union([
+  Schema.Struct({ status: Schema.Literal("not_read") }),
+  /** The candidate declares no pending case and no conviction, on `source.page`. */
+  Schema.Struct({ status: Schema.Literal("none_declared"), source: SourceRef }),
+  /** Every declared case, as the affidavit writes it. */
+  Schema.Struct({ status: Schema.Literal("declared"), cases: Schema.Array(CriminalCase) }),
+]);
+export type CriminalCases = typeof CriminalCases.Type;
+
 export const Affidavit = Schema.Union([
   Schema.Struct({ status: Schema.Literal("not_available") }),
   Schema.Struct({
     status: Schema.Literal("available"),
+    /** A null figure has not been read from the PDF yet. */
     assets: Schema.NullOr(Money),
     liabilities: Schema.NullOr(Money),
     education: Schema.NullOr(Schema.Struct({ declared: Schema.String, source: SourceRef })),
-    criminalCases: Schema.Array(CriminalCase),
+    criminalCases: CriminalCases,
+    /** False until staff have checked the figures against the PDF. */
+    reviewed: Schema.Boolean,
+    /** The affidavit PDF itself; `url` opens ECI's copy. */
     document: SourceRef,
   }),
 ]);

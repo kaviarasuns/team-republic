@@ -64,17 +64,22 @@ export interface CandidacyRow {
 
 export interface AffidavitRow {
   readonly document: SourceRow;
+  /** Direct link to the PDF (ECI's copy); figures link here with `#page=N`. */
+  readonly pdfUrl: string;
   readonly assetsRupees: number | null;
   readonly assetsPage: number | null;
   readonly liabilitiesRupees: number | null;
   readonly liabilitiesPage: number | null;
   readonly education: string | null;
   readonly educationPage: number | null;
+  readonly criminalCasesStatus: "unread" | "none_declared" | "declared";
+  readonly criminalCasesPage: number | null;
   readonly criminalCases: ReadonlyArray<{
     readonly description: string;
     readonly status: "pending" | "convicted";
     readonly page: number;
   }>;
+  readonly reviewStatus: "unreviewed" | "verified";
 }
 
 /** Read access to stored results. Implementations: Drizzle (live) and in-memory (tests). */
