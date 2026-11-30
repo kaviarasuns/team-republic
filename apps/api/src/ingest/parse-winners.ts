@@ -21,6 +21,12 @@ import { ingestFail } from "./errors.ts";
  * SOCIAL CATEGORY | VOTES SECURED | Name | SEX | PARTY | VOTES SECURED |
  * WINNING MARGIN. Reserved seats print "PONNERI (SC)"; the suffix is dropped
  * here because the summary sheet is the reservation source.
+ *
+ * 2016: a title row, then Constituency | AC NO | Winner | Sex | Party. There is
+ * no state column, and names are printed in a different case from Detailed
+ * Results ("Vijayakumar  K S" for "VIJAYAKUMAR  K S", "Dharapuram (Sc)" for
+ * "Dharapuram (SC)"). Rows from this layout set `ignoreCase`, and their names
+ * are read in upper case with any reservation suffix dropped.
  */
 
 export interface ParsedRunnerUp {
@@ -40,6 +46,12 @@ export interface ParsedWinner {
   readonly runnerUp: ParsedRunnerUp | null;
   /** Winner votes minus runner-up votes as printed; null when not printed. */
   readonly margin: number | null;
+  /**
+   * True when the layout prints names in another case than Detailed Results:
+   * constituency and candidate names then match ignoring case. The AC number,
+   * party and every letter must still match.
+   */
+  readonly ignoreCase: boolean;
   readonly sourceSheet: string;
   readonly sourceRow: number;
 }
@@ -47,7 +59,8 @@ export interface ParsedWinner {
 interface Layout {
   readonly header: readonly string[];
   readonly read: (row: Row, where: string) => Omit<ParsedWinner, "sourceSheet" | "sourceRow">;
-  readonly stateColumn: number;
+  /** Null when the layout has no state column. */
+  readonly stateColumn: number | null;
   readonly constituencyColumn: number;
 }
 
@@ -69,6 +82,7 @@ const LAYOUTS: readonly Layout[] = [
       totalVotes: null,
       runnerUp: null,
       margin: null,
+      ignoreCase: false,
     }),
   },
   {
@@ -105,6 +119,24 @@ const LAYOUTS: readonly Layout[] = [
         totalVotes: parseCount(cell(row, 15, where), `${where} runner-up votes`),
       },
       margin: parseCount(cell(row, 16, where), `${where} winning margin`),
+      ignoreCase: false,
+    }),
+  },
+  {
+    header: ["Constituency", "AC NO", "Winner", "Sex", "Party"],
+    stateColumn: null,
+    constituencyColumn: 1,
+    read: (row, where) => ({
+      constituencyNumber: parseCount(cell(row, 2, where), `${where} AC number`),
+      constituencyName: splitReservationSuffix(
+        required(cell(row, 1, where), "a constituency", where).toUpperCase(),
+      ).name,
+      candidateName: required(cell(row, 3, where), "a name", where).toUpperCase(),
+      partyAbbreviation: required(cell(row, 5, where), "a party", where),
+      totalVotes: null,
+      runnerUp: null,
+      margin: null,
+      ignoreCase: true,
     }),
   },
 ];
@@ -157,11 +189,11 @@ export const parseWinners = (workbook: Workbook): readonly ParsedWinner[] => {
   for (const { row, rowNumber } of winnerRows) {
     const where = `winners row ${rowNumber}`;
     const firstCell = cell(row, 1, where);
-    const state = cell(row, layout.stateColumn, where);
+    const state = layout.stateColumn === null ? null : cell(row, layout.stateColumn, where);
     const constituencyCell = cell(row, layout.constituencyColumn, where);
-    if (state === "" && constituencyCell === "") continue;
+    if ((state === null || state === "") && constituencyCell === "") continue;
     if (isDisclaimer(firstCell)) continue;
-    if (state !== STATE_NAME) {
+    if (state !== null && state !== STATE_NAME) {
       ingestFail(`${where}: expected state ${STATE_NAME}, found ${JSON.stringify(state)}`);
     }
     for (let column = layout.header.length + 1; column <= row.cellCount; column++) {
