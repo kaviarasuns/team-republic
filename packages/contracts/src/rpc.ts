@@ -9,12 +9,17 @@ import {
   ElectionId,
   ElectionList,
   ElectionMap,
+  PhotoCredits,
+  PhotoId,
+  PhotoReportReason,
+  PhotoReporterRole,
 } from "./domain.ts";
 import {
   CandidateNotFound,
   ConstituencyNotFound,
   DataUnavailable,
   ElectionNotFound,
+  PhotoNotFound,
 } from "./errors.ts";
 
 export class ElectionRpcs extends RpcGroup.make(
@@ -45,6 +50,26 @@ export class ElectionRpcs extends RpcGroup.make(
     payload: { candidateId: CandidateId },
     success: CandidateProfile,
     error: CandidateNotFound,
+  }),
+  /**
+   * "Report this photo". The photo is hidden at once and stays hidden until
+   * staff review the report.
+   */
+  Rpc.make("ReportPhoto", {
+    payload: {
+      photoId: PhotoId,
+      reporterRole: PhotoReporterRole,
+      reason: PhotoReportReason,
+      details: Schema.String.check(Schema.isMaxLength(2000)),
+      contact: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
+    },
+    success: Schema.Struct({ status: Schema.Literal("hidden") }),
+    error: PhotoNotFound,
+  }),
+  /** Credits for every photo the app currently shows, for the attributions page. */
+  Rpc.make("ListPhotoCredits", {
+    payload: {},
+    success: PhotoCredits,
   }),
 ) {}
 

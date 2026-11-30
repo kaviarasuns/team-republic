@@ -1,5 +1,6 @@
 import {
   CreateBucketCommand,
+  GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -27,6 +28,8 @@ export class ObjectStorage extends Context.Service<
     readonly bucket: string;
     readonly exists: (key: string) => Effect.Effect<boolean, ObjectStorageError>;
     readonly put: (input: PutObjectInput) => Effect.Effect<void, ObjectStorageError>;
+    /** The object's bytes, or null when the key does not exist. */
+    readonly get: (key: string) => Effect.Effect<Uint8Array | null, ObjectStorageError>;
   }
 >()("ObjectStorage") {}
 
@@ -97,6 +100,22 @@ export const ObjectStorageLive = Layer.effect(
         catch: (cause) => new ObjectStorageError({ operation: "put", key: input.key, cause }),
       }).pipe(Effect.asVoid);
 
-    return ObjectStorage.of({ bucket, exists, put });
+    const get = (key: string) =>
+      Effect.tryPromise({
+        try: async () => {
+          const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+          if (response.Body === undefined) return new Uint8Array();
+          return response.Body.transformToByteArray();
+        },
+        catch: (cause) => cause,
+      }).pipe(
+        Effect.catch((cause) =>
+          isNotFound(cause)
+            ? Effect.succeed(null)
+            : Effect.fail(new ObjectStorageError({ operation: "get", key, cause })),
+        ),
+      );
+
+    return ObjectStorage.of({ bucket, exists, put, get });
   }),
 );

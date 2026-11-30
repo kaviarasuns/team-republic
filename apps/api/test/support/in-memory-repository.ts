@@ -1,4 +1,7 @@
 import { Effect, Layer } from "effect";
+import type { EciEntryRow, PhotoReportInput } from "../../src/photos/repository.ts";
+import { PhotoRepository } from "../../src/photos/repository.ts";
+import type { PhotoRecord } from "../../src/photos/selection.ts";
 import {
   type AffidavitRow,
   type CandidacyRow,
@@ -12,9 +15,64 @@ export interface InMemoryData {
   readonly constituencies: ReadonlyArray<ConstituencyRow>;
   readonly candidacies: ReadonlyArray<CandidacyRow>;
   readonly affidavits?: ReadonlyMap<string, AffidavitRow>;
+  readonly photos?: ReadonlyArray<PhotoRecord>;
+  readonly eciEntries?: ReadonlyArray<EciEntryRow>;
+  /** Receives every report, for assertions. */
+  readonly reports?: PhotoReportInput[];
 }
 
+/**
+ * In-memory photo store. Reporting a photo hides it in this layer's own copy,
+ * so a test can report and then read the result back.
+ */
+export const inMemoryPhotoRepository = (data: InMemoryData) => {
+  const photos = new Map((data.photos ?? []).map((photo) => [photo.id, photo]));
+  const candidacyOf = new Map(data.candidacies.map((row) => [row.candidacyId, row]));
+  const yearOf = new Map(data.elections.map((election) => [election.id, election.year]));
+  return Layer.succeed(
+    PhotoRepository,
+    PhotoRepository.of({
+      listForCandidacies: (ids) =>
+        Effect.sync(() => [...photos.values()].filter((photo) => ids.includes(photo.candidacyId))),
+      findPhoto: (id) => Effect.sync(() => photos.get(id) ?? null),
+      findEciEntries: (ids) =>
+        Effect.sync(() =>
+          (data.eciEntries ?? []).filter((entry) => ids.includes(entry.candidacyId)),
+        ),
+      listCreditRows: Effect.sync(() =>
+        [...photos.values()]
+          .filter((photo) => photo.takedownStatus === "none" && photo.reviewStatus !== "rejected")
+          .flatMap((photo) => {
+            const row = candidacyOf.get(photo.candidacyId);
+            if (row === undefined) return [];
+            return [
+              {
+                ...photo,
+                candidateId: row.candidateId,
+                candidateNameEn: row.candidateNameEn,
+                candidateNameTa: row.candidateNameTa,
+                electionYear: yearOf.get(row.electionId) ?? 0,
+              },
+            ];
+          }),
+      ),
+      reportPhoto: (input) =>
+        Effect.sync(() => {
+          const photo = photos.get(input.photoId);
+          if (photo === undefined) return false;
+          data.reports?.push(input);
+          photos.set(photo.id, { ...photo, takedownStatus: "hidden" });
+          return true;
+        }),
+    }),
+  );
+};
+
+/** The election repository plus the photo repository over the same data. */
 export const inMemoryRepository = (data: InMemoryData) =>
+  Layer.merge(electionRepository(data), inMemoryPhotoRepository(data));
+
+const electionRepository = (data: InMemoryData) =>
   Layer.succeed(
     ElectionRepository,
     ElectionRepository.of({

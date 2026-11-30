@@ -10,7 +10,11 @@
     "test": "vp test run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env src/db/migrate.ts",
-    "ingest:tn": "node --env-file-if-exists=../../.env src/ingest/tn-assembly.ts"
+    "ingest:tn": "node --env-file-if-exists=../../.env src/ingest/tn-assembly.ts",
+    "photos:eci": "node --env-file-if-exists=../../.env src/photos/import-eci.ts",
+    "photos:commons": "node --env-file-if-exists=../../.env src/photos/import-commons.ts",
+    "photos:add": "node --env-file-if-exists=../../.env src/photos/add-photo.ts",
+    "photos:reports": "node --env-file-if-exists=../../.env src/photos/reports-cli.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1155.0",

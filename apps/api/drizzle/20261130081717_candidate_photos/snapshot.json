@@ -1,0 +1,1069 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0648ce24-9a7d-4d66-bf5a-c78fdf438e46",
+  "prevIds": [
+    "efc3e5af-d346-4cd5-8a34-8e933a9424be"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "candidate_photo"
+      ],
+      "writes": [
+        "s|tbl|public.candidate_photo",
+        "n|tbl|public.candidate_photo",
+        "e|tbl|public.candidate_photo",
+        "n|rel|public.candidate_photo",
+        "n|type|public.candidate_photo",
+        "n|rel|public.candidate_photo_pkey",
+        "n|rel|public.candidate_photo_candidacy_source_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "eci_affidavit_entry"
+      ],
+      "writes": [
+        "s|tbl|public.eci_affidavit_entry",
+        "n|tbl|public.eci_affidavit_entry",
+        "e|tbl|public.eci_affidavit_entry",
+        "n|rel|public.eci_affidavit_entry",
+        "n|type|public.eci_affidavit_entry",
+        "n|rel|public.eci_affidavit_entry_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "photo_report"
+      ],
+      "writes": [
+        "s|tbl|public.photo_report",
+        "n|tbl|public.photo_report",
+        "e|tbl|public.photo_report",
+        "n|rel|public.photo_report",
+        "n|type|public.photo_report",
+        "n|rel|public.photo_report_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "candidate_photo",
+        "candidate_photo_candidacy_idx"
+      ],
+      "writes": [
+        "s|idx|public.candidate_photo_candidacy_idx",
+        "n|idx|public.candidate_photo_candidacy_idx",
+        "e|idx|public.candidate_photo_candidacy_idx",
+        "n|rel|public.candidate_photo_candidacy_idx"
+      ],
+      "reads": [
+        "n|tbl|public.candidate_photo",
+        "n|sch|public",
+        "n|col|public.candidate_photo.candidacy_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "photo_report",
+        "photo_report_photo_idx"
+      ],
+      "writes": [
+        "s|idx|public.photo_report_photo_idx",
+        "n|idx|public.photo_report_photo_idx",
+        "e|idx|public.photo_report_photo_idx",
+        "n|rel|public.photo_report_photo_idx"
+      ],
+      "reads": [
+        "n|tbl|public.photo_report",
+        "n|sch|public",
+        "n|col|public.photo_report.candidate_photo_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "photo_report",
+        "photo_report_sha256_idx"
+      ],
+      "writes": [
+        "s|idx|public.photo_report_sha256_idx",
+        "n|idx|public.photo_report_sha256_idx",
+        "e|idx|public.photo_report_sha256_idx",
+        "n|rel|public.photo_report_sha256_idx"
+      ],
+      "reads": [
+        "n|tbl|public.photo_report",
+        "n|sch|public",
+        "n|col|public.photo_report.photo_sha256"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "candidate_photo"
+      ],
+      "writes": [
+        "s|fk|public.candidate_photo.candidate_photo_candidacy_id_candidacy_id_fkey",
+        "n|fk|public.candidate_photo.candidate_photo_candidacy_id_candidacy_id_fkey",
+        "e|fk|public.candidate_photo.candidate_photo_candidacy_id_candidacy_id_fkey",
+        "n|con|public.candidate_photo.candidate_photo_candidacy_id_candidacy_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.candidate_photo",
+        "n|sch|public",
+        "n|tbl|public.candidacy",
+        "n|sch|public",
+        "n|col|public.candidate_photo.candidacy_id",
+        "n|col|public.candidacy.id",
+        "e|uniqueness|public.candidacy.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "eci_affidavit_entry"
+      ],
+      "writes": [
+        "s|fk|public.eci_affidavit_entry.eci_affidavit_entry_candidacy_id_candidacy_id_fkey",
+        "n|fk|public.eci_affidavit_entry.eci_affidavit_entry_candidacy_id_candidacy_id_fkey",
+        "e|fk|public.eci_affidavit_entry.eci_affidavit_entry_candidacy_id_candidacy_id_fkey",
+        "n|con|public.eci_affidavit_entry.eci_affidavit_entry_candidacy_id_candidacy_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.eci_affidavit_entry",
+        "n|sch|public",
+        "n|tbl|public.candidacy",
+        "n|sch|public",
+        "n|col|public.eci_affidavit_entry.candidacy_id",
+        "n|col|public.candidacy.id",
+        "e|uniqueness|public.candidacy.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "photo_report"
+      ],
+      "writes": [
+        "s|fk|public.photo_report.photo_report_candidate_photo_id_candidate_photo_id_fkey",
+        "n|fk|public.photo_report.photo_report_candidate_photo_id_candidate_photo_id_fkey",
+        "e|fk|public.photo_report.photo_report_candidate_photo_id_candidate_photo_id_fkey",
+        "n|con|public.photo_report.photo_report_candidate_photo_id_candidate_photo_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.photo_report",
+        "n|sch|public",
+        "n|tbl|public.candidate_photo",
+        "n|sch|public",
+        "n|col|public.photo_report.candidate_photo_id",
+        "n|col|public.candidate_photo.id",
+        "e|uniqueness|public.candidate_photo.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "candidate_photo",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "eci_affidavit_entry",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "photo_report",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "candidacy_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "source_page_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "file_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "retrieved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "media_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "byte_size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "width",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "height",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "storage_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "licence_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "licence_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "author_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "credit_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "attribution_required",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "share_alike",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "modified",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "commercial_ok",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "review_status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'auto'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "permission_doc_ref",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "takedown_status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'none'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "candidacy_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "profile_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "photo_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "listed_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "listed_party",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "listed_constituency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "checked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "candidate_photo_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "photo_sha256",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "reporter_role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "details",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "contact",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'open'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "candidate_photo_candidacy_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "candidacy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "photo_report_photo_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "candidate_photo_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "photo_report_sha256_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "photo_sha256",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "candidate_photo_candidacy_id_candidacy_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "candidacy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "candidacy",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "eci_affidavit_entry_candidacy_id_candidacy_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "candidacy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "candidacy",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "photo_report_candidate_photo_id_candidate_photo_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "candidate_photo_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "candidate_photo",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "candidate_photo_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "eci_affidavit_entry",
+        "name": "eci_affidavit_entry_pkey",
+        "columns": [
+          "candidacy_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "photo_report",
+        "name": "photo_report_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate_photo",
+        "name": "candidate_photo_candidacy_source_unique",
+        "nameExplicit": true,
+        "columns": [
+          "candidacy_id",
+          "source"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

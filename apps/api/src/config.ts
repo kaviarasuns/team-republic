@@ -31,3 +31,13 @@ export const TelemetryConfig = Config.all({
   otlpEndpoint: Config.String("OTEL_EXPORTER_OTLP_ENDPOINT").pipe(Config.withDefault("")),
   serviceName: Config.String("OTEL_SERVICE_NAME").pipe(Config.withDefault("team-republic-api")),
 });
+
+export const PhotoConfig = Config.all({
+  /**
+   * Shows candidate photos copied from the ECI affidavit portal. Off by
+   * default: those photos have no licence, and showing them waits on the
+   * lawyer (product-doc open question 8, eci-photos-legal.md option B). Turn
+   * it on only in local development until then.
+   */
+  eciEnabled: Config.Boolean("PHOTOS_ECI_ENABLED").pipe(Config.withDefault(false)),
+});

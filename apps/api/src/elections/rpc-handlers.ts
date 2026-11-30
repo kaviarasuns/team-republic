@@ -1,6 +1,7 @@
 import {
   type Affidavit,
   type CandidateId,
+  type CandidatePhoto,
   CandidateNotFound,
   type ConstituencyId,
   ConstituencyNotFound,
@@ -13,10 +14,22 @@ import {
   ElectionRpcs,
   type Party,
   type PartyId,
+  PHOTO_PATH_PREFIX,
+  type PhotoId,
+  PhotoNotFound,
   type SourceDocumentId,
   type SourceRef,
 } from "@team-republic/contracts";
 import { Effect } from "effect";
+import { PhotoConfig } from "../config.ts";
+import { PhotoRepository } from "../photos/repository.ts";
+import {
+  allOrNone,
+  isDisplayable,
+  type PhotoPolicy,
+  pickPhoto,
+  type PhotoRecord,
+} from "../photos/selection.ts";
 import {
   type AffidavitRow,
   type CandidacyRow,
@@ -89,6 +102,40 @@ const toAffidavit = (row: AffidavitRow | null): Affidavit => {
 
 const byRank = (a: CandidacyRow, b: CandidacyRow) => a.rank - b.rank;
 
+const toPhoto = (photo: PhotoRecord): CandidatePhoto => ({
+  id: photo.id as PhotoId,
+  path: `${PHOTO_PATH_PREFIX}${photo.id}`,
+  width: photo.width,
+  height: photo.height,
+  source: photo.source,
+  credit: photo.creditText,
+  sourcePageUrl: photo.sourcePageUrl,
+  licence: { code: photo.licenceCode, url: photo.licenceUrl },
+});
+
+const toPhotoOrNull = (photo: PhotoRecord | null | undefined): CandidatePhoto | null =>
+  photo === null || photo === undefined ? null : toPhoto(photo);
+
+const groupPhotos = (photos: ReadonlyArray<PhotoRecord>) => {
+  const byCandidacy = new Map<string, PhotoRecord[]>();
+  for (const photo of photos) {
+    const list = byCandidacy.get(photo.candidacyId) ?? [];
+    list.push(photo);
+    byCandidacy.set(photo.candidacyId, list);
+  }
+  return byCandidacy;
+};
+
+/** One chosen photo per candidacy, in the order given. */
+const choosePhotos = (
+  candidacyIds: ReadonlyArray<string>,
+  photos: ReadonlyArray<PhotoRecord>,
+  policy: PhotoPolicy,
+): ReadonlyArray<PhotoRecord | null> => {
+  const byCandidacy = groupPhotos(photos);
+  return candidacyIds.map((id) => pickPhoto(byCandidacy.get(id) ?? [], policy));
+};
+
 const toOutcome = (
   constituency: ConstituencyRow,
   rows: ReadonlyArray<CandidacyRow>,
@@ -117,6 +164,8 @@ const toOutcome = (
 export const ElectionRpcsLive = ElectionRpcs.toLayer(
   Effect.gen(function* () {
     const repo = yield* ElectionRepository;
+    const photos = yield* PhotoRepository;
+    const policy: PhotoPolicy = yield* PhotoConfig;
 
     /** The named election, or the latest general election when no id is given. */
     const resolveElection = (electionId: ElectionId | undefined) =>
@@ -196,10 +245,14 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           if (election === null) return yield* new ConstituencyNotFound({ constituencyId });
           const rows = [...(yield* repo.listCandidacies(constituencyId))].sort(byRank);
           const total = constituencyTotal(rows, constituency.notaVotes);
+          const candidacyIds = rows.map((row) => row.candidacyId);
+          const shown = allOrNone(
+            choosePhotos(candidacyIds, yield* photos.listForCandidacies(candidacyIds), policy),
+          );
           return {
             election: toElection(election),
             constituency: toConstituency(constituency),
-            candidates: rows.map((row) => ({
+            candidates: rows.map((row, index) => ({
               candidateId: row.candidateId as CandidateId,
               name: { en: row.candidateNameEn, ta: row.candidateNameTa },
               party: toParty(row.party),
@@ -210,6 +263,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
               rank: row.rank,
               isWinner: row.isWinner,
               source: toSourceRef(row.source),
+              photo: toPhotoOrNull(shown[index]),
             })),
             notaVotes: constituency.notaVotes,
             totalVotes: total,
@@ -223,7 +277,16 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           const candidate = yield* repo.findCandidate(candidateId);
           if (candidate === null) return yield* new CandidateNotFound({ candidateId });
           const candidacies = yield* repo.listCandidaciesForCandidate(candidateId);
-          const enriched = yield* Effect.forEach(candidacies, (row) =>
+          const candidacyIds = candidacies.map((row) => row.candidacyId);
+          const [storedPhotos, eciEntries] = yield* Effect.all([
+            photos.listForCandidacies(candidacyIds),
+            photos.findEciEntries(candidacyIds),
+          ]);
+          const chosen = choosePhotos(candidacyIds, storedPhotos, policy);
+          const eciProfiles = new Map(
+            eciEntries.map((entry) => [entry.candidacyId, entry.profileUrl]),
+          );
+          const enriched = yield* Effect.forEach(candidacies, (row, index) =>
             Effect.gen(function* () {
               const [election, constituency, siblings, affidavit] = yield* Effect.all([
                 repo.findElection(row.electionId),
@@ -247,6 +310,8 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   category: row.category,
                   source: toSourceRef(row.source),
                   affidavit: toAffidavit(affidavit),
+                  photo: toPhotoOrNull(chosen[index]),
+                  eciProfileUrl: eciProfiles.get(row.candidacyId) ?? null,
                 },
               ];
             }),
@@ -255,6 +320,46 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             id: candidate.id as CandidateId,
             name: { en: candidate.nameEn, ta: candidate.nameTa },
             candidacies: enriched.flat().sort((a, b) => b.election.year - a.election.year),
+          };
+        }),
+
+      ReportPhoto: ({ photoId, reporterRole, reason, details, contact }) =>
+        Effect.gen(function* () {
+          const found = yield* photos.reportPhoto({
+            photoId,
+            reporterRole,
+            reason,
+            details: details.trim(),
+            contact: contact === undefined || contact.trim() === "" ? null : contact.trim(),
+          });
+          if (!found) return yield* new PhotoNotFound({ photoId });
+          yield* Effect.logInfo("Photo reported and hidden", { photoId, reporterRole, reason });
+          return { status: "hidden" as const };
+        }),
+
+      ListPhotoCredits: () =>
+        Effect.gen(function* () {
+          const rows = (yield* photos.listCreditRows).filter((row) => isDisplayable(row, policy));
+          const eciPhotoCount = rows.filter((row) => row.source === "eci").length;
+          return {
+            credits: rows
+              .filter((row) => row.source !== "eci")
+              .sort(
+                (a, b) =>
+                  b.electionYear - a.electionYear ||
+                  (a.candidateNameEn ?? "").localeCompare(b.candidateNameEn ?? ""),
+              )
+              .map((row) => ({
+                photoId: row.id as PhotoId,
+                candidateId: row.candidateId as CandidateId,
+                candidateName: { en: row.candidateNameEn, ta: row.candidateNameTa },
+                electionYear: row.electionYear,
+                source: row.source,
+                credit: row.creditText,
+                sourcePageUrl: row.sourcePageUrl,
+                licence: { code: row.licenceCode, url: row.licenceUrl },
+              })),
+            eciPhotoCount,
           };
         }),
     };

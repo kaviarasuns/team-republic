@@ -15,6 +15,9 @@ export type PartyId = typeof PartyId.Type;
 export const SourceDocumentId = Schema.String.pipe(Schema.brand("SourceDocumentId"));
 export type SourceDocumentId = typeof SourceDocumentId.Type;
 
+export const PhotoId = Schema.String.pipe(Schema.brand("PhotoId"));
+export type PhotoId = typeof PhotoId.Type;
+
 /**
  * A name as printed in a government file. A language is null when the file
  * does not contain that form; it is never transliterated or translated.
@@ -67,6 +70,32 @@ export const Party = Schema.Struct({
 });
 export type Party = typeof Party.Type;
 
+/** Where a candidate photo came from, in the order the app prefers them. */
+export const PhotoSource = Schema.Literals(["candidate_grant", "tnla", "commons", "pib", "eci"]);
+export type PhotoSource = typeof PhotoSource.Type;
+
+/** The URL path the API serves photo bytes under; append the photo id. */
+export const PHOTO_PATH_PREFIX = "/api/photos/";
+
+/**
+ * A candidate photo the app may show, with the credit that must be printed
+ * beside it. Only photos that pass the API's display rules are ever sent.
+ */
+export const CandidatePhoto = Schema.Struct({
+  id: PhotoId,
+  /** Path on the API origin, e.g. `/api/photos/<id>`. */
+  path: Schema.String,
+  width: Schema.Number,
+  height: Schema.Number,
+  source: PhotoSource,
+  /** The credit line printed under the photo. */
+  credit: Schema.String,
+  /** The page where the photo was found, for the credit link. */
+  sourcePageUrl: Schema.String,
+  licence: Schema.Struct({ code: Schema.String, url: Schema.NullOr(Schema.String) }),
+});
+export type CandidatePhoto = typeof CandidatePhoto.Type;
+
 export const ResultRow = Schema.Struct({
   candidateId: CandidateId,
   name: LocalizedName,
@@ -80,6 +109,11 @@ export const ResultRow = Schema.Struct({
   rank: Schema.Number,
   isWinner: Schema.Boolean,
   source: SourceRef,
+  /**
+   * Null for every row when any candidate in the constituency has no photo
+   * that may be shown: a list shows photos for all candidates or for none.
+   */
+  photo: Schema.NullOr(CandidatePhoto),
 });
 export type ResultRow = typeof ResultRow.Type;
 
@@ -192,6 +226,10 @@ export const Candidacy = Schema.Struct({
   category: Schema.NullOr(Schema.String),
   source: SourceRef,
   affidavit: Affidavit,
+  /** This candidacy's photo, shown on the profile whatever the rest of the list has. */
+  photo: Schema.NullOr(CandidatePhoto),
+  /** The candidate's page on the ECI affidavit portal, when we matched one. */
+  eciProfileUrl: Schema.NullOr(Schema.String),
 });
 export type Candidacy = typeof Candidacy.Type;
 
@@ -201,3 +239,36 @@ export const CandidateProfile = Schema.Struct({
   candidacies: Schema.Array(Candidacy),
 });
 export type CandidateProfile = typeof CandidateProfile.Type;
+
+export const PhotoReporterRole = Schema.Literals(["candidate", "agent", "photographer", "other"]);
+export type PhotoReporterRole = typeof PhotoReporterRole.Type;
+
+export const PhotoReportReason = Schema.Literals([
+  "copyright",
+  "wrong_person",
+  "out_of_date",
+  "privacy",
+  "other",
+]);
+export type PhotoReportReason = typeof PhotoReportReason.Type;
+
+/** One credited photo on the attributions page. */
+export const PhotoCredit = Schema.Struct({
+  photoId: PhotoId,
+  candidateId: CandidateId,
+  candidateName: LocalizedName,
+  electionYear: Schema.Number,
+  source: PhotoSource,
+  credit: Schema.String,
+  sourcePageUrl: Schema.String,
+  licence: Schema.Struct({ code: Schema.String, url: Schema.NullOr(Schema.String) }),
+});
+export type PhotoCredit = typeof PhotoCredit.Type;
+
+export const PhotoCredits = Schema.Struct({
+  /** Every shown photo except ECI ones, which share one credit. Newest election first. */
+  credits: Schema.Array(PhotoCredit),
+  /** How many shown photos came from the ECI affidavit portal. */
+  eciPhotoCount: Schema.Number,
+});
+export type PhotoCredits = typeof PhotoCredits.Type;
