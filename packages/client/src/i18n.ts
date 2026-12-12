@@ -54,6 +54,7 @@ export const labels = {
     noLicensedPhoto: "No licensed photo yet.",
     sendPhoto: "Candidates: send a photo",
     viewOnEci: "View on ECI",
+    linkFailed: "Could not open this link.",
     reportPhoto: "Report this photo",
     reportWho: "Who are you?",
     reporterRole: {
@@ -142,6 +143,7 @@ export const labels = {
     noLicensedPhoto: "உரிமம் பெற்ற புகைப்படம் இன்னும் இல்லை.",
     sendPhoto: "வேட்பாளர்கள்: புகைப்படம் அனுப்ப",
     viewOnEci: "தேர்தல் ஆணையத் தளத்தில் பார்க்க",
+    linkFailed: "இந்த இணைப்பைத் திறக்க முடியவில்லை.",
     reportPhoto: "இந்தப் புகைப்படம் குறித்துப் புகார் செய்ய",
     reportWho: "நீங்கள் யார்?",
     reporterRole: {
