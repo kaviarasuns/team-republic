@@ -14,6 +14,7 @@ const symbolKey = (name: string): string =>
 
 /** The ECI drawing of a symbol, or null when we have none for that name. */
 export function symbolImageUrl(name: string): string | null {
-  const file = SYMBOL_FILES[symbolKey(name)];
-  return file === undefined ? null : `/symbols/${file}`;
+  const key = symbolKey(name);
+  // Own keys only: "constructor" must not find Object.prototype's.
+  return Object.hasOwn(SYMBOL_FILES, key) ? `/symbols/${SYMBOL_FILES[key]}` : null;
 }

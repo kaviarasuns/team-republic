@@ -537,8 +537,6 @@ const main = async () => {
   const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
   const imageDir = path.join(repoRoot, "apps/web/public/symbols");
   const modulePath = path.join(repoRoot, "apps/web/src/lib/party-symbols.gen.ts");
-  await rm(imageDir, { recursive: true, force: true });
-  await mkdir(imageDir, { recursive: true });
 
   const doc = await getDocument({
     data: bytes,
@@ -584,6 +582,9 @@ const main = async () => {
     }
   }
 
+  // Every page checked: only now replace the old drawings.
+  await rm(imageDir, { recursive: true, force: true });
+  await mkdir(imageDir, { recursive: true });
   const entries = new Map<string, string>();
   const files = new Set<string>();
   for (const [key, { name, image }] of chosen) {
