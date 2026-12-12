@@ -142,7 +142,13 @@ function PhotoBlock({
           </a>
         </p>
       ) : null}
-      {candidacy.photo !== null ? (
+      {/* After a report the refetched profile has no photo, so the form would
+          unmount; the confirmation lives here instead. */}
+      {hidden ? (
+        <p className="mt-2 text-sm text-neutral-700" role="status">
+          {L.reportThanks}
+        </p>
+      ) : candidacy.photo !== null ? (
         <ReportPhotoForm
           photoId={candidacy.photo.id}
           locale={locale}

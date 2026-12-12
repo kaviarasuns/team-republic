@@ -85,7 +85,16 @@ const PhotoBlock = ({
           ) : null}
         </View>
       </View>
-      {candidacy.photo !== null ? (
+      {/* After a report the refetched profile has no photo, so the form would
+          unmount; the confirmation lives here instead. */}
+      {hidden ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="mt-3 text-sm text-neutral-700 dark:text-neutral-300"
+        >
+          {L.reportThanks}
+        </Text>
+      ) : candidacy.photo !== null ? (
         <ReportPhotoForm
           locale={locale}
           onReported={() => setHidden(true)}
