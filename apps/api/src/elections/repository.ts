@@ -48,12 +48,7 @@ export interface CandidacyRow {
   readonly constituencyId: string;
   readonly electionId: string;
   readonly party: PartyRow | null;
-  readonly sex: string | null;
-  readonly age: number | null;
-  readonly category: string | null;
   readonly symbol: string | null;
-  readonly generalVotes: number | null;
-  readonly postalVotes: number | null;
   readonly totalVotes: number;
   readonly rank: number;
   readonly isWinner: boolean;

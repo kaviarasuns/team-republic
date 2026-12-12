@@ -248,26 +248,17 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           })),
         ),
 
-      ListConstituencies: ({ electionId }) =>
-        Effect.gen(function* () {
-          const election = yield* resolveElection(electionId);
-          const constituencies = yield* repo.listConstituencies(election.id);
-          return {
-            election: toElection(election),
-            constituencies: [...constituencies]
-              .sort((a, b) => a.number - b.number)
-              .map(toConstituency),
-          };
-        }),
-
       GetElectionMap: ({ electionId }) =>
         Effect.gen(function* () {
           const election = yield* resolveElection(electionId);
-          const [constituencies, candidacies, seatTotals] = yield* Effect.all([
-            repo.listConstituencies(election.id),
-            repo.listElectionCandidacies(election.id),
-            repo.partySeatTotals,
-          ]);
+          const [constituencies, candidacies, seatTotals] = yield* Effect.all(
+            [
+              repo.listConstituencies(election.id),
+              repo.listElectionCandidacies(election.id),
+              repo.partySeatTotals,
+            ],
+            { concurrency: "unbounded" },
+          );
           const byConstituency = new Map<string, CandidacyRow[]>();
           for (const row of candidacies) {
             const rows = byConstituency.get(row.constituencyId) ?? [];
@@ -300,14 +291,19 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         Effect.gen(function* () {
           const constituency = yield* repo.findConstituency(constituencyId);
           if (constituency === null) return yield* new ConstituencyNotFound({ constituencyId });
-          const election = yield* repo.findElection(constituency.electionId);
+          const [election, candidacies] = yield* Effect.all(
+            [repo.findElection(constituency.electionId), repo.listCandidacies(constituencyId)],
+            { concurrency: "unbounded" },
+          );
           if (election === null) return yield* new ConstituencyNotFound({ constituencyId });
-          const rows = [...(yield* repo.listCandidacies(constituencyId))].sort(byRank);
+          const rows = [...candidacies].sort(byRank);
           const total = constituencyTotal(rows, constituency.notaVotes);
           const candidacyIds = rows.map((row) => row.candidacyId);
-          const shown = allOrNone(
-            choosePhotos(candidacyIds, yield* photos.listForCandidacies(candidacyIds), policy),
+          const [storedPhotos, byeElections] = yield* Effect.all(
+            [photos.listForCandidacies(candidacyIds), laterByeElections(election, constituency)],
+            { concurrency: "unbounded" },
           );
+          const shown = allOrNone(choosePhotos(candidacyIds, storedPhotos, policy));
           return {
             election: toElection(election),
             constituency: toConstituency(constituency),
@@ -315,8 +311,6 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
               candidateId: row.candidateId as CandidateId,
               name: { en: row.candidateNameEn, ta: row.candidateNameTa },
               party: toParty(row.party),
-              generalVotes: row.generalVotes,
-              postalVotes: row.postalVotes,
               totalVotes: row.totalVotes,
               voteShare: voteShare(row.totalVotes, total),
               rank: row.rank,
@@ -328,7 +322,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             totalVotes: total,
             margin: margin(rows),
             source: toSourceRef(constituency.source),
-            laterByeElections: yield* laterByeElections(election, constituency),
+            laterByeElections: byeElections,
           };
         }),
 
@@ -338,22 +332,25 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           if (candidate === null) return yield* new CandidateNotFound({ candidateId });
           const candidacies = yield* repo.listCandidaciesForCandidate(candidateId);
           const candidacyIds = candidacies.map((row) => row.candidacyId);
-          const [storedPhotos, eciEntries] = yield* Effect.all([
-            photos.listForCandidacies(candidacyIds),
-            photos.findEciEntries(candidacyIds),
-          ]);
+          const [storedPhotos, eciEntries] = yield* Effect.all(
+            [photos.listForCandidacies(candidacyIds), photos.findEciEntries(candidacyIds)],
+            { concurrency: "unbounded" },
+          );
           const chosen = choosePhotos(candidacyIds, storedPhotos, policy);
           const eciProfiles = new Map(
             eciEntries.map((entry) => [entry.candidacyId, entry.profileUrl]),
           );
           const enriched = yield* Effect.forEach(candidacies, (row, index) =>
             Effect.gen(function* () {
-              const [election, constituency, siblings, affidavit] = yield* Effect.all([
-                repo.findElection(row.electionId),
-                repo.findConstituency(row.constituencyId),
-                repo.listCandidacies(row.constituencyId),
-                repo.findAffidavit(row.candidacyId),
-              ]);
+              const [election, constituency, siblings, affidavit] = yield* Effect.all(
+                [
+                  repo.findElection(row.electionId),
+                  repo.findConstituency(row.constituencyId),
+                  repo.listCandidacies(row.constituencyId),
+                  repo.findAffidavit(row.candidacyId),
+                ],
+                { concurrency: "unbounded" },
+              );
               if (election === null || constituency === null) return [];
               const total = constituencyTotal(siblings, constituency.notaVotes);
               return [
@@ -365,9 +362,6 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   voteShare: voteShare(row.totalVotes, total),
                   rank: row.rank,
                   isWinner: row.isWinner,
-                  sex: row.sex,
-                  age: row.age,
-                  category: row.category,
                   source: toSourceRef(row.source),
                   affidavit: toAffidavit(affidavit),
                   photo: toPhotoOrNull(chosen[index]),

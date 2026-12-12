@@ -86,8 +86,6 @@ export const ResultRow = Schema.Struct({
   candidateId: CandidateId,
   name: LocalizedName,
   party: Schema.NullOr(Party),
-  generalVotes: Schema.NullOr(Schema.Number),
-  postalVotes: Schema.NullOr(Schema.Number),
   totalVotes: Schema.Number,
   voteShare: Schema.Number,
   rank: Schema.Number,
@@ -126,12 +124,6 @@ export const ElectionList = Schema.Struct({
   elections: Schema.Array(Election),
 });
 export type ElectionList = typeof ElectionList.Type;
-
-export const ConstituencyList = Schema.Struct({
-  election: Election,
-  constituencies: Schema.Array(ConstituencySummary),
-});
-export type ConstituencyList = typeof ConstituencyList.Type;
 
 export const ConstituencyOutcome = Schema.Struct({
   constituency: ConstituencySummary,
@@ -204,9 +196,6 @@ export const Candidacy = Schema.Struct({
   voteShare: Schema.Number,
   rank: Schema.Number,
   isWinner: Schema.Boolean,
-  sex: Schema.NullOr(Schema.String),
-  age: Schema.NullOr(Schema.Number),
-  category: Schema.NullOr(Schema.String),
   source: SourceRef,
   affidavit: Affidavit,
   photo: Schema.NullOr(CandidatePhoto),
