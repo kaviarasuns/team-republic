@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { LegendList } from "@legendapp/list/react-native";
 import {
   constituencyResultAtom,
+  displayName,
   formatNumber,
   formatPercent,
   labels,
@@ -9,13 +10,12 @@ import {
 } from "@team-republic/client";
 import type { ConstituencyId, LaterByeElection, ResultRow } from "@team-republic/contracts";
 import { Link, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AsyncResultView } from "../../src/async-result";
 import { CandidateAvatar } from "../../src/candidate-avatar";
-import { displayName, reservationLabel } from "../../src/display-name";
+import { reservationLabel } from "../../src/reservation-label";
 import { useLocale } from "../../src/locale-context";
 import { SourceLink } from "../../src/source-link";
 
@@ -128,8 +128,7 @@ export default function ConstituencyResultScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const constituencyId = id as ConstituencyId;
-  const resultAtom = useMemo(() => constituencyResultAtom(constituencyId), [constituencyId]);
-  const result = useAtomValue(resultAtom);
+  const result = useAtomValue(constituencyResultAtom(constituencyId));
 
   return (
     <View className="flex-1 bg-white dark:bg-neutral-950">

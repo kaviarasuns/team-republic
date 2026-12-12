@@ -1,4 +1,4 @@
-import type { LocalizedName, Party } from "@team-republic/contracts";
+import type { ConstituencySummary, LocalizedName, Party } from "@team-republic/contracts";
 
 export type Locale = "en" | "ta";
 
@@ -239,30 +239,47 @@ export const labels = {
 
 export type Labels = (typeof labels)[Locale];
 
+const INTL_LOCALE = { en: "en-IN", ta: "ta-IN" } as const satisfies Record<Locale, string>;
+
+export const intlLocale = (locale: Locale): string => INTL_LOCALE[locale];
+
 export const localizedName = (name: LocalizedName, locale: Locale): string | null =>
   (locale === "ta" ? (name.ta ?? name.en) : (name.en ?? name.ta)) ?? null;
 
+export const displayName = (name: LocalizedName, locale: Locale): string =>
+  localizedName(name, locale) ?? labels[locale].nameNotInSource;
+
 export const partyText = (party: Party, locale: Locale): string => {
-  const name = localizedName(party.name, locale) ?? labels[locale].nameNotInSource;
+  const name = displayName(party.name, locale);
   return party.abbreviation === null ? name : `${party.abbreviation} · ${name}`;
 };
 
-export const formatNumber = (value: number, locale: Locale): string =>
-  new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN").format(value);
+const NUMBER = {
+  en: new Intl.NumberFormat(INTL_LOCALE.en),
+  ta: new Intl.NumberFormat(INTL_LOCALE.ta),
+};
+
+const PERCENT_OPTIONS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+
+const PERCENT = {
+  en: new Intl.NumberFormat(INTL_LOCALE.en, PERCENT_OPTIONS),
+  ta: new Intl.NumberFormat(INTL_LOCALE.ta, PERCENT_OPTIONS),
+};
+
+export const formatNumber = (value: number, locale: Locale): string => NUMBER[locale].format(value);
 
 export const formatPercent = (value: number, locale: Locale): string =>
-  `${new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)}%`;
+  `${PERCENT[locale].format(value)}%`;
 
-const graphemes = (text: string): string[] => {
-  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].map(
-      (part) => part.segment,
-    );
-  }
-  return Array.from(text);
+const segmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+    : null;
+
+const firstGrapheme = (text: string): string => {
+  if (segmenter === null) return Array.from(text)[0] ?? "";
+  for (const part of segmenter.segment(text)) return part.segment;
+  return "";
 };
 
 export const initials = (name: LocalizedName, locale: Locale): string => {
@@ -271,9 +288,45 @@ export const initials = (name: LocalizedName, locale: Locale): string => {
     .split(/[\s.,]+/u)
     .map((word) => word.trim())
     .filter((word) => /\p{L}/u.test(word));
-  return words
-    .slice(0, 2)
-    .map((word) => graphemes(word)[0] ?? "")
-    .join("")
-    .toLocaleUpperCase(locale === "ta" ? "ta-IN" : "en-IN");
+  return words.slice(0, 2).map(firstGrapheme).join("").toLocaleUpperCase(INTL_LOCALE[locale]);
+};
+
+const NOT_FOUND_TAGS = new Set(["ConstituencyNotFound", "CandidateNotFound", "ElectionNotFound"]);
+
+export type ErrorKind = "unavailable" | "notFound" | "failed";
+
+export const errorKind = (error: unknown): ErrorKind => {
+  const tag =
+    typeof error === "object" && error !== null && "_tag" in error ? error._tag : undefined;
+  if (tag === "DataUnavailable") return "unavailable";
+  if (typeof tag === "string" && NOT_FOUND_TAGS.has(tag)) return "notFound";
+  return "failed";
+};
+
+export const errorLabel = (error: unknown, locale: Locale): string => {
+  const L = labels[locale];
+  const kind = errorKind(error);
+  return kind === "unavailable"
+    ? L.dataUnavailable
+    : kind === "notFound"
+      ? L.notFound
+      : L.loadFailed;
+};
+
+export const matchesQuery = (
+  constituency: ConstituencySummary,
+  query: string,
+  locale: Locale,
+): boolean => {
+  const normalized = query.trim().toLowerCase();
+  if (normalized === "") return true;
+  if (/^\d+$/.test(normalized)) return String(constituency.number).startsWith(normalized);
+  const names = [
+    constituency.name.en,
+    constituency.name.ta,
+    localizedName(constituency.name, locale),
+    constituency.district?.en ?? null,
+    constituency.district?.ta ?? null,
+  ];
+  return names.some((name) => name !== null && name.toLowerCase().includes(normalized));
 };

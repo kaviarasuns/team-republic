@@ -1,4 +1,11 @@
-import { formatNumber, formatPercent, labels, type Locale, partyText } from "@team-republic/client";
+import {
+  displayName,
+  formatNumber,
+  formatPercent,
+  labels,
+  type Locale,
+  partyText,
+} from "@team-republic/client";
 import type {
   ConstituencyResult,
   ConstituencySummary,
@@ -7,7 +14,6 @@ import type {
   ResultRow,
 } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
-import { displayName } from "../lib/names.ts";
 import { SourceLink } from "../lib/source-link.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
 

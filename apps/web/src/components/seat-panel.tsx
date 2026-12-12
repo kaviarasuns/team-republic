@@ -1,21 +1,20 @@
 import { useAtomValue } from "@effect/atom-react";
-import { constituencyResultAtom, formatNumber, labels, type Locale } from "@team-republic/client";
+import {
+  constituencyResultAtom,
+  displayName,
+  formatNumber,
+  labels,
+  type Locale,
+} from "@team-republic/client";
 import type { ConstituencySummary, Election } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type KeyboardEvent, type SyntheticEvent, useEffect, useId, useRef } from "react";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
-import { displayName } from "../lib/names.ts";
+import { isTyping } from "../lib/keyboard.ts";
 import { ConstituencyHeading, ConstituencyResultBody } from "./constituency-result.tsx";
-
-const CLOSE_MS = 200;
 
 const iconButton =
   "inline-grid size-9 place-items-center rounded-lg text-neutral-600 transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-neutral-100 hover:text-neutral-900 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35";
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
 
 export function SeatPanel({
   election,
@@ -36,110 +35,65 @@ export function SeatPanel({
 }) {
   const L = labels[locale];
   const titleId = useId();
-  const panelRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const closing = useRef(false);
-  const closeTimer = useRef<number | undefined>(undefined);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const canPrev = position > 0;
   const canNext = position >= 0 && position < total - 1;
 
-  const requestClose = useCallback(() => {
-    if (closing.current) return;
-    closing.current = true;
-    setOpen(false);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    closeTimer.current = window.setTimeout(onClose, reduced ? 0 : CLOSE_MS);
-  }, [onClose]);
-
-  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setOpen(true));
-    return () => cancelAnimationFrame(frame);
+    const dialog = dialogRef.current;
+    if (dialog === null) return;
+    dialog.showModal();
+    closeRef.current?.focus();
+    return () => dialog.close();
   }, []);
 
-  useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeRef.current?.focus({ preventScroll: true });
-    const root = document.documentElement;
-    const scrollbar = window.innerWidth - root.clientWidth;
-    const before = { overflow: root.style.overflow, padding: document.body.style.paddingRight };
-    root.style.overflow = "hidden";
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
-    return () => {
-      root.style.overflow = before.overflow;
-      document.body.style.paddingRight = before.padding;
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
-    };
-  }, []);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        requestClose();
-        return;
-      }
-      if (event.key === "Tab") {
-        const focusable = [
-          ...(panelRef.current?.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)") ??
-            []),
-        ];
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (first === undefined || last === undefined) return;
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-        return;
-      }
-      if (isTyping(event.target) || event.shiftKey) return;
-      if (event.key === "ArrowDown" && canNext) {
-        event.preventDefault();
-        onStep(1);
-      } else if (event.key === "ArrowUp" && canPrev) {
-        event.preventDefault();
-        onStep(-1);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [canNext, canPrev, onStep, requestClose]);
-
-  const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
-    const panel = panelRef.current;
-    if (panel !== null && !panel.contains(document.activeElement)) {
-      panel.focus({ preventScroll: true });
+    const dialog = dialogRef.current;
+    if (dialog !== null && !dialog.contains(document.activeElement)) {
+      dialog.focus({ preventScroll: true });
     }
   }, [constituency.id]);
 
-  return createPortal(
-    <div className="fixed inset-0 z-40">
-      <div
-        aria-hidden
-        onClick={requestClose}
-        className={`absolute inset-0 bg-neutral-950/30 transition-opacity ease-out motion-reduce:transition-none ${
-          open ? "opacity-100 duration-200" : "opacity-0 duration-150"
-        }`}
-      />
-      <aside
-        ref={panelRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[34rem] flex-col bg-neutral-50 shadow-panel outline-none transition-transform ease-drawer motion-reduce:transition-none ${
-          open ? "translate-x-0 duration-300" : "translate-x-full duration-200"
-        }`}
-      >
+  const requestClose = () => dialogRef.current?.close();
+
+  const onClosed = (event: SyntheticEvent<HTMLDialogElement>) => {
+    const dialog = event.currentTarget;
+    const animations = dialog
+      .getAnimations({ subtree: true })
+      .map((animation) => animation.finished);
+    void Promise.allSettled(animations).then(() => {
+      if (dialog.isConnected && !dialog.open) onClose();
+    });
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (isTyping(event.target)) return;
+    if (event.key === "ArrowDown" && canNext) {
+      event.preventDefault();
+      onStep(1);
+    } else if (event.key === "ArrowUp" && canPrev) {
+      event.preventDefault();
+      onStep(-1);
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      tabIndex={-1}
+      aria-labelledby={titleId}
+      className="seat-panel bg-neutral-50 text-neutral-900 shadow-panel outline-none"
+      onClose={onClosed}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) requestClose();
+      }}
+      onKeyDown={onKeyDown}
+    >
+      <div className="flex h-full flex-col">
         <div className="flex h-14 shrink-0 items-center gap-1 bg-white pr-3 pl-5 shadow-[0_1px_0_rgb(0_0_0/0.07)]">
           <p className="flex-1 text-sm text-neutral-500 tabular-nums" aria-live="polite">
             <span className="sr-only">{displayName(constituency.name, locale)}, </span>
@@ -212,9 +166,8 @@ export function SeatPanel({
             {L.stepHint}
           </p>
         </div>
-      </aside>
-    </div>,
-    document.body,
+      </div>
+    </dialog>
   );
 }
 
@@ -225,8 +178,7 @@ function SeatResult({
   constituency: ConstituencySummary;
   locale: Locale;
 }) {
-  const resultAtom = useMemo(() => constituencyResultAtom(constituency.id), [constituency.id]);
-  const result = useAtomValue(resultAtom);
+  const result = useAtomValue(constituencyResultAtom(constituency.id));
   return (
     <AsyncResultView
       result={result}

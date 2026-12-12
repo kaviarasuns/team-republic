@@ -24,7 +24,6 @@
     "@effect/platform-node": "4.0.5",
     "@effect/sql-pg": "4.0.5",
     "@team-republic/contracts": "workspace:*",
-    "better-auth": "1.7.12",
     "drizzle-orm": "1.0.0-rc.5",
     "effect": "4.0.5",
     "exceljs": "4.4.0",

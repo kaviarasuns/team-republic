@@ -1,6 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   AttributionControl,
+  type ExpressionSpecification,
   type GeoJSONSourceSpecification,
   Map as MapLibreMap,
   type MapLayerMouseEvent,
@@ -9,13 +10,8 @@ import {
   setWorkerUrl,
 } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useRef, useState } from "react";
-import {
-  type Bounds,
-  seatBounds,
-  type SeatCollection,
-  TAMIL_NADU_BOUNDS,
-} from "../lib/boundaries.ts";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type SeatCollection, TAMIL_NADU_BOUNDS } from "../lib/boundaries.ts";
 import { HIGHLIGHT_COLOR, NO_RESULT_COLOR, SURFACE_COLOR } from "../lib/map-colors.ts";
 
 setWorkerUrl(workerUrl);
@@ -23,41 +19,46 @@ setWorkerUrl(workerUrl);
 const SOURCE = "seats";
 const FILL_LAYER = "seat-fill";
 
-export interface SeatHover {
-  readonly ac: number;
-  readonly x: number;
-  readonly y: number;
-}
+const fillColor = (fills: ReadonlyMap<number, string>): ExpressionSpecification | string =>
+  fills.size === 0
+    ? NO_RESULT_COLOR
+    : ([
+        "match",
+        ["get", "ac"],
+        ...[...fills].flat(),
+        NO_RESULT_COLOR,
+      ] as unknown as ExpressionSpecification);
 
 export function ElectionMap({
   boundaries,
   fills,
   selected,
-  focus,
   onSelect,
-  onHover,
+  onReady,
+  renderTooltip,
   attribution,
   label,
 }: {
   readonly boundaries: SeatCollection;
   readonly fills: ReadonlyMap<number, string>;
   readonly selected: number | null;
-  readonly focus: { readonly ac: number; readonly key: number } | null;
   readonly onSelect: (ac: number | null) => void;
-  readonly onHover: (hover: SeatHover | null) => void;
+  readonly onReady: (map: MapLibreMap | null) => void;
+  readonly renderTooltip: (ac: number) => ReactNode;
   readonly attribution: string;
   readonly label: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MapLibreMap | null>(null);
-  const [ready, setReady] = useState(false);
-  const callbacks = useRef({ onSelect, onHover });
-  callbacks.current = { onSelect, onHover };
+  const tooltip = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const callbacks = useRef({ onSelect, onReady });
+  callbacks.current = { onSelect, onReady };
 
   useEffect(() => {
     const element = container.current;
     if (element === null) return;
-    const map = new MapLibreMap({
+    const instance = new MapLibreMap({
       container: element,
       style: {
         version: 8,
@@ -78,38 +79,40 @@ export function ElectionMap({
       touchPitch: false,
       renderWorldCopies: false,
     });
-    map.touchZoomRotate.disableRotation();
-    map.keyboard.disableRotation();
-    map.addControl(new NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }));
-    mapRef.current = map;
+    instance.touchZoomRotate.disableRotation();
+    instance.keyboard.disableRotation();
+    instance.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    instance.addControl(new AttributionControl({ compact: true, customAttribution: attribution }));
 
-    let hovered: number | null = null;
+    let hoveredAc: number | null = null;
     const setHover = (ac: number | null) => {
-      if (hovered !== null) map.setFeatureState({ source: SOURCE, id: hovered }, { hover: false });
-      hovered = ac;
-      if (ac !== null) map.setFeatureState({ source: SOURCE, id: ac }, { hover: true });
+      if (hoveredAc !== null) {
+        instance.setFeatureState({ source: SOURCE, id: hoveredAc }, { hover: false });
+      }
+      hoveredAc = ac;
+      if (ac !== null) instance.setFeatureState({ source: SOURCE, id: ac }, { hover: true });
+      setHovered(ac);
     };
 
-    map.on("load", () => {
-      map.addSource(SOURCE, {
+    instance.on("load", () => {
+      instance.addSource(SOURCE, {
         type: "geojson",
         data: boundaries as unknown as GeoJSONSourceSpecification["data"],
         promoteId: "ac",
       });
-      map.addLayer({
+      instance.addLayer({
         id: FILL_LAYER,
         type: "fill",
         source: SOURCE,
-        paint: { "fill-color": ["coalesce", ["feature-state", "fill"], NO_RESULT_COLOR] },
+        paint: { "fill-color": NO_RESULT_COLOR },
       });
-      map.addLayer({
+      instance.addLayer({
         id: "seat-borders",
         type: "line",
         source: SOURCE,
         paint: { "line-color": SURFACE_COLOR, "line-width": 0.75 },
       });
-      map.addLayer({
+      instance.addLayer({
         id: "seat-highlight",
         type: "line",
         source: SOURCE,
@@ -125,47 +128,41 @@ export function ElectionMap({
           ],
         },
       });
-      setReady(true);
+      setMap(instance);
+      callbacks.current.onReady(instance);
     });
 
-    map.on("mousemove", FILL_LAYER, (event: MapLayerMouseEvent) => {
+    instance.on("mousemove", FILL_LAYER, (event: MapLayerMouseEvent) => {
       const id = event.features?.[0]?.id;
       if (typeof id !== "number") return;
-      if (id !== hovered) setHover(id);
-      map.getCanvas().style.cursor = "pointer";
-      callbacks.current.onHover({ ac: id, x: event.point.x, y: event.point.y });
+      if (id !== hoveredAc) setHover(id);
+      instance.getCanvas().style.cursor = "pointer";
+      tooltip.current?.style.setProperty("translate", `${event.point.x}px ${event.point.y - 12}px`);
     });
-    map.on("mouseleave", FILL_LAYER, () => {
+    instance.on("mouseleave", FILL_LAYER, () => {
       setHover(null);
-      map.getCanvas().style.cursor = "";
-      callbacks.current.onHover(null);
+      instance.getCanvas().style.cursor = "";
     });
-    map.on("click", (event: MapMouseEvent) => {
-      const id = map.queryRenderedFeatures(event.point, { layers: [FILL_LAYER] })[0]?.id;
+    instance.on("click", (event: MapMouseEvent) => {
+      const id = instance.queryRenderedFeatures(event.point, { layers: [FILL_LAYER] })[0]?.id;
       callbacks.current.onSelect(typeof id === "number" ? id : null);
     });
 
     return () => {
-      mapRef.current = null;
-      setReady(false);
-      map.remove();
+      callbacks.current.onReady(null);
+      setMap(null);
+      instance.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || map === null) return;
-    for (const feature of boundaries.features) {
-      const ac = feature.properties.ac;
-      map.setFeatureState({ source: SOURCE, id: ac }, { fill: fills.get(ac) ?? NO_RESULT_COLOR });
-    }
-  }, [ready, fills, boundaries]);
+    map?.setPaintProperty(FILL_LAYER, "fill-color", fillColor(fills));
+  }, [map, fills]);
 
   const previousSelected = useRef<number | null>(null);
   useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || map === null) return;
+    if (map === null) return;
     const previous = previousSelected.current;
     if (previous !== null && previous !== selected) {
       map.setFeatureState({ source: SOURCE, id: previous }, { selected: false });
@@ -173,24 +170,22 @@ export function ElectionMap({
     if (selected !== null)
       map.setFeatureState({ source: SOURCE, id: selected }, { selected: true });
     previousSelected.current = selected;
-  }, [ready, selected]);
+  }, [map, selected]);
 
-  const focusKey = focus?.key;
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || map === null || focus === null) return;
-    const bounds: Bounds | null = seatBounds(boundaries, focus.ac);
-    if (bounds === null) return;
-    map.fitBounds(bounds as unknown as [[number, number], [number, number]], {
-      padding: 48,
-      maxZoom: 10,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, focusKey]);
+  const tooltipContent = hovered === null ? null : renderTooltip(hovered);
 
   return (
     <div className="absolute inset-0">
       <div ref={container} role="region" aria-label={label} className="h-full w-full" />
+      <div
+        ref={tooltip}
+        className="pointer-events-none absolute top-0 left-0 z-10 hidden [@media(hover:hover)]:block"
+        hidden={tooltipContent === null}
+      >
+        <div className="max-w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm shadow-md">
+          {tooltipContent}
+        </div>
+      </div>
     </div>
   );
 }

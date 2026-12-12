@@ -1,35 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
 import { LegendList } from "@legendapp/list/react-native";
-import { constituenciesAtom, labels, localizedName, type Locale } from "@team-republic/client";
-import type { ConstituencySummary, ElectionId } from "@team-republic/contracts";
+import { displayName, electionMapAtom, labels, matchesQuery } from "@team-republic/client";
+import type { ElectionId } from "@team-republic/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Link, router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AsyncResultView } from "../src/async-result";
-import { displayName, reservationLabel } from "../src/display-name";
+import { reservationLabel } from "../src/reservation-label";
 import { useLocale } from "../src/locale-context";
 import { YearPicker } from "../src/year-picker";
-
-const matchesQuery = (item: ConstituencySummary, query: string, locale: Locale): boolean => {
-  const normalized = query.trim().toLowerCase();
-  if (normalized.length === 0) {
-    return true;
-  }
-  const numberText = String(item.number);
-  if (numberText.includes(normalized)) {
-    return true;
-  }
-  const en = item.name.en?.toLowerCase() ?? "";
-  const ta = item.name.ta ?? "";
-  if (en.includes(normalized) || ta.includes(normalized)) {
-    return true;
-  }
-  const shown = localizedName(item.name, locale)?.toLowerCase() ?? "";
-  return shown.includes(normalized);
-};
 
 export default function ConstituenciesScreen() {
   const { locale } = useLocale();
@@ -39,8 +21,7 @@ export default function ConstituenciesScreen() {
     typeof params.election === "string" && params.election !== ""
       ? (params.election as ElectionId)
       : undefined;
-  const listAtom = useMemo(() => constituenciesAtom(election), [election]);
-  const result = useAtomValue(listAtom);
+  const result = useAtomValue(electionMapAtom(election));
   const [query, setQuery] = useState("");
   const shown = AsyncResult.isSuccess(result) ? result.value.election.id : (election ?? null);
 
@@ -55,7 +36,9 @@ export default function ConstituenciesScreen() {
       </View>
       <AsyncResultView locale={locale} result={result}>
         {(data) => {
-          const filtered = data.constituencies.filter((item) => matchesQuery(item, query, locale));
+          const filtered = data.constituencies
+            .map((outcome) => outcome.constituency)
+            .filter((item) => matchesQuery(item, query, locale));
           const electionTitle = displayName(data.election.name, locale);
 
           return (

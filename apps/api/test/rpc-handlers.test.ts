@@ -30,12 +30,7 @@ const candidacy = (
     constituencyId: "ac-1",
     electionId: "test-2001",
     party: null,
-    sex: null,
-    age: null,
-    category: null,
     symbol: null,
-    generalVotes: null,
-    postalVotes: null,
     totalVotes: 0,
     rank: 1,
     isWinner: false,
@@ -145,13 +140,14 @@ describe("ElectionRpcs", () => {
     ),
   );
 
-  it.effect("lists constituencies of the latest general election in number order", () =>
+  it.effect("maps constituencies with their districts", () =>
     Effect.gen(function* () {
-      const list = yield* run((client) => client.ListConstituencies({}));
-      expect(list.election.id).toBe("test-2001");
-      expect(list.constituencies.map((c) => c.number)).toEqual([1, 2]);
-      expect(list.constituencies[0]?.district).toEqual({ en: "Test District", ta: null });
-      expect(list.constituencies[1]?.district).toBeNull();
+      const map = yield* run((client) => client.GetElectionMap({}));
+      expect(map.constituencies[0]?.constituency.district).toEqual({
+        en: "Test District",
+        ta: null,
+      });
+      expect(map.constituencies[1]?.constituency.district).toBeNull();
     }),
   );
 
@@ -246,7 +242,7 @@ describe("ElectionRpcs", () => {
   it.effect("fails with ElectionNotFound for an unknown election", () =>
     Effect.gen(function* () {
       const error = yield* run((client) =>
-        client.ListConstituencies({ electionId: "nope" as ElectionId }),
+        client.GetElectionMap({ electionId: "nope" as ElectionId }),
       ).pipe(Effect.flip);
       expect(error._tag).toBe("ElectionNotFound");
     }),
@@ -535,11 +531,8 @@ describe("ElectionRpcs", () => {
 
     it.effect("defaults lists and the map to the latest general election", () =>
       Effect.gen(function* () {
-        const [map, list] = yield* runWith((client) =>
-          Effect.all([client.GetElectionMap({}), client.ListConstituencies({})]),
-        );
+        const map = yield* runWith((client) => client.GetElectionMap({}));
         expect(map.election.id).toBe("g-2021");
-        expect(list.election.id).toBe("g-2021");
         expect(map.partySeatTotals.map((entry) => entry.seats)).toEqual([1]);
       }),
     );

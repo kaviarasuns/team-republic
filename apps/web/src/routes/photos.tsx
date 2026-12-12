@@ -1,9 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { formatNumber, labels, photoCreditsAtom } from "@team-republic/client";
+import { displayName, formatNumber, labels, photoCreditsAtom } from "@team-republic/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { useLocale } from "../lib/locale.tsx";
-import { displayName } from "../lib/names.ts";
 
 export const Route = createFileRoute("/photos")({
   component: PhotosPage,

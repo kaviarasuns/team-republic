@@ -12,11 +12,6 @@ export const ApiConfig = Config.all({
   ),
 });
 
-export const AuthConfig = Config.all({
-  secret: Config.Redacted("BETTER_AUTH_SECRET"),
-  baseUrl: Config.String("BETTER_AUTH_URL").pipe(Config.withDefault("http://localhost:4000")),
-});
-
 export const ObjectStorageConfig = Config.all({
   endpoint: Config.String("S3_ENDPOINT").pipe(Config.withDefault("")),
   region: Config.String("S3_REGION").pipe(Config.withDefault("us-east-1")),

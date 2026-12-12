@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  displayName,
   electionMapAtom,
   formatNumber,
   labels,
@@ -14,16 +15,7 @@ import type {
   PartyId,
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SeatPanel } from "../components/seat-panel.tsx";
 import { YearPicker } from "../components/year-picker.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
@@ -35,9 +27,10 @@ import {
   type SeatGroup,
   stepSeat,
 } from "../lib/directory.ts";
+import { isTyping } from "../lib/keyboard.ts";
+import { useLastSuccess } from "../lib/last-success.ts";
 import { useLocale } from "../lib/locale.tsx";
 import { featuredParties, partyColor } from "../lib/map-colors.ts";
-import { displayName } from "../lib/names.ts";
 import { symbolImageUrl } from "../lib/party-symbols.ts";
 
 export interface ConstituenciesSearch {
@@ -64,18 +57,8 @@ function ConstituenciesPage() {
   const L = labels[locale];
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
-  const result = useAtomValue(mapAtom);
-  const fresh = AsyncResult.isSuccess(result) ? result.value : null;
-
-  const [lastShown, setLastShown] = useState<ElectionMap | null>(null);
-  useEffect(() => {
-    if (fresh !== null) setLastShown(fresh);
-  }, [fresh]);
-  const sameElection =
-    lastShown !== null &&
-    (search.election === undefined || search.election === lastShown.election.id);
-  const data = fresh ?? (sameElection && !AsyncResult.isFailure(result) ? lastShown : null);
+  const result = useAtomValue(electionMapAtom(search.election));
+  const { data, stale: switching } = useLastSuccess(result);
 
   return (
     <div>
@@ -95,14 +78,15 @@ function ConstituenciesPage() {
           ) : null}
         </div>
         <YearPicker
-          className=""
           selected={data?.election.id ?? search.election ?? null}
           onSelect={(next) => void navigate({ search: { election: next } })}
           locale={locale}
         />
       </div>
       {data !== null ? (
-        <Directory data={data} seat={search.seat ?? null} locale={locale} />
+        <div aria-busy={switching} className="transition-opacity duration-150 aria-busy:opacity-60">
+          <Directory data={data} seat={search.seat ?? null} locale={locale} />
+        </div>
       ) : (
         <AsyncResultView result={result} locale={locale} onSuccess={() => null} />
       )}
@@ -122,10 +106,6 @@ function useMediaQuery(query: string): boolean {
 }
 
 const groupId = (key: string) => `group-${key.replace(/\s+/g, "-")}`;
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
 
 function Directory({
   data,
@@ -167,32 +147,25 @@ function Directory({
     return allGroups.flatMap((group) => group.seats.map((item) => item.constituency.id));
   }, [allGroups, groups, selected]);
 
-  const closeSeat = useCallback(
-    () =>
-      void navigate({
-        search: (prev) => ({ ...prev, seat: undefined }),
-        replace: true,
-        resetScroll: false,
-      }),
-    [navigate],
-  );
-  const step = useCallback(
-    (delta: -1 | 1) => {
-      if (selected === null) return;
-      const next = stepSeat(order, selected.constituency.id, delta);
-      if (next !== null) {
-        void navigate({
-          search: (prev) => ({ ...prev, seat: next }),
-          replace: true,
-          resetScroll: false,
-        });
-        document
-          .querySelector(`[data-seat="${CSS.escape(next)}"]`)
-          ?.scrollIntoView({ block: "nearest" });
-      }
-    },
-    [navigate, order, selected],
-  );
+  const closeSeat = () =>
+    void navigate({
+      search: (prev) => ({ ...prev, seat: undefined }),
+      replace: true,
+      resetScroll: false,
+    });
+  const step = (delta: -1 | 1) => {
+    if (selected === null) return;
+    const next = stepSeat(order, selected.constituency.id, delta);
+    if (next === null) return;
+    void navigate({
+      search: (prev) => ({ ...prev, seat: next }),
+      replace: true,
+      resetScroll: false,
+    });
+    document
+      .querySelector(`[data-seat="${CSS.escape(next)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -205,25 +178,6 @@ function Directory({
     return () => document.removeEventListener("keydown", onKey);
   }, [seat]);
 
-  const [visibleGroups, setVisibleGroups] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) =>
-        setVisibleGroups((previous) => {
-          const next = new Set(previous);
-          for (const entry of entries) {
-            const key = (entry.target as HTMLElement).dataset.group ?? "";
-            if (entry.isIntersecting) next.add(key);
-            else next.delete(key);
-          }
-          return next;
-        }),
-      { rootMargin: "-120px 0px 0px 0px" },
-    );
-    document.querySelectorAll("[data-group]").forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [groups, narrow]);
-
   const jump = (key: string) => {
     const element = document.getElementById(groupId(key));
     if (element === null) return;
@@ -235,7 +189,6 @@ function Directory({
   };
 
   const jumpLabel = kind === "district" ? L.jumpToDistrict : L.jumpToLetter;
-  const shownKeys = new Set(groups.map((group) => group.key));
 
   return (
     <>
@@ -303,37 +256,14 @@ function Directory({
       </div>
 
       <div className="mt-2 grid items-start gap-7 md:grid-cols-[10.5rem_minmax(0,1fr)]">
-        <nav
-          aria-label={jumpLabel}
-          className="sticky top-[7.5rem] hidden max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain pb-6 md:block"
-        >
-          <p className="mb-1.5 pl-2.5 text-xs font-semibold text-neutral-500">{jumpLabel}</p>
-          <ul>
-            {allGroups.map((group) => {
-              const shown = groups.find((item) => item.key === group.key);
-              return (
-                <li key={group.key}>
-                  <a
-                    href={`#${groupId(group.key)}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      jump(group.key);
-                    }}
-                    aria-disabled={!shownKeys.has(group.key) || undefined}
-                    className={`flex justify-between gap-2 rounded-md px-2.5 py-1 text-[13px] transition-colors duration-150 ease-out hover:bg-neutral-200/60 hover:text-neutral-900 aria-disabled:pointer-events-none aria-disabled:opacity-35 ${
-                      visibleGroups.has(group.key) ? "text-neutral-900" : "text-neutral-500"
-                    }`}
-                  >
-                    <span className="truncate">{group.label}</span>
-                    <span className="tabular-nums">
-                      {formatNumber(shown?.seats.length ?? 0, locale)}
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <GroupNav
+          label={jumpLabel}
+          allGroups={allGroups}
+          groups={groups}
+          observe={!narrow}
+          onJump={jump}
+          locale={locale}
+        />
 
         {groups.length === 0 ? (
           <p className="py-12 text-center text-neutral-600" role="status">
@@ -370,6 +300,76 @@ function Directory({
         />
       ) : null}
     </>
+  );
+}
+
+function GroupNav({
+  label,
+  allGroups,
+  groups,
+  observe,
+  onJump,
+  locale,
+}: {
+  label: string;
+  allGroups: ReadonlyArray<SeatGroup>;
+  groups: ReadonlyArray<SeatGroup>;
+  observe: boolean;
+  onJump: (key: string) => void;
+  locale: Locale;
+}) {
+  const [visible, setVisible] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!observe) return;
+    const observer = new IntersectionObserver(
+      (entries) =>
+        setVisible((previous) => {
+          const next = new Set(previous);
+          for (const entry of entries) {
+            const key = (entry.target as HTMLElement).dataset.group ?? "";
+            if (entry.isIntersecting) next.add(key);
+            else next.delete(key);
+          }
+          return next;
+        }),
+      { rootMargin: "-120px 0px 0px 0px" },
+    );
+    document.querySelectorAll("[data-group]").forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [groups, observe]);
+
+  const shownCounts = new Map(groups.map((group) => [group.key, group.seats.length]));
+
+  return (
+    <nav
+      aria-label={label}
+      className="sticky top-[7.5rem] hidden max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain pb-6 md:block"
+    >
+      <p className="mb-1.5 pl-2.5 text-xs font-semibold text-neutral-500">{label}</p>
+      <ul>
+        {allGroups.map((group) => {
+          const shown = shownCounts.get(group.key);
+          return (
+            <li key={group.key}>
+              <a
+                href={`#${groupId(group.key)}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onJump(group.key);
+                }}
+                aria-disabled={shown === undefined || undefined}
+                className={`flex justify-between gap-2 rounded-md px-2.5 py-1 text-[13px] transition-colors duration-150 ease-out hover:bg-neutral-200/60 hover:text-neutral-900 aria-disabled:pointer-events-none aria-disabled:opacity-35 ${
+                  visible.has(group.key) ? "text-neutral-900" : "text-neutral-500"
+                }`}
+              >
+                <span className="truncate">{group.label}</span>
+                <span className="tabular-nums">{formatNumber(shown ?? 0, locale)}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 

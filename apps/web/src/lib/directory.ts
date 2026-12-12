@@ -1,9 +1,5 @@
-import { localizedName, type Locale } from "@team-republic/client";
-import type {
-  ConstituencyId,
-  ConstituencyOutcome,
-  ConstituencySummary,
-} from "@team-republic/contracts";
+import { intlLocale, localizedName, matchesQuery, type Locale } from "@team-republic/client";
+import type { ConstituencyId, ConstituencyOutcome } from "@team-republic/contracts";
 
 export type ReservationFilter = "all" | "SC" | "ST";
 
@@ -20,23 +16,6 @@ export const groupKind = (seats: ReadonlyArray<ConstituencyOutcome>): GroupKind 
     ? "district"
     : "letter";
 
-export const matchesQuery = (
-  constituency: ConstituencySummary,
-  query: string,
-  locale: Locale,
-): boolean => {
-  if (query === "") return true;
-  if (/^\d+$/.test(query)) return String(constituency.number).startsWith(query);
-  const names = [
-    constituency.name.en,
-    constituency.name.ta,
-    localizedName(constituency.name, locale),
-    constituency.district?.en ?? null,
-    constituency.district?.ta ?? null,
-  ];
-  return names.some((name) => name !== null && name.toLowerCase().includes(query));
-};
-
 export const filterSeats = (
   seats: ReadonlyArray<ConstituencyOutcome>,
   query: string,
@@ -49,11 +28,14 @@ export const filterSeats = (
       matchesQuery(seat.constituency, query, locale),
   );
 
-const collator = (locale: Locale) => new Intl.Collator(locale === "ta" ? "ta-IN" : "en-IN");
+const COLLATOR = {
+  en: new Intl.Collator(intlLocale("en")),
+  ta: new Intl.Collator(intlLocale("ta")),
+};
 
 export const fileLetter = (name: string, locale: Locale): string => {
   const letter = Array.from(name.trim().replace(/^[^\p{L}\p{N}]+/u, ""))[0] ?? "#";
-  return letter.toLocaleUpperCase(locale === "ta" ? "ta-IN" : "en-IN");
+  return letter.toLocaleUpperCase(intlLocale(locale));
 };
 
 export const groupSeats = (
@@ -81,7 +63,7 @@ export const groupSeats = (
     return [...groups.values()];
   }
 
-  const compare = collator(locale).compare;
+  const compare = COLLATOR[locale].compare;
   const byName = [...seats].sort((a, b) => compare(name(a), name(b)));
   for (const seat of byName) {
     const letter = fileLetter(name(seat), locale);

@@ -4,7 +4,6 @@ import {
   CandidateId,
   CandidateProfile,
   ConstituencyId,
-  ConstituencyList,
   ConstituencyResult,
   ElectionId,
   ElectionList,
@@ -26,11 +25,6 @@ export class ElectionRpcs extends RpcGroup.make(
   Rpc.make("ListElections", {
     payload: {},
     success: ElectionList,
-  }),
-  Rpc.make("ListConstituencies", {
-    payload: { electionId: Schema.optional(ElectionId) },
-    success: ConstituencyList,
-    error: Schema.Union([ElectionNotFound, DataUnavailable]),
   }),
   Rpc.make("GetElectionMap", {
     payload: { electionId: Schema.optional(ElectionId) },
