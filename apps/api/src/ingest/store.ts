@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, notExists, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
@@ -6,6 +6,7 @@ import { enqueue } from "../outbox/outbox.ts";
 import type { AssembledElection, AssembledParty } from "./assemble.ts";
 import { LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
 import { IngestError } from "./errors.ts";
+import { checkSameParty } from "./party-identity.ts";
 
 export interface ArchivedSourceFile {
   /** The report title as ECI lists it. */
@@ -74,12 +75,12 @@ const sourceRow = (
  * enqueue `results.stored`. A failure rolls the transaction back, including
  * the outbox insert.
  *
- * Parties are shared across elections. A party with an abbreviation is keyed
- * by it; a party stored by name alone (a bye-election party no parties list
- * abbreviates) is keyed by its exact name. An existing party keeps the name
- * and source it was first stored with: the 2026 list prints names in a
- * different case ("Communist Party Of India (marxist)"), and overwriting would
- * change how earlier elections show the same party.
+ * Parties are shared across elections and matched by `party.key`
+ * (party-identity.ts). An existing party keeps the name and source it was
+ * first stored with: the 2026 list prints names in a different case
+ * ("Communist Party Of India (marxist)"), and overwriting would change how
+ * earlier elections show the same party. Parties no candidacy names are
+ * deleted at the end.
  *
  * A bye-election's term election must already be stored as a general
  * election with a constituency of the same number.
@@ -204,36 +205,40 @@ export const storeElection = (input: StoreInput) =>
           .values({ id: election.id, ...electionValues })
           .onConflictDoUpdate({ target: t.election.id, set: electionValues });
 
-        /** The stored party's id: the existing row for this key, or a new one. */
+        /**
+         * The stored party's id: the existing row for this key, or a new one.
+         * An existing row keeps its name and source; a different party under
+         * the same key is an error (party-identity.ts).
+         */
         const upsertParty = (party: AssembledParty, sourceDocumentId: string) =>
           Effect.gen(function* () {
-            const values = {
-              abbreviation: party.abbreviation,
-              nameEn: party.nameEn,
-              nameTa: null,
-              sourceDocumentId,
-              sourceSheet: party.sourceSheet,
-              sourceRow: party.sourceRow,
-              sourcePage: party.sourcePage,
-            };
-            if (party.abbreviation !== null) {
-              const [row] = yield* tx
-                .insert(t.party)
-                .values(values)
-                .onConflictDoUpdate({
-                  target: t.party.abbreviation,
-                  // Keep the stored row; the no-op update makes RETURNING give its id.
-                  set: { abbreviation: party.abbreviation },
-                })
-                .returning({ id: t.party.id });
-              return row?.id ?? null;
-            }
             const [existing] = yield* tx
-              .select({ id: t.party.id })
+              .select({ id: t.party.id, nameEn: t.party.nameEn })
               .from(t.party)
-              .where(and(isNull(t.party.abbreviation), eq(t.party.nameEn, party.nameEn)));
-            if (existing !== undefined) return existing.id;
-            const [row] = yield* tx.insert(t.party).values(values).returning({ id: t.party.id });
+              .where(eq(t.party.key, party.key));
+            if (existing !== undefined) {
+              yield* Effect.try({
+                try: () => checkSameParty(party.key, existing.nameEn, party.nameEn),
+                catch: (cause) =>
+                  cause instanceof IngestError
+                    ? cause
+                    : new IngestError({ message: String(cause) }),
+              });
+              return existing.id;
+            }
+            const [row] = yield* tx
+              .insert(t.party)
+              .values({
+                key: party.key,
+                abbreviation: party.abbreviation,
+                nameEn: party.nameEn,
+                nameTa: null,
+                sourceDocumentId,
+                sourceSheet: party.sourceSheet,
+                sourceRow: party.sourceRow,
+                sourcePage: party.sourcePage,
+              })
+              .returning({ id: t.party.id });
             return row?.id ?? null;
           });
 
@@ -336,6 +341,17 @@ export const storeElection = (input: StoreInput) =>
           yield* tx.insert(t.candidacy).values(candidacyRows);
           candidates += candidacyRows.length;
         }
+
+        // A party no candidacy names any more, such as one stored under an
+        // abbreviation that RENAMED_ABBREVIATIONS now maps to another key.
+        yield* tx.delete(t.party).where(
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(t.candidacy)
+              .where(eq(t.candidacy.partyId, t.party.id)),
+          ),
+        );
 
         yield* enqueue("results.stored", { electionId: election.id });
 

@@ -8,6 +8,15 @@ import type { TnAssemblyByeElection } from "./elections.ts";
 import { ingestFail } from "./errors.ts";
 import type { ParsedByeElection } from "./parse-bye-election.ts";
 import type { ParsedParty } from "./parse-parties.ts";
+import {
+  abbreviationKey,
+  checkSameParty,
+  nameKey,
+  normalisePartyName,
+  storedAbbreviation,
+} from "./party-identity.ts";
+
+export { normalisePartyName };
 
 /**
  * Checks one bye-election index card and turns it into one constituency.
@@ -43,19 +52,15 @@ export interface PartyList {
   readonly parties: readonly ParsedParty[];
 }
 
-/** Lower case, single spaces, straight apostrophes. */
-export const normalisePartyName = (name: string): string =>
-  name
-    .replace(/[‘’]/g, "'")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-
 /** The abbreviation the first list gives this full name, or null. */
 export const resolvePartyAbbreviation = (
   fullName: string,
   lists: readonly PartyList[],
-): { readonly abbreviation: string; readonly electionId: string } | null => {
+): {
+  readonly abbreviation: string;
+  readonly listedName: string;
+  readonly electionId: string;
+} | null => {
   const wanted = normalisePartyName(fullName);
   for (const list of lists) {
     const matches = list.parties.filter((party) => normalisePartyName(party.name) === wanted);
@@ -67,13 +72,11 @@ export const resolvePartyAbbreviation = (
     }
     const [abbreviation] = abbreviations;
     if (abbreviation !== undefined && abbreviation !== "IND" && abbreviation !== "NOTA") {
-      return { abbreviation, electionId: list.electionId };
+      return { abbreviation, listedName: matches[0]!.name, electionId: list.electionId };
     }
   }
   return null;
 };
-
-const NAME_KEY_PREFIX = "name:";
 
 export const assembleByeElection = (
   parsed: ParsedByeElection,
@@ -165,11 +168,17 @@ export const assembleByeElection = (
   const parties = new Map<string, AssembledParty>();
   const keyFor = (partyName: string, sourceRow: number): string => {
     const resolved = resolvePartyAbbreviation(partyName, lists);
-    const key = resolved?.abbreviation ?? `${NAME_KEY_PREFIX}${partyName}`;
-    if (!parties.has(key)) {
+    const key =
+      resolved === null
+        ? nameKey(partyName)
+        : abbreviationKey(resolved.abbreviation, resolved.listedName);
+    const seen = parties.get(key);
+    if (seen !== undefined) {
+      checkSameParty(key, seen.nameEn, partyName);
+    } else {
       parties.set(key, {
         key,
-        abbreviation: resolved?.abbreviation ?? null,
+        abbreviation: resolved === null ? null : storedAbbreviation(resolved.abbreviation),
         nameEn: partyName,
         sourceSheet: parsed.sheet,
         sourceRow,

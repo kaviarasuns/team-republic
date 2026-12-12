@@ -12,7 +12,6 @@ import {
   text,
   timestamp,
   unique,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -143,15 +142,18 @@ export const constituencyLineage = pgTable(
 );
 
 /**
- * A party, keyed by the abbreviation an ECI parties list prints for it. A
- * bye-election report prints only the full name; when no configured parties
- * list gives that name an abbreviation, the party is stored by name alone
- * with a null abbreviation (one row per name).
+ * A party, shared across elections and identified by `key` (see
+ * apps/api/src/ingest/party-identity.ts): `abbr:<ABBREVIATION>` for a party
+ * an ECI parties list abbreviates, `name:<normalised name>` for a
+ * bye-election party none does. ECI has printed one party under two
+ * abbreviations and one abbreviation for two parties, so the abbreviation is
+ * what is shown, not what identifies the party.
  */
 export const party = pgTable(
   "party",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    key: text("key").notNull(),
     abbreviation: text("abbreviation"),
     nameEn: text("name_en"),
     nameTa: text("name_ta"),
@@ -165,10 +167,7 @@ export const party = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    unique("party_abbreviation_unique").on(t.abbreviation),
-    uniqueIndex("party_name_only_unique")
-      .on(t.nameEn)
-      .where(sql`${t.abbreviation} is null`),
+    unique("party_key_unique").on(t.key),
     check(
       "party_has_abbreviation_or_name",
       sql`${t.abbreviation} is not null or ${t.nameEn} is not null`,

@@ -2,11 +2,34 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "7778b0b8-3b9f-41ba-ac6b-bf750cc98ea7",
+  "id": "82257dad-e4b0-480c-9089-d206271f2a16",
   "prevIds": [
     "0648ce24-9a7d-4d66-bf5a-c78fdf438e46"
   ],
   "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "party"
+      ],
+      "writes": [
+        "s|uq|public.party.party_abbreviation_unique",
+        "n|uq|public.party.party_abbreviation_unique",
+        "e|uq|public.party.party_abbreviation_unique",
+        "n|con|public.party.party_abbreviation_unique",
+        "n|rel|public.party_abbreviation_unique"
+      ],
+      "reads": [
+        "n|tbl|public.party",
+        "n|sch|public",
+        "e|col|public.party.abbreviation"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.party.abbreviation"
+      ]
+    },
     {
       "statementType": "add_column",
       "statementTarget": [
@@ -67,6 +90,24 @@
         "column",
         "public",
         "party",
+        "key"
+      ],
+      "writes": [
+        "s|col|public.party.key",
+        "n|col|public.party.key",
+        "e|col|public.party.key"
+      ],
+      "reads": [
+        "n|tbl|public.party",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "party",
         "source_page"
       ],
       "writes": [
@@ -98,6 +139,26 @@
       "sqlHash": "1f4a13891b5bef0f"
     },
     {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "party"
+      ],
+      "writes": [
+        "s|uq|public.party.party_key_unique",
+        "n|uq|public.party.party_key_unique",
+        "e|uq|public.party.party_key_unique",
+        "n|con|public.party.party_key_unique",
+        "n|rel|public.party_key_unique"
+      ],
+      "reads": [
+        "n|tbl|public.party",
+        "n|sch|public",
+        "n|col|public.party.key"
+      ]
+    },
+    {
       "statementType": "create_index",
       "statementTarget": [
         "index",
@@ -115,26 +176,6 @@
         "n|tbl|public.election",
         "n|sch|public",
         "n|col|public.election.term_election_id"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "party",
-        "party_name_only_unique"
-      ],
-      "writes": [
-        "s|idx|public.party_name_only_unique",
-        "n|idx|public.party_name_only_unique",
-        "e|idx|public.party_name_only_unique",
-        "n|rel|public.party_name_only_unique"
-      ],
-      "reads": [
-        "n|tbl|public.party",
-        "n|sch|public",
-        "n|col|public.party.name_en"
       ]
     },
     {
@@ -255,6 +296,22 @@
       "row": {
         "schema": "public",
         "table": "party",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "party",
         "name": "source_page",
         "type": "integer",
         "typeSchema": null,
@@ -294,30 +351,6 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "party",
-        "name": "party_name_only_unique",
-        "nameExplicit": true,
-        "columns": [
-          {
-            "value": "name_en",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": true,
-        "where": "\"abbreviation\" is null",
-        "with": "",
-        "method": "btree",
-        "concurrently": false,
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
         "table": "election",
         "name": "election_term_election_id_election_id_fkey",
         "nameExplicit": false,
@@ -332,6 +365,20 @@
         "onUpdate": "NO ACTION",
         "onDelete": "NO ACTION",
         "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "party",
+        "name": "party_key_unique",
+        "nameExplicit": true,
+        "columns": [
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
       }
     },
     {
@@ -353,6 +400,10 @@
         "value": "\"abbreviation\" is not null or \"name_en\" is not null",
         "entityType": "checks"
       }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"party\",\"party_abbreviation_unique\"]"
     },
     {
       "op": "alter",

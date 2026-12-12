@@ -7,6 +7,7 @@ import type {
 } from "./parse-detailed-results.ts";
 import type { ParsedConstituencySummary, Reservation } from "./parse-constituency-summary.ts";
 import type { ParsedParty } from "./parse-parties.ts";
+import { abbreviationKey, checkSameParty, storedAbbreviation } from "./party-identity.ts";
 import type { ParsedWinner } from "./parse-winners.ts";
 import { CONSTITUENCY_COUNT, type KnownGaps } from "./elections.ts";
 
@@ -82,9 +83,12 @@ export interface AssembledConstituency {
 }
 
 export interface AssembledParty {
-  /** The abbreviation, or `name:<full name>` for a party stored by name alone. */
+  /** `party.key`: see party-identity.ts. */
   readonly key: string;
-  /** Null for a bye-election party no configured parties list abbreviates. */
+  /**
+   * The abbreviation shown, after RENAMED_ABBREVIATIONS. Null for a
+   * bye-election party no configured parties list abbreviates.
+   */
   readonly abbreviation: string | null;
   readonly nameEn: string;
   readonly sourceSheet: string | null;
@@ -114,6 +118,16 @@ export interface ResultSources {
   /** Null when ECI publishes no constituency-summary XLSX for the year. */
   readonly summaries: readonly ParsedConstituencySummary[] | null;
 }
+
+/** The `party.key` of a party abbreviation printed in Detailed Results. */
+const partyKeyFor = (
+  abbreviation: string,
+  partyByAbbreviation: ReadonlyMap<string, ParsedParty>,
+): string => {
+  const party = partyByAbbreviation.get(abbreviation);
+  if (party === undefined) ingestFail(`party ${abbreviation} is not in the parties list`);
+  return abbreviationKey(abbreviation, party.name);
+};
 
 const addUp = (general: number | null, postal: number | null, total: number, where: string) => {
   if (general !== null && postal !== null && general + postal !== total) {
@@ -481,7 +495,10 @@ export const assembleResults = (
         sex: candidate.sex,
         age: candidate.age,
         category: candidate.category,
-        partyKey: candidate.partyAbbreviation === "IND" ? null : candidate.partyAbbreviation,
+        partyKey:
+          candidate.partyAbbreviation === "IND"
+            ? null
+            : partyKeyFor(candidate.partyAbbreviation, partyByAbbreviation),
         generalVotes: candidate.votes.generalVotes,
         postalVotes: candidate.votes.postalVotes,
         totalVotes: candidate.votes.totalVotes,
@@ -518,14 +535,23 @@ export const assembleResults = (
   const printedGrand = sources.detailed.grandTotal;
   if (printedGrand !== null) checkGrandTotal(printedGrand, grand);
 
-  const parties: AssembledParty[] = sources.parties
-    .filter((party) => party.abbreviation !== "IND" && party.abbreviation !== "NOTA")
-    .map((party) => ({
-      key: party.abbreviation,
-      abbreviation: party.abbreviation,
+  const partiesByKey = new Map<string, AssembledParty>();
+  for (const party of sources.parties) {
+    if (party.abbreviation === "IND" || party.abbreviation === "NOTA") continue;
+    const key = abbreviationKey(party.abbreviation, party.name);
+    const seen = partiesByKey.get(key);
+    if (seen !== undefined) {
+      checkSameParty(key, seen.nameEn, party.name);
+      continue;
+    }
+    partiesByKey.set(key, {
+      key,
+      abbreviation: storedAbbreviation(party.abbreviation),
       nameEn: party.name,
       ...locationOf(party),
-    }));
+    });
+  }
+  const parties = [...partiesByKey.values()];
 
   return {
     constituencies: assembled.sort((left, right) => left.number - right.number),

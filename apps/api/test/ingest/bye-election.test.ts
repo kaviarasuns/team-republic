@@ -199,15 +199,15 @@ describe("assembleByeElection", () => {
       sourceRow: 4,
     });
     expect(seat?.candidates.map((c) => [c.nameEn, c.rank, c.isWinner, c.partyKey])).toEqual([
-      ["CANDIDATE A", 1, true, "TPA"],
-      ["CANDIDATE B", 2, false, "TPB"],
+      ["CANDIDATE A", 1, true, "abbr:TPA"],
+      ["CANDIDATE B", 2, false, "abbr:TPB"],
       ["CANDIDATE C", 3, false, null],
-      ["CANDIDATE D", 4, false, "name:Unlisted People's Party"],
+      ["CANDIDATE D", 4, false, "name:unlisted people's party"],
     ]);
     expect(assembled.parties.map((p) => [p.key, p.abbreviation])).toEqual([
-      ["TPA", "TPA"],
-      ["TPB", "TPB"],
-      ["name:Unlisted People's Party", null],
+      ["abbr:TPA", "TPA"],
+      ["abbr:TPB", "TPB"],
+      ["name:unlisted people's party", null],
     ]);
   });
 
@@ -269,6 +269,7 @@ describe("party name resolution", () => {
   it("prefers the first list and rejects a list giving one name two abbreviations", () => {
     expect(resolvePartyAbbreviation("TEST PARTY A", lists)).toEqual({
       abbreviation: "TPA",
+      listedName: "Test Party A",
       electionId: "test-2021",
     });
     expect(resolvePartyAbbreviation("Nobody's Party", lists)).toBeNull();

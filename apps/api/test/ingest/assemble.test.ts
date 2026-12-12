@@ -202,7 +202,7 @@ describe("assembleResults", () => {
         candidate.totalVotes,
       ]),
     ).toEqual([
-      [1, true, "TPA", 10],
+      [1, true, "abbr:TPA", 10],
       [2, false, null, 4],
     ]);
     expect(assembled.constituencies[2]?.reservation).toBe("ST");

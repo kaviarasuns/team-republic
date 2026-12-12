@@ -184,7 +184,7 @@ describe("assembleResults with known gaps and no summary sheet", () => {
     expect(assembled.constituencies[2]).toMatchObject({ reservation: "SC", districtEn: null });
     expect(assembled.constituencies[0]).toMatchObject({ reservation: null, notaVotes: 5 });
     expect(assembled.constituencies[0]?.candidates.map((c) => [c.rank, c.partyKey])).toEqual([
-      [1, "TPA"],
+      [1, "abbr:TPA"],
       [2, null],
     ]);
   });
