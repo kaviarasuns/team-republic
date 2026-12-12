@@ -1,9 +1,7 @@
-import { apiUrl, initials, labels, type Locale } from "@team-republic/client";
+import { apiUrl, displayName, initials, labels, type Locale } from "@team-republic/client";
 import type { CandidatePhoto, LocalizedName } from "@team-republic/contracts";
 import { useState } from "react";
 import { Image, Text, View } from "react-native";
-
-import { displayName } from "./display-name";
 
 const SIZES = {
   sm: { box: "h-14 w-11", text: "text-sm" },

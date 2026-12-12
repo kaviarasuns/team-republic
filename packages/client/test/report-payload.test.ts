@@ -7,7 +7,7 @@ import {
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   REPORTER_ROLES,
-} from "../src/report-payload";
+} from "../src/report-payload.ts";
 
 const photoId = "photo-1" as PhotoId;
 

@@ -3,7 +3,6 @@ import { constituencyResultAtom, labels } from "@team-republic/client";
 import type { ConstituencyId } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useMemo } from "react";
 import {
   ConstituencyHeading,
   ConstituencyResultBody,
@@ -19,11 +18,7 @@ function ConstituencyResultPage() {
   const { constituencyId } = Route.useParams();
   const { locale } = useLocale();
   const L = labels[locale];
-  const resultAtom = useMemo(
-    () => constituencyResultAtom(constituencyId as ConstituencyId),
-    [constituencyId],
-  );
-  const result = useAtomValue(resultAtom);
+  const result = useAtomValue(constituencyResultAtom(constituencyId as ConstituencyId));
   const backSearch = AsyncResult.isSuccess(result) ? { election: result.value.election.id } : {};
 
   return (

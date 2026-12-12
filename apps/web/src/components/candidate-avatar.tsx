@@ -1,7 +1,6 @@
-import { apiUrl, initials, labels, type Locale } from "@team-republic/client";
+import { apiUrl, displayName, initials, labels, type Locale } from "@team-republic/client";
 import type { CandidatePhoto, LocalizedName } from "@team-republic/contracts";
 import { useState } from "react";
-import { displayName } from "../lib/names.ts";
 
 const SIZES = {
   sm: "h-10 w-8 text-xs",

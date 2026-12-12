@@ -1,17 +1,19 @@
 import { useAtomSet } from "@effect/atom-react";
-import { labels, type Locale, PHOTO_REACTIVITY_KEYS, reportPhotoAtom } from "@team-republic/client";
-import type { PhotoId, PhotoReportReason, PhotoReporterRole } from "@team-republic/contracts";
-import * as Exit from "effect/Exit";
-import { useState } from "react";
-import { AccessibilityInfo, Pressable, Text, TextInput, View } from "react-native";
-
 import {
   buildReportPayload,
+  labels,
+  type Locale,
+  PHOTO_REACTIVITY_KEYS,
   REPORT_CONTACT_MAX,
   REPORT_DETAILS_MAX,
   REPORT_REASONS,
   REPORTER_ROLES,
-} from "./report-payload";
+  reportPhotoAtom,
+} from "@team-republic/client";
+import type { PhotoId, PhotoReportReason, PhotoReporterRole } from "@team-republic/contracts";
+import * as Exit from "effect/Exit";
+import { useState } from "react";
+import { AccessibilityInfo, Pressable, Text, TextInput, View } from "react-native";
 
 type Status = "closed" | "open" | "sending" | "sent" | "failed";
 

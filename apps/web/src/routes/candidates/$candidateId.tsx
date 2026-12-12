@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   candidateProfileAtom,
+  displayName,
   formatNumber,
   formatPercent,
   labels,
@@ -14,12 +15,11 @@ import type {
   SourceRef,
 } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
 import { ReportPhotoForm } from "../../components/report-photo-form.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
-import { displayName } from "../../lib/names.ts";
 import { SourceLink } from "../../lib/source-link.tsx";
 
 export const Route = createFileRoute("/candidates/$candidateId")({
@@ -30,11 +30,7 @@ function CandidateProfilePage() {
   const { candidateId } = Route.useParams();
   const { locale } = useLocale();
   const L = labels[locale];
-  const profileAtom = useMemo(
-    () => candidateProfileAtom(candidateId as CandidateId),
-    [candidateId],
-  );
-  const result = useAtomValue(profileAtom);
+  const result = useAtomValue(candidateProfileAtom(candidateId as CandidateId));
 
   return (
     <div>

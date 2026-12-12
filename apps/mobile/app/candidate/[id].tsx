@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   candidateProfileAtom,
+  displayName,
   formatNumber,
   formatPercent,
   labels,
@@ -15,13 +16,12 @@ import type {
   SourceRef,
 } from "@team-republic/contracts";
 import { Link, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AsyncResultView } from "../../src/async-result";
 import { CandidateAvatar } from "../../src/candidate-avatar";
-import { displayName } from "../../src/display-name";
 import { ExternalLink } from "../../src/external-link";
 import { useLocale } from "../../src/locale-context";
 import { ReportPhotoForm } from "../../src/report-photo-form";
@@ -273,8 +273,7 @@ export default function CandidateProfileScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const candidateId = id as CandidateId;
-  const profileAtom = useMemo(() => candidateProfileAtom(candidateId), [candidateId]);
-  const result = useAtomValue(profileAtom);
+  const result = useAtomValue(candidateProfileAtom(candidateId));
 
   return (
     <View className="flex-1 bg-white dark:bg-neutral-950">

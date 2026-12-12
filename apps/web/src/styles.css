@@ -16,3 +16,60 @@ body {
 :focus-visible {
   @apply outline-2 outline-offset-2 outline-neutral-800;
 }
+
+.seat-panel {
+  inset-block: 0;
+  inset-inline: auto 0;
+  margin: 0;
+  width: 100%;
+  max-width: 34rem;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  translate: 100% 0;
+  transition:
+    translate 200ms var(--ease-drawer),
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+.seat-panel[open] {
+  translate: 0 0;
+  transition-duration: 300ms;
+}
+
+.seat-panel::backdrop {
+  background-color: rgb(10 10 10 / 0);
+  transition:
+    background-color 150ms ease-out,
+    display 150ms allow-discrete,
+    overlay 150ms allow-discrete;
+}
+
+.seat-panel[open]::backdrop {
+  background-color: rgb(10 10 10 / 0.3);
+  transition-duration: 200ms;
+}
+
+@starting-style {
+  .seat-panel[open] {
+    translate: 100% 0;
+  }
+
+  .seat-panel[open]::backdrop {
+    background-color: rgb(10 10 10 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat-panel,
+  .seat-panel::backdrop {
+    transition: none;
+  }
+}
+
+html:has(.seat-panel[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}

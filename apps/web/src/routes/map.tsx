@@ -1,12 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  displayName,
   electionMapAtom,
   electionsAtom,
   formatNumber,
   formatPercent,
   labels,
   type Locale,
-  localizedName,
+  matchesQuery,
   partyText,
 } from "@team-republic/client";
 import type {
@@ -17,15 +18,18 @@ import type {
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ElectionMap, type SeatHover } from "../components/election-map.tsx";
+import { ElectionMap } from "../components/election-map.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import {
   BOUNDARIES_CREDIT,
   FIRST_MAP_YEAR,
   loadBoundaries,
   type SeatCollection,
+  seatBounds,
 } from "../lib/boundaries.ts";
+import { useLastSuccess } from "../lib/last-success.ts";
 import { useLocale } from "../lib/locale.tsx";
 import {
   featuredParties,
@@ -36,7 +40,6 @@ import {
   OTHER_COLOR,
   partyColor,
 } from "../lib/map-colors.ts";
-import { displayName } from "../lib/names.ts";
 
 type Layer = "party" | "margin";
 
@@ -71,9 +74,10 @@ function MapPage() {
   const update = (next: Partial<MapSearch>, replace = false) =>
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace });
 
-  const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
-  const result = useAtomValue(mapAtom);
-  const data = AsyncResult.isSuccess(result) ? result.value : null;
+  const result = useAtomValue(electionMapAtom(search.election));
+  const data = useLastSuccess(result);
+  const switching =
+    data !== null && search.election !== undefined && data.election.id !== search.election;
   const onMap =
     data !== null && data.election.kind === "general" && data.election.year >= FIRST_MAP_YEAR;
 
@@ -109,16 +113,20 @@ function MapPage() {
     return colors;
   }, [byAc, featured, layer, onMap]);
 
-  const [hover, setHover] = useState<SeatHover | null>(null);
-  const [focus, setFocus] = useState<{ ac: number; key: number } | null>(null);
+  const map = useRef<MapLibreMap | null>(null);
   const selected = search.seat !== undefined && byAc.has(search.seat) ? search.seat : null;
   const selectedOutcome = selected === null ? null : (byAc.get(selected) ?? null);
-  const selectSeat = (ac: number | null, zoom = false) => {
-    update({ seat: ac ?? undefined }, true);
-    if (zoom && ac !== null) setFocus((previous) => ({ ac, key: (previous?.key ?? 0) + 1 }));
+  const selectSeat = (ac: number | null) => update({ seat: ac ?? undefined }, true);
+  const pickSeat = (ac: number) => {
+    selectSeat(ac);
+    const bounds = boundaries === null ? null : seatBounds(boundaries, ac);
+    if (bounds !== null) {
+      map.current?.fitBounds(bounds as unknown as [[number, number], [number, number]], {
+        padding: 48,
+        maxZoom: 10,
+      });
+    }
   };
-
-  const hovered = hover === null ? null : (byAc.get(hover.ac) ?? null);
 
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
@@ -136,16 +144,20 @@ function MapPage() {
             boundaries={boundaries}
             fills={fills}
             selected={selected}
-            focus={focus}
-            onSelect={(ac) => selectSeat(ac)}
-            onHover={setHover}
+            onSelect={selectSeat}
+            onReady={(instance) => {
+              map.current = instance;
+            }}
+            renderTooltip={(ac) => {
+              const outcome = byAc.get(ac);
+              return outcome === undefined ? null : (
+                <SeatTooltip outcome={outcome} locale={locale} />
+              );
+            }}
             attribution={`${L.boundaries}: ${BOUNDARIES_CREDIT} · ${L.results}: ${ECI_CREDIT}`}
             label={L.map}
           />
         )}
-        {hover !== null && hovered !== null ? (
-          <SeatTooltip outcome={hovered} hover={hover} locale={locale} />
-        ) : null}
         {data !== null && !onMap ? (
           <p className="absolute inset-x-4 top-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 text-sm text-neutral-700 shadow-sm">
             {data.election.kind === "general" ? L.mapUnavailable : L.mapByeElection}
@@ -158,35 +170,32 @@ function MapPage() {
         />
       </section>
 
-      <aside className="border-neutral-200 bg-white px-4 py-5 lg:order-1 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-r">
+      <aside
+        aria-busy={switching}
+        className="transition-opacity duration-150 aria-busy:opacity-60 border-neutral-200 bg-white px-4 py-5 lg:order-1 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-r"
+      >
         <h1 className="text-2xl font-semibold text-neutral-900">{L.map}</h1>
-        <AsyncResultView
-          result={result}
-          locale={locale}
-          onSuccess={(value) => (
-            <>
-              <p className="mb-4 text-sm text-neutral-600">
-                {displayName(value.election.name, locale)} ({value.election.year})
-              </p>
-              <LayerSwitch
-                layer={layer}
-                onChange={(next) => update({ layer: next })}
-                locale={locale}
-              />
-              <SeatCard outcome={selectedOutcome} locale={locale} />
-              {layer === "party" ? (
-                <PartyLegend data={value} featured={featured} locale={locale} />
-              ) : (
-                <MarginLegend data={value} locale={locale} />
-              )}
-              <SeatSearch
-                outcomes={value.constituencies}
-                onPick={(ac) => selectSeat(ac, true)}
-                locale={locale}
-              />
-            </>
-          )}
-        />
+        {data !== null ? (
+          <>
+            <p className="mb-4 text-sm text-neutral-600">
+              {displayName(data.election.name, locale)} ({data.election.year})
+            </p>
+            <LayerSwitch
+              layer={layer}
+              onChange={(next) => update({ layer: next })}
+              locale={locale}
+            />
+            <SeatCard outcome={selectedOutcome} locale={locale} />
+            {layer === "party" ? (
+              <PartyLegend data={data} featured={featured} locale={locale} />
+            ) : (
+              <MarginLegend data={data} locale={locale} />
+            )}
+            <SeatSearch outcomes={data.constituencies} onPick={pickSeat} locale={locale} />
+          </>
+        ) : (
+          <AsyncResultView result={result} locale={locale} onSuccess={() => null} />
+        )}
       </aside>
     </div>
   );
@@ -479,15 +488,7 @@ function SeatSearch({
     normalized === ""
       ? []
       : outcomes
-          .filter(({ constituency }) => {
-            const name = localizedName(constituency.name, locale)?.toLowerCase() ?? "";
-            const en = constituency.name.en?.toLowerCase() ?? "";
-            return (
-              String(constituency.number) === normalized ||
-              name.includes(normalized) ||
-              en.includes(normalized)
-            );
-          })
+          .filter(({ constituency }) => matchesQuery(constituency, normalized, locale))
           .slice(0, 8);
 
   return (
@@ -537,21 +538,10 @@ function SeatSearch({
   );
 }
 
-function SeatTooltip({
-  outcome,
-  hover,
-  locale,
-}: {
-  outcome: ConstituencyOutcome;
-  hover: SeatHover;
-  locale: Locale;
-}) {
+function SeatTooltip({ outcome, locale }: { outcome: ConstituencyOutcome; locale: Locale }) {
   const L = labels[locale];
   return (
-    <div
-      className="pointer-events-none absolute z-10 hidden max-w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm shadow-md [@media(hover:hover)]:block"
-      style={{ left: hover.x, top: hover.y - 12 }}
-    >
+    <>
       <p className="font-medium text-neutral-900">
         {formatNumber(outcome.constituency.number, locale)} ·{" "}
         {displayName(outcome.constituency.name, locale)}
@@ -562,6 +552,6 @@ function SeatTooltip({
           {L.margin}: {marginPercent(outcome, locale)}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }
