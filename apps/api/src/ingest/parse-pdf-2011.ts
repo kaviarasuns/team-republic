@@ -413,6 +413,8 @@ export const parseDetailed2011 = (lines: readonly Located[]): ParsedDetailedResu
       age: age === "" ? null : parseCount(age, `${where} age`),
       category,
       partyAbbreviation: single(cells.party, "party", where),
+      // The 2011 report prints no symbol.
+      symbol: null,
       votes: { generalVotes: general, postalVotes: postal, totalVotes: total },
       percent: single(cells.percent, "% votes", where),
       sourceSheet: TITLES.detailed,

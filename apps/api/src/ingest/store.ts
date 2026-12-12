@@ -327,6 +327,7 @@ export const storeElection = (input: StoreInput) =>
               sex: candidate.sex,
               age: candidate.age,
               category: candidate.category,
+              symbol: candidate.symbol,
               generalVotes: candidate.generalVotes,
               postalVotes: candidate.postalVotes,
               totalVotes: candidate.totalVotes,

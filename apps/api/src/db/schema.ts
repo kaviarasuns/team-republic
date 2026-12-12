@@ -203,6 +203,11 @@ export const candidacy = pgTable(
     sex: text("sex"),
     age: integer("age"),
     category: text("category"),
+    /**
+     * The election symbol as the source prints it ("Rising Sun", "Two leaves").
+     * Null when the source prints none (2011 and 2016 reports).
+     */
+    symbol: text("symbol"),
     generalVotes: integer("general_votes"),
     postalVotes: integer("postal_votes"),
     totalVotes: integer("total_votes"),

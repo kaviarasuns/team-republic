@@ -15,6 +15,7 @@ export const labels = {
     votes: "Votes",
     voteShare: "Vote share",
     winner: "Winner",
+    symbol: "Symbol",
     byeElection: "Bye-election",
     restOfTermMember: "Member for the rest of the term",
     replacedByByeElection:
@@ -131,6 +132,7 @@ export const labels = {
     votes: "வாக்குகள்",
     voteShare: "வாக்கு சதவீதம்",
     winner: "வெற்றியாளர்",
+    symbol: "சின்னம்",
     byeElection: "இடைத்தேர்தல்",
     restOfTermMember: "பதவிக்காலத்தின் எஞ்சிய காலத்துக்கான உறுப்பினர்",
     replacedByByeElection:

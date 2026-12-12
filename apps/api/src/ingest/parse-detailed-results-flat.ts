@@ -150,6 +150,8 @@ const readConstituency = (
       age: parseOptionalCount(cell(row, COL.age, at), `${at} age`),
       category: category === "" ? null : category,
       partyAbbreviation: party,
+      // The 2016 layout has no SYMBOL column.
+      symbol: null,
       votes: votesOf(row, at),
       sourceSheet: sheet,
       sourceRow: rowNumber,

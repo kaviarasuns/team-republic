@@ -52,6 +52,8 @@ export interface AssembledCandidate {
   readonly sex: string | null;
   readonly age: number | null;
   readonly category: string | null;
+  /** The election symbol as printed; null when the source prints none. */
+  readonly symbol: string | null;
   /** The `key` of an AssembledParty; null for an independent (party abbreviation IND). */
   readonly partyKey: string | null;
   readonly generalVotes: number | null;
@@ -495,6 +497,7 @@ export const assembleResults = (
         sex: candidate.sex,
         age: candidate.age,
         category: candidate.category,
+        symbol: candidate.symbol,
         partyKey:
           candidate.partyAbbreviation === "IND"
             ? null

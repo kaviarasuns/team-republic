@@ -182,6 +182,7 @@ const toOutcome = (
             candidateId: winner.candidateId as CandidateId,
             name: { en: winner.candidateNameEn, ta: winner.candidateNameTa },
             party: toParty(winner.party),
+            symbol: winner.symbol,
             totalVotes: winner.totalVotes,
             voteShare: voteShare(winner.totalVotes, total),
           },

@@ -1,0 +1,1 @@
+ALTER TABLE "candidacy" ADD COLUMN "symbol" text;

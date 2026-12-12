@@ -98,7 +98,7 @@ const indexCard = (options: CardOptions = {}) => {
       40,
       "SC",
       c.party,
-      "Symbol",
+      c.party === "Independent" ? "" : "Symbol",
       c.evm,
       c.postal,
       c.evm + c.postal,
@@ -168,11 +168,13 @@ describe("parseByeElection", () => {
       isByeElection: "Yes",
       printedTotal: { evmVotes: 860, postalVotes: 16, totalVotes: 876 },
     });
-    expect(parsed.candidates.map((c) => [c.serial, c.name, c.partyName, c.totalVotes])).toEqual([
-      [1, "CANDIDATE A", "Test Party A", 510],
-      [2, "CANDIDATE B", "Test  party b", 305],
-      [3, "CANDIDATE C", null, 40],
-      [4, "CANDIDATE D", "Unlisted People's Party", 21],
+    expect(
+      parsed.candidates.map((c) => [c.serial, c.name, c.partyName, c.symbol, c.totalVotes]),
+    ).toEqual([
+      [1, "CANDIDATE A", "Test Party A", "Symbol", 510],
+      [2, "CANDIDATE B", "Test  party b", "Symbol", 305],
+      [3, "CANDIDATE C", null, null, 40],
+      [4, "CANDIDATE D", "Unlisted People's Party", "Symbol", 21],
     ]);
   });
 
@@ -198,6 +200,7 @@ describe("assembleByeElection", () => {
       notaVotes: 8,
       sourceRow: 4,
     });
+    expect(seat?.candidates[0]?.symbol).toBe("Symbol");
     expect(seat?.candidates.map((c) => [c.nameEn, c.rank, c.isWinner, c.partyKey])).toEqual([
       ["CANDIDATE A", 1, true, "abbr:TPA"],
       ["CANDIDATE B", 2, false, "abbr:TPB"],

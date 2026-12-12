@@ -32,6 +32,8 @@ export interface ParsedByeCandidate {
   readonly category: string | null;
   /** The full party name as printed; null for "Independent". */
   readonly partyName: string | null;
+  /** "Election Symbol Alloted" as printed; null when the cell is blank. */
+  readonly symbol: string | null;
   readonly evmVotes: number;
   readonly postalVotes: number;
   readonly totalVotes: number;
@@ -246,6 +248,7 @@ export const parseByeElection = (workbook: Workbook): ParsedByeElection => {
     if (partyName === "") ingestFail(`${where}: party is blank`);
     const sex = cell(row, 3, where);
     const category = cell(row, 5, where);
+    const symbol = cell(row, 7, where);
     candidates.push({
       serial: parseCount(first, `${where} serial number`),
       name: candidateName,
@@ -253,6 +256,7 @@ export const parseByeElection = (workbook: Workbook): ParsedByeElection => {
       age: parseOptionalCount(cell(row, 4, where), `${where} age`),
       category: category === "" ? null : category,
       partyName: partyName === INDEPENDENT ? null : partyName,
+      symbol: symbol === "" ? null : symbol,
       evmVotes: parseCount(cell(row, 8, where), `${where} EVM votes`),
       postalVotes: parseCount(cell(row, 9, where), `${where} postal votes`),
       totalVotes: parseCount(cell(row, 10, where), `${where} total votes`),

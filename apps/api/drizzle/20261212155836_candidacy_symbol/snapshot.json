@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1cb8934e-ee0b-457d-bfb6-da3f111aff4d",
+  "prevIds": [
+    "9228a09f-04c4-4c5b-8c70-3abfeb83d9af"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "candidacy",
+        "symbol"
+      ],
+      "writes": [
+        "s|col|public.candidacy.symbol",
+        "n|col|public.candidacy.symbol",
+        "e|col|public.candidacy.symbol"
+      ],
+      "reads": [
+        "n|tbl|public.candidacy",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidacy",
+        "name": "symbol",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

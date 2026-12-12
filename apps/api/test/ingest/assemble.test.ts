@@ -26,6 +26,7 @@ const candidate = (
   age: 40,
   category: "GENERAL",
   partyAbbreviation,
+  symbol: `${partyAbbreviation} symbol`,
   votes: { generalVotes, postalVotes, totalVotes: generalVotes + postalVotes },
   sourceSheet: "Worksheet",
   sourceRow,
@@ -199,11 +200,12 @@ describe("assembleResults", () => {
         candidate.rank,
         candidate.isWinner,
         candidate.partyKey,
+        candidate.symbol,
         candidate.totalVotes,
       ]),
     ).toEqual([
-      [1, true, "abbr:TPA", 10],
-      [2, false, null, 4],
+      [1, true, "abbr:TPA", "TPA symbol", 10],
+      [2, false, null, "IND symbol", 4],
     ]);
     expect(assembled.constituencies[2]?.reservation).toBe("ST");
   });
