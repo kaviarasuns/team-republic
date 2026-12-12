@@ -4,7 +4,7 @@ import {
   formatNumber,
   labels,
   type Locale,
-  localizedName,
+  partyText,
 } from "@team-republic/client";
 import type {
   ConstituencyId,
@@ -528,9 +528,7 @@ function SeatRow({
         <span
           className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-500"
           title={`${L.winner}: ${
-            winner.party !== null
-              ? (localizedName(winner.party.name, locale) ?? winner.party.abbreviation)
-              : L.independent
+            winner.party !== null ? partyText(winner.party, locale) : L.independent
           }`}
         >
           <span
@@ -538,7 +536,12 @@ function SeatRow({
             className="size-2 rounded-full"
             style={{ backgroundColor: partyColor(outcome, featured) }}
           />
-          {winner.party !== null ? winner.party.abbreviation : L.independentShort}
+          {/* A party known only by its full name (bye-election reports) shows that name, cut to fit. */}
+          <span className="max-w-[7rem] truncate">
+            {winner.party === null
+              ? L.independentShort
+              : (winner.party.abbreviation ?? displayName(winner.party.name, locale))}
+          </span>
         </span>
       ) : null}
     </Link>
