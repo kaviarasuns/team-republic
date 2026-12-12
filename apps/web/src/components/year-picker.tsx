@@ -4,12 +4,6 @@ import type { ElectionId } from "@team-republic/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useId } from "react";
 
-/**
- * Chooses which general election the constituency list shows.
- *
- * Renders nothing until the election list loads, when it fails, or when only
- * one general election is stored: the page still works on the latest year.
- */
 export function YearPicker({
   selected,
   onSelect,
@@ -17,7 +11,6 @@ export function YearPicker({
   className = "mb-4",
 }: {
   className?: string;
-  /** The election on screen; null while it is still loading. */
   selected: ElectionId | null;
   onSelect: (electionId: ElectionId) => void;
   locale: Locale;

@@ -40,10 +40,6 @@ import { featuredParties, partyColor } from "../lib/map-colors.ts";
 import { displayName } from "../lib/names.ts";
 import { symbolImageUrl } from "../lib/party-symbols.ts";
 
-/**
- * `?election=<id>` picks a stored election (latest when absent); `seat=<id>`
- * opens that constituency's result in the side panel.
- */
 export interface ConstituenciesSearch {
   readonly election?: ElectionId | undefined;
   readonly seat?: ConstituencyId | undefined;
@@ -72,10 +68,6 @@ function ConstituenciesPage() {
   const result = useAtomValue(mapAtom);
   const fresh = AsyncResult.isSuccess(result) ? result.value : null;
 
-  // Seat links name the election, so the first click turns "/" (latest
-  // election) into "?election=<that id>": a new query for the same data.
-  // Keep the list on screen while it loads, or the page unmounts and loses
-  // the reader's scroll position.
   const [lastShown, setLastShown] = useState<ElectionMap | null>(null);
   useEffect(() => {
     if (fresh !== null) setLastShown(fresh);
@@ -135,11 +127,6 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
 
-/**
- * Every constituency on a few screens: grouped by district (by first letter
- * until the data has districts), in columns, with an index to jump to a group.
- * Picking a seat opens its result in a side panel that steps with ↑/↓.
- */
 function Directory({
   data,
   seat,
@@ -170,7 +157,6 @@ function Directory({
   );
   const shownCount = groups.reduce((sum, group) => sum + group.seats.length, 0);
 
-  // ↑/↓ follow the list on screen; a seat outside the filter steps through every seat.
   const selected = useMemo(
     () => data.constituencies.find((item) => item.constituency.id === seat) ?? null,
     [data.constituencies, seat],
@@ -186,7 +172,6 @@ function Directory({
       void navigate({
         search: (prev) => ({ ...prev, seat: undefined }),
         replace: true,
-        // Opening and closing the panel keeps the reader's place in the list.
         resetScroll: false,
       }),
     [navigate],
@@ -209,7 +194,6 @@ function Directory({
     [navigate, order, selected],
   );
 
-  // "/" focuses the search, as on most directories.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "/" || seat !== null || isTyping(event.target)) return;
@@ -221,7 +205,6 @@ function Directory({
     return () => document.removeEventListener("keydown", onKey);
   }, [seat]);
 
-  // The index marks the groups currently on screen.
   const [visibleGroups, setVisibleGroups] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -360,7 +343,6 @@ function Directory({
           <div className="gap-4 sm:columns-2 lg:columns-3">
             {groups.map((group) => (
               <GroupCard
-                // Remount when filtering flips, so phone accordions open for results and fold back after.
                 key={`${group.key}-${filtering}`}
                 group={group}
                 collapsible={narrow}
@@ -527,7 +509,6 @@ function SeatRow({
   outcome: ConstituencyOutcome;
   query: string;
   current: boolean;
-  /** Seat ids belong to one election, so a seat link names it too. */
   electionId: ElectionId;
   featured: ReadonlyMap<PartyId, string>;
   locale: Locale;
@@ -571,13 +552,11 @@ function SeatRow({
             className="size-2 rounded-full"
             style={{ backgroundColor: partyColor(outcome, featured) }}
           />
-          {/* A party known only by its full name (bye-election reports) shows that name, cut to fit. */}
           <span className="max-w-[7rem] truncate">
             {winner.party === null
               ? L.independentShort
               : (winner.party.abbreviation ?? displayName(winner.party.name, locale))}
           </span>
-          {/* Only reports that print symbols (2021 on, bye-elections) have one; older rows go without. */}
           {winner.symbol !== null ? <SymbolMark name={winner.symbol} /> : null}
         </span>
       ) : null}
@@ -585,11 +564,6 @@ function SeatRow({
   );
 }
 
-/**
- * The winner's ECI symbol drawing, in a fixed box so the drawings line up down
- * the list. A symbol we hold no drawing for leaves the box empty; its name is
- * still in the row's tooltip.
- */
 function SymbolMark({ name }: { name: string }) {
   const url = symbolImageUrl(name);
   return (

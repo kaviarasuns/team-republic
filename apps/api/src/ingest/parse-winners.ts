@@ -4,53 +4,19 @@ import { splitReservationSuffix } from "./constituency-name.ts";
 import { STATE_NAME } from "./elections.ts";
 import { ingestFail } from "./errors.ts";
 
-/**
- * The one sheet in "2- List of Successful Candidates.xlsx". Two published
- * layouts are recognised by their exact header row.
- *
- * 2021: STATE/UT | CONSTITUENCY | WINNER | SEX | PARTY | SYMBOL. There is no
- * constituency number. After the winner rows the sheet has a party-wise seat
- * summary (columns C–E) and a disclaimer; those rows have an empty STATE/UT
- * cell and are not winners.
- *
- * Both layouts end the winner rows at a "PARTY WISE SUMMARY" label; nothing
- * from that label on is read as a winner.
- *
- * 2026: a band row labels columns E–K "WINNER" and L–O "RUNNER-UP", then:
- * SR No. | STATE/UT | AC No. | CONSTITUENCY | Name | SEX | PARTY | SYMBOL | AGE |
- * SOCIAL CATEGORY | VOTES SECURED | Name | SEX | PARTY | VOTES SECURED |
- * WINNING MARGIN. Reserved seats print "PONNERI (SC)"; the suffix is dropped
- * here because the summary sheet is the reservation source.
- *
- * 2016: a title row, then Constituency | AC NO | Winner | Sex | Party. There is
- * no state column, and names are printed in a different case from Detailed
- * Results ("Vijayakumar  K S" for "VIJAYAKUMAR  K S", "Dharapuram (Sc)" for
- * "Dharapuram (SC)"). Rows from this layout set `ignoreCase`, and their names
- * are read in upper case with any reservation suffix dropped.
- */
-
 export interface ParsedRunnerUp {
   readonly partyAbbreviation: string;
   readonly totalVotes: number;
 }
 
 export interface ParsedWinner {
-  /** Null in the 2021 layout, which prints no AC number. */
   readonly constituencyNumber: number | null;
   readonly constituencyName: string;
   readonly candidateName: string;
   readonly partyAbbreviation: string;
-  /** The winner's votes; null when the layout does not print them. */
   readonly totalVotes: number | null;
-  /** Null when the layout prints no runner-up. */
   readonly runnerUp: ParsedRunnerUp | null;
-  /** Winner votes minus runner-up votes as printed; null when not printed. */
   readonly margin: number | null;
-  /**
-   * True when the layout prints names in another case than Detailed Results:
-   * constituency and candidate names then match ignoring case. The AC number,
-   * party and every letter must still match.
-   */
   readonly ignoreCase: boolean;
   readonly sourceSheet: string;
   readonly sourceRow: number;
@@ -59,7 +25,6 @@ export interface ParsedWinner {
 interface Layout {
   readonly header: readonly string[];
   readonly read: (row: Row, where: string) => Omit<ParsedWinner, "sourceSheet" | "sourceRow">;
-  /** Null when the layout has no state column. */
   readonly stateColumn: number | null;
   readonly constituencyColumn: number;
 }
@@ -154,7 +119,6 @@ const isDisclaimer = (text: string): boolean =>
 
 const PARTY_SUMMARY = "PARTY WISE SUMMARY";
 
-/** The label that starts the party-wise seat summary: column C in 2021, column A in 2026. */
 const isPartySummary = (row: Row, rowNumber: number): boolean =>
   [1, 2, 3].some((column) => cell(row, column, `winners row ${rowNumber}`) === PARTY_SUMMARY);
 
@@ -202,8 +166,6 @@ export const parseWinners = (workbook: Workbook): readonly ParsedWinner[] => {
         ingestFail(`${where} column ${column}: unexpected value ${JSON.stringify(extra)}`);
     }
     const winner = layout.read(row, where);
-    // Two ACs can share a printed name (2026 prints AC 50 and AC 185 both as
-    // "TIRUPPATTUR"), so names only have to be unique when there is no number.
     if (winner.constituencyNumber === null) {
       if (seenNames.has(winner.constituencyName))
         ingestFail(`${where}: duplicate constituency ${JSON.stringify(winner.constituencyName)}`);

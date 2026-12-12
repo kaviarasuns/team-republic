@@ -25,7 +25,6 @@ const photoColumns = {
 const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-/** Postgres caps bind parameters; a constituency or profile never comes near this. */
 const MAX_IDS = 5000;
 
 export const PhotoRepositoryDrizzle = Layer.effect(

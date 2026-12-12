@@ -42,7 +42,6 @@ const decideReport = (reportId: string, decision: "upheld" | "rejected") =>
             .where(eq(t.candidatePhoto.id, row.photoId));
           return;
         }
-        // Show the photo again only when no other report on it is still open or upheld.
         const others = yield* tx
           .select({ status: t.photoReport.status })
           .from(t.photoReport)

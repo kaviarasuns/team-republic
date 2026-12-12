@@ -6,11 +6,6 @@ import { PhotoRepository } from "../photos/repository.ts";
 import { isDisplayable } from "../photos/selection.ts";
 import { ObjectStorage } from "../storage/object-storage.ts";
 
-/**
- * Serves a candidate photo's bytes at `/api/photos/:id`, applying the same
- * display rules as the RPC responses, so a hidden, rejected, or switched-off
- * photo is a 404 even to someone who kept its URL.
- */
 export const PhotoRoutesLive = Layer.unwrap(
   Effect.gen(function* () {
     const photos = yield* PhotoRepository;
@@ -37,7 +32,6 @@ export const PhotoRoutesLive = Layer.unwrap(
         return HttpServerResponse.uint8Array(bytes, {
           contentType: photo.mediaType,
           headers: {
-            // Short, so a report takes effect quickly for browsers and the tunnel cache.
             "cache-control": "public, max-age=300",
             "x-content-type-options": "nosniff",
           },

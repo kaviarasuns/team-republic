@@ -7,7 +7,6 @@ import {
   squash,
 } from "../../src/photos/match.ts";
 
-// Synthetic names in the shapes the two ECI sources print; none is a real candidate.
 describe("name normalisation", () => {
   it("ignores case, dots, spacing and the order of initials", () => {
     expect(nameKey("K.Velmani")).toBe(nameKey("VELMANI K"));

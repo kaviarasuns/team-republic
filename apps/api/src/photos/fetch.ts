@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { Duration, Effect, Schedule } from "effect";
 import { PhotoImportError } from "./store-photo.ts";
 
-/** Sent with every photo-import request. Generic on purpose: no personal contact details. */
 export const PHOTO_USER_AGENT = "TeamRepublicPhotoImport/0.1";
 
 export const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
@@ -14,7 +13,6 @@ export const photoCacheRoot = path.join(repoRoot, ".cache", "photos");
 const errorText = (cause: unknown): string =>
   cause instanceof Error ? cause.message : String(cause);
 
-/** Retries network errors and 5xx/429 replies a few times, slowing down each time. */
 const retrySchedule = Schedule.exponential(Duration.seconds(2));
 
 class RetryableHttpError extends Error {}
@@ -32,7 +30,6 @@ const fetchOnce = async (url: string, accept: string, userAgent: string): Promis
   return new Uint8Array(await response.arrayBuffer());
 };
 
-/** GET with retries. Fails with PhotoImportError naming the URL. */
 export const fetchBytes = (url: string, accept = "*/*", userAgent = PHOTO_USER_AGENT) =>
   Effect.tryPromise({
     try: () => fetchOnce(url, accept, userAgent),
@@ -73,17 +70,11 @@ export interface CachedFetchOptions {
   readonly extension: string;
   readonly refresh: boolean;
   readonly accept?: string;
-  /** Directory the cache lives in. Defaults to `.cache/photos/`. */
   readonly cacheRoot?: string;
-  /** Names the cached file instead of the URL, for URLs that change between visits. */
   readonly cacheKey?: string;
   readonly userAgent?: string;
 }
 
-/**
- * Reads a cached copy of `url`, or fetches and caches it. `refresh` skips the
- * cached copy. The cache lives under `.cache/` and is never committed.
- */
 export const cachedFetch = (namespace: string, url: string, options: CachedFetchOptions) =>
   Effect.gen(function* () {
     const file = cachePath(

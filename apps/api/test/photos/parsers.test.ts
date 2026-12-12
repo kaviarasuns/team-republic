@@ -8,7 +8,6 @@ import {
 import { listingPageUrl, parseListingPage } from "../../src/photos/eci-affidavit-listing.ts";
 import { parseAssemblyMembers } from "../../src/photos/wikipedia-members.ts";
 
-// Synthetic markup in the shape of the real pages; every name, link and token is made up.
 const listingRow = (name: string, party: string, constituency: string, photo: string) => `
   <tr>
     <td class="text-center">

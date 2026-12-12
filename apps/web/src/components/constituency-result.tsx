@@ -14,10 +14,6 @@ import { CandidateAvatar } from "./candidate-avatar.tsx";
 const numberLink =
   "text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800";
 
-/**
- * Election, number and name of one constituency. Takes the summary rather
- * than the full result, so the side panel can show it before the result loads.
- */
 export function ConstituencyHeading({
   election,
   constituency,
@@ -29,7 +25,6 @@ export function ConstituencyHeading({
   constituency: ConstituencySummary;
   locale: Locale;
   titleId?: string;
-  /** 2 inside the side panel, which sits over a page that has its own h1. */
   level?: 1 | 2;
 }) {
   const L = labels[locale];
@@ -67,10 +62,6 @@ export function ConstituencyHeading({
   );
 }
 
-/**
- * Later bye-election winners (when any), headline figures, then every
- * candidate in rank order, then NOTA. Every number links to its source.
- */
 export function ConstituencyResultBody({
   data,
   locale,
@@ -78,7 +69,6 @@ export function ConstituencyResultBody({
 }: {
   data: ConstituencyResult;
   locale: Locale;
-  /** Level of the constituency heading above; section headings go one below it. */
   level?: 1 | 2;
 }) {
   const SectionHeading = level === 2 ? "h3" : "h2";
@@ -148,10 +138,6 @@ export function ConstituencyResultBody({
   );
 }
 
-/**
- * Bye-elections that later filled this seat in the same term. The last winner
- * held it for the rest of the term; in the current term, that is the sitting member.
- */
 function LaterByeElections({
   entries,
   locale,
@@ -174,7 +160,6 @@ function LaterByeElections({
               params={{ constituencyId: entry.constituencyId }}
               className="underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-800"
             >
-              {/* A year, not a count: no digit grouping ("2024", not "2,024"). */}
               {L.byeElection} {entry.election.year}
             </Link>
             {": "}
@@ -214,7 +199,6 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
       </span>
       <CandidateAvatar name={row.name} photo={row.photo} locale={locale} size="sm" />
       <div className="min-w-0">
-        {/* Inline flow: the name wraps between words, and the badge follows it. */}
         <p className="break-words">
           <Link
             to="/candidates/$candidateId"

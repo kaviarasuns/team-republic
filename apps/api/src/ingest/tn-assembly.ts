@@ -45,7 +45,6 @@ import { storeElection, type ArchivedSourceFile } from "./store.ts";
 const repoRoot = fileURLToPath(new URL("../../../..", import.meta.url));
 const cacheRoot = path.join(repoRoot, ".cache", "sources");
 
-/** Per-election download index, so two elections may publish files with the same name. */
 const cacheIndexPath = (electionId: string) => path.join(cacheRoot, `${electionId}.index.json`);
 
 interface CacheIndex {
@@ -202,11 +201,6 @@ interface DownloadedReport {
   readonly bytes: Uint8Array;
 }
 
-/**
- * Reads one ECI listing and downloads the XLSX reports with these titles, or
- * with `by: "file"` the files with these names (or reuses the local cache).
- * One the listing does not have is an error.
- */
 const downloadReports = (
   electionId: string,
   listingSource: ListingSource,
@@ -248,11 +242,6 @@ const pick = (downloaded: ReadonlyMap<string, DownloadedReport>, title: string) 
   return found;
 };
 
-/**
- * Downloads one general election's ECI reports (or reuses the local cache),
- * validates them against each other, archives them in object storage, and
- * replaces that election's rows in the database.
- */
 export const ingestTnAssemblyElection = (election: TnAssemblyElection) =>
   Effect.gen(function* () {
     yield* assertRepoRoot;
@@ -284,7 +273,6 @@ export const ingestTnAssemblyElection = (election: TnAssemblyElection) =>
     return stored;
   });
 
-/** The four XLSX reports (three when the summary is PDF only), checked against each other. */
 const readXlsxElection = (election: TnAssemblyElection, titles: ReportTitles) =>
   Effect.gen(function* () {
     const { electionName, downloaded } = yield* downloadReports(
@@ -329,10 +317,6 @@ const readXlsxElection = (election: TnAssemblyElection, titles: ReportTitles) =>
     return { electionName, assembled, files, resultsFile, partiesFile };
   });
 
-/**
- * The whole statistical report as one text PDF (2011): its Detailed Results,
- * successful candidates and parties sections, checked against each other.
- */
 const readPdfElection = (election: TnAssemblyElection, fileName: string) =>
   Effect.gen(function* () {
     const { electionName, downloaded } = yield* downloadReports(
@@ -354,13 +338,6 @@ const readPdfElection = (election: TnAssemblyElection, fileName: string) =>
 const countCandidates = (assembled: AssembledElection) =>
   assembled.constituencies.reduce((sum, constituency) => sum + constituency.candidates.length, 0);
 
-/**
- * The parties lists a bye-election's full party names are matched against:
- * the term election's list first, then the other configured general
- * elections, newest first. A later list is downloaded only while some party
- * name on the card is still unresolved, so a card the term list covers does
- * not depend on the other years' listings.
- */
 const partyListsFor = (termElectionId: string, partyNames: readonly string[]) =>
   Effect.gen(function* () {
     const ordered = TN_ASSEMBLY_ELECTIONS.filter(
@@ -390,10 +367,6 @@ const partyListsFor = (termElectionId: string, partyNames: readonly string[]) =>
     return lists;
   });
 
-/**
- * Downloads one bye-election index card, checks it, and replaces that
- * bye-election's rows. Its term election must be stored first.
- */
 export const ingestTnAssemblyByeElection = (bye: TnAssemblyByeElection) =>
   Effect.gen(function* () {
     yield* assertRepoRoot;
@@ -440,12 +413,6 @@ export const ingestTnAssemblyByeElection = (bye: TnAssemblyByeElection) =>
     return stored;
   });
 
-/**
- * Ingests the elections named by id (general `tn-ae-…` or bye `tn-be-…`), in
- * the order given. With no ids, ingests every configured general election
- * from oldest to newest, so the newest one ends up as the latest general
- * election, then every bye-election in poll order.
- */
 export const ingestTnAssembly = (electionIds: readonly string[]) =>
   Effect.gen(function* () {
     type Job =

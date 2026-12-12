@@ -5,37 +5,6 @@ import { STATE_NAME } from "./elections.ts";
 import { ingestFail } from "./errors.ts";
 import { isFlatHeader, parseFlatDetailedResults } from "./parse-detailed-results-flat.ts";
 
-/**
- * The one sheet in "10- Detailed Results.xlsx". Two published layouts are
- * recognised by their exact header row; anything else is rejected.
- *
- * 2021 (inspected 2026-10-22): row 3 is a merged label "VALID VOTES POLLED"
- * over the vote columns. The header row (row 4) is:
- * STATE/UT NAME, AC NO., AC NAME, CANDIDATE NAME, SEX, AGE, CATEGORY, PARTY,
- * SYMBOL, GENERAL, POSTAL, TOTAL, % VOTES POLLED, TOTAL ELECTORS.
- *
- * 2026 (inspected 2026-11-13): SEX is GENDER, and the single percentage column
- * is split in two, so TOTAL ELECTORS moves from column 14 to column 15:
- * …, TOTAL, OVER VALID VOTES + NOTA, OVER TOTAL ELECTORS, TOTAL ELECTORS.
- * Reserved seats print their AC NAME with a suffix, "PONNERI (SC)"; the suffix
- * is split off and kept so it can be checked against the summary sheet. The
- * NOTA line is printed "<rank> Nota". The TURN OUT row prints "-" in the first
- * percentage column.
- *
- * CANDIDATE NAME is printed as "<rank> <name>", for example "1 GOVINDARAJAN T.J".
- * That leading integer is the file's rank. It counts the NOTA line too, so a
- * candidate after NOTA keeps the printed number (1, 2, 4, …) and the sequence
- * skips. There is no separate rank column.
- *
- * NOTA is a line whose name is "<rank> NOTA" and whose party is NOTA. It has
- * no sex, age, or category. Each constituency then has a TURN OUT row whose
- * GENERAL, POSTAL, and TOTAL cells are the printed constituency totals. The
- * sheet ends with one GRAND TOTAL row, a blank row, and a disclaimer.
- *
- * 2016 uses a flat layout with no state column, rank, TURN OUT or GRAND TOTAL
- * row; `parse-detailed-results-flat.ts` reads it.
- */
-
 export interface VoteBreakdown {
   readonly generalVotes: number | null;
   readonly postalVotes: number | null;
@@ -44,19 +13,15 @@ export interface VoteBreakdown {
 
 export interface ParsedCandidate {
   readonly name: string;
-  /** Null when the name cell has no "<rank> <name>" prefix. */
   readonly fileRank: number | null;
   readonly sex: string | null;
   readonly age: number | null;
   readonly category: string | null;
   readonly partyAbbreviation: string;
-  /** The election symbol as printed; null when the layout has no SYMBOL column. */
   readonly symbol: string | null;
   readonly votes: VoteBreakdown;
   readonly sourceSheet: string;
-  /** The spreadsheet row, or for a PDF the line on `sourcePage`. */
   readonly sourceRow: number;
-  /** Set only for a PDF source: the 1-based page in the file. */
   readonly sourcePage?: number;
 }
 
@@ -66,7 +31,6 @@ export interface ParsedTotal extends VoteBreakdown {
   readonly sourcePage?: number;
 }
 
-/** Where a constituency heading is printed. */
 export interface ParsedLocation {
   readonly sourceSheet: string;
   readonly sourceRow: number;
@@ -75,23 +39,15 @@ export interface ParsedLocation {
 
 export interface ParsedConstituencyResult {
   readonly number: number;
-  /** The AC NAME without a "(SC)" or "(ST)" suffix. */
   readonly name: string;
-  /** The reservation printed as a name suffix, or null when the name has none. */
   readonly reservationSuffix: Reservation | null;
   readonly electors: number | null;
-  /**
-   * The NOTA line. Number, name, electors, and NOTA votes are all on this row.
-   * Null before NOTA existed (2013).
-   */
   readonly nota: ParsedTotal | null;
-  /** The heading line, cited when there is no NOTA line. */
   readonly heading?: ParsedLocation;
   readonly candidates: readonly ParsedCandidate[];
   readonly printedTotal: ParsedTotal;
 }
 
-/** A constituency listed with every vote cell blank: its poll was adjourned. */
 export interface AdjournedConstituency {
   readonly number: number;
   readonly name: string;
@@ -102,9 +58,7 @@ export interface AdjournedConstituency {
 export interface ParsedDetailedResults {
   readonly sheet: string;
   readonly constituencies: readonly ParsedConstituencyResult[];
-  /** Null when the layout prints no GRAND TOTAL row (2016). */
   readonly grandTotal: ParsedTotal | null;
-  /** Constituencies listed without votes. Always empty in the TURN OUT layouts. */
   readonly adjourned: readonly AdjournedConstituency[];
 }
 
@@ -154,7 +108,6 @@ const RANKED_NAME = /^(\d+)\s+(\S(?:.*\S)?)$/;
 
 interface OpenConstituency {
   readonly number: number;
-  /** The AC NAME cell as printed, suffix included. */
   readonly printedName: string;
   readonly name: string;
   readonly reservationSuffix: Reservation | null;

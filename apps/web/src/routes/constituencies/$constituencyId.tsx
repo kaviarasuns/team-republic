@@ -24,7 +24,6 @@ function ConstituencyResultPage() {
     [constituencyId],
   );
   const result = useAtomValue(resultAtom);
-  // Back to the list for this constituency's election, not the latest one.
   const backSearch = AsyncResult.isSuccess(result) ? { election: result.value.election.id } : {};
 
   return (

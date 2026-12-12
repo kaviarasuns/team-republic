@@ -40,10 +40,6 @@ import { displayName } from "../lib/names.ts";
 
 type Layer = "party" | "margin";
 
-/**
- * `?election=<id>` picks the year (latest when absent), `layer` picks the
- * colouring, and `seat=<AC number>` keeps the selected constituency.
- */
 export interface MapSearch {
   readonly election?: ElectionId | undefined;
   readonly layer?: Layer | undefined;
@@ -78,7 +74,6 @@ function MapPage() {
   const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
   const result = useAtomValue(mapAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
-  // Bye-elections cover one seat each and never colour the map.
   const onMap =
     data !== null && data.election.kind === "general" && data.election.year >= FIRST_MAP_YEAR;
 
@@ -297,7 +292,6 @@ function Swatch({ color }: { color: string }) {
   );
 }
 
-/** Seats per party this year. It is the text version of the party colours. */
 function PartyLegend({
   data,
   featured,
@@ -396,10 +390,6 @@ function MarginLegend({ data, locale }: { data: ElectionMapData; locale: Locale 
   );
 }
 
-/**
- * The margin as a share of the vote. A real margin that rounds to 0.00% (a
- * 1-vote win) reads as "< 0.01%" so it never looks like a tie.
- */
 function marginPercent(outcome: ConstituencyOutcome, locale: Locale): string {
   const share = outcome.marginShare ?? 0;
   if (share === 0 && outcome.margin !== null && outcome.margin > 0) {

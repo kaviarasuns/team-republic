@@ -1,12 +1,5 @@
-/**
- * Reads the member table of an English Wikipedia "Nth Tamil Nadu Assembly"
- * article: constituency number, then the constituency link, then the member
- * link, one table cell per line. Only rows in exactly that shape are read.
- */
-
 export interface AssemblyMember {
   readonly constituencyNumber: number;
-  /** The linked article title, e.g. "T. J. Example". */
   readonly memberTitle: string;
 }
 
@@ -14,11 +7,6 @@ const NUMBER_CELL = /^\|\s*(\d{1,3})\s*$/;
 const CONSTITUENCY_CELL = /^\|\s*\[\[[^\]|]*Assembly constituency[^\]]*\]\]/i;
 const MEMBER_CELL = /^\|\s*(?:[a-z]+\s*=\s*"?[^|]*"?\s*\|\s*)?\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]/i;
 
-/**
- * Every member row, in table order. A constituency number listed twice (a
- * bye-election row, say) keeps only its first member; later members are
- * returned in `repeats` for the caller to report.
- */
 export const parseAssemblyMembers = (
   wikitext: string,
   constituencyCount: number,

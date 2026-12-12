@@ -134,7 +134,6 @@ export const ElectionRepositoryDrizzle = Layer.effect(
   ElectionRepository,
   Effect.gen(function* () {
     const db = yield* Database;
-    // Repository reads are infallible to callers; a database failure is a defect.
     const run = <A, E>(query: Effect.Effect<A, E>) => query.pipe(Effect.orDie);
 
     const selectCandidacies = () =>

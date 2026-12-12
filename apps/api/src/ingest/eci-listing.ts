@@ -1,31 +1,19 @@
 import { ingestFail } from "./errors.ts";
 import type { ListingSource } from "./elections.ts";
 
-/** One XLSX report in an ECI listing. */
 export interface ListedReport {
-  /** The report title as listed, for example "10- Detailed Results". */
   readonly title: string;
-  /** The published file name, a single path segment ending in .xlsx. */
   readonly fileName: string;
   readonly downloadUrl: string;
 }
 
 export interface ParsedListing {
-  /** The election name ECI prints above the report list. */
   readonly electionName: string;
-  /** XLSX reports keyed by title. */
   readonly reports: ReadonlyMap<string, ListedReport>;
-  /**
-   * Every listed file keyed by file name, PDF included (old-site listings
-   * only; the report index lists XLSX files alone). A name listed more than
-   * once is left out and named in `repeatedFileNames` instead, so only a
-   * lookup by that name fails.
-   */
   readonly files: ReadonlyMap<string, ListedReport>;
   readonly repeatedFileNames: ReadonlySet<string>;
 }
 
-/** Files keyed by name, leaving out (and returning) names listed more than once. */
 const indexFiles = (entries: readonly ListedReport[]) => {
   const files = new Map<string, ListedReport>();
   const repeatedFileNames = new Set<string>();
@@ -75,12 +63,6 @@ const addReport = (reports: Map<string, ListedReport>, report: ListedReport) => 
   reports.set(report.title, report);
 };
 
-/**
- * `old-site-statistical-report-data`: `title_headline`, then
- * `results.data[0].document_attach[]` with `record_realname` and
- * `record_location`. Each report appears once as PDF and once as XLSX; only
- * the XLSX entries are kept, titled by the file name without ".xlsx".
- */
 const parseOldSite = (body: unknown): ParsedListing => {
   const record = asRecord(body, "the response");
   const electionName = nonEmptyString(record.title_headline, "title_headline");
@@ -110,11 +92,6 @@ const parseOldSite = (body: unknown): ParsedListing => {
   return { electionName, reports, ...indexFiles(listed) };
 };
 
-/**
- * `election-result?category_id=…`: `success`, `title_headline`, then
- * `results[]` with one `title` and one `xlsx_url` per report. The file name is
- * the last segment of `xlsx_url`. A report without an XLSX file is skipped.
- */
 const parseReportIndex = (body: unknown): ParsedListing => {
   const record = asRecord(body, "the response");
   if (record.success !== true) ingestFail("ECI listing: success is not true");
@@ -149,6 +126,5 @@ const parseReportIndex = (body: unknown): ParsedListing => {
   return { electionName, reports, ...indexFiles([...reports.values()]) };
 };
 
-/** Reads an ECI listing response. Throws IngestError when the shape is not the expected one. */
 export const parseListing = (kind: ListingSource["kind"], body: unknown): ParsedListing =>
   kind === "old-site" ? parseOldSite(body) : parseReportIndex(body);

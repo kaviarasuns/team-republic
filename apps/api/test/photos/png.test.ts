@@ -4,7 +4,6 @@ import { prepareImage } from "../../src/photos/store-photo.ts";
 
 const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/** A chunk with a zero CRC; nothing here checks CRCs, the bytes are copied as-is. */
 const chunk = (type: string, data: number[]) => [
   (data.length >>> 24) & 0xff,
   (data.length >>> 16) & 0xff,
@@ -18,7 +17,6 @@ const chunk = (type: string, data: number[]) => [
   0,
 ];
 
-// IHDR: width 212, height 238, bit depth 8, colour type 2, then three zero bytes.
 const ihdr = chunk("IHDR", [0, 0, 0, 212, 0, 0, 0, 238, 8, 2, 0, 0, 0]);
 const idat = chunk("IDAT", [0x78, 0x9c, 0x01, 0x02]);
 const iend = chunk("IEND", []);

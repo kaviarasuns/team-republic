@@ -1,24 +1,9 @@
-/**
- * Reads the affidavit links on a candidate's ECI affidavit portal profile
- * (`/show-profile/…`). The page also prints the candidate's address and
- * family names; this parser never reads them.
- *
- * Each affidavit block holds a hidden `pdfUrl<id>` input with an encrypted
- * token. The portal's own "Download" button posts to a download counter and
- * then opens `/affidavit-pdf-download/<token>`; we open that URL directly and
- * do not touch the counter. Counter affidavits (filed by someone else about
- * the candidate) are counted but not read.
- */
 import { AFFIDAVIT_ORIGIN, decodeHtml } from "../photos/eci-affidavit-listing.ts";
 
 export interface ProfileAffidavit {
-  /** The portal's numeric affidavit id, stable across visits. */
   readonly affidavitId: string;
-  /** The block heading: "Affidavit", "Affidavit 1", "Affidavit 2", ... */
   readonly label: string;
-  /** Direct link to the PDF. The token inside may differ on each visit. */
   readonly pdfUrl: string;
-  /** "Affidavit Uploaded On" as an ISO timestamp (IST), or null when unreadable. */
   readonly uploadedAt: string | null;
 }
 
@@ -42,7 +27,6 @@ const MONTHS = [
   "december",
 ];
 
-/** "4th April, 2026 20:32:52" → "2026-04-04T20:32:52+05:30". */
 export const parseUploadedOn = (text: string): string | null => {
   const match =
     /^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+),?\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/i.exec(
@@ -55,7 +39,6 @@ export const parseUploadedOn = (text: string): string | null => {
   return `${match[3]}-${pad(month + 1)}-${pad(match[1]!)}T${match[4]}:${match[5]}:${match[6]}+05:30`;
 };
 
-/** Laravel encrypted payloads are base64 JSON: letters, digits, `+/=` only. */
 const TOKEN = /^[A-Za-z0-9+/=]{20,4000}$/;
 
 export const affidavitPdfUrl = (token: string): string =>
@@ -86,10 +69,6 @@ export const parseProfilePage = (html: string): ProfilePage => {
   return { affidavits, counterAffidavits };
 };
 
-/**
- * The affidavit to read when a profile lists several (one per nomination
- * set, or a revised one): the latest upload, then the highest portal id.
- */
 export const latestAffidavit = (
   affidavits: ReadonlyArray<ProfileAffidavit>,
 ): ProfileAffidavit | null => {

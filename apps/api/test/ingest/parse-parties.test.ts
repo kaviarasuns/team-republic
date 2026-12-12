@@ -2,8 +2,6 @@ import { describe, expect, it } from "@effect/vitest";
 import { newWorkbook } from "../../src/ingest/excel.ts";
 import { parseParties } from "../../src/ingest/parse-parties.ts";
 
-// Synthetic fixture. These names and numbers are not election results.
-
 const addParties2026 = (allPartiesCount: number) => {
   const workbook = newWorkbook();
   const sheet = workbook.addWorksheet("Worksheet");

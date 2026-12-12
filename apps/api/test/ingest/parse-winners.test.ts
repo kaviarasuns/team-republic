@@ -2,8 +2,6 @@ import { describe, expect, it } from "@effect/vitest";
 import { newWorkbook } from "../../src/ingest/excel.ts";
 import { parseWinners } from "../../src/ingest/parse-winners.ts";
 
-// Synthetic fixture. These names and numbers are not election results.
-
 const HEADER_2026 = [
   "SR No.",
   "STATE/UT",

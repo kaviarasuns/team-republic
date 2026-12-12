@@ -16,7 +16,6 @@ export interface NewPhoto {
   readonly source: t.PhotoSourceKind;
   readonly sourcePageUrl: string;
   readonly fileUrl: string;
-  /** The original JPEG or PNG bytes; metadata is stripped before storing. */
   readonly bytes: Uint8Array;
   readonly licenceCode: string;
   readonly licenceUrl: string | null;
@@ -30,10 +29,6 @@ export interface NewPhoto {
   readonly permissionDocRef: string | null;
 }
 
-/**
- * Strips metadata and reads the size. Some files on the ECI portal are PNGs
- * with a .jpg name, so the format is taken from the bytes, not the URL.
- */
 export const prepareImage = (bytes: Uint8Array) => {
   if (isPng(bytes)) {
     const stripped = stripPngMetadata(bytes);
@@ -46,13 +41,6 @@ export const prepareImage = (bytes: Uint8Array) => {
 export const sha256Of = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
 
-/**
- * Strips metadata, stores our copy in object storage under its SHA-256, and
- * inserts or replaces the candidacy's photo from this source. A photo whose
- * bytes have an open or upheld report stays hidden, so re-running an import
- * never brings a taken-down photo back. Staff decisions (reviewed/rejected)
- * on an unchanged photo are kept.
- */
 export const storePhoto = (photo: NewPhoto) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -65,7 +53,6 @@ export const storePhoto = (photo: NewPhoto) =>
           message: `not a usable JPEG or PNG (${cause instanceof Error ? cause.message : String(cause)})`,
         }),
     });
-    // Reports are keyed by the original bytes' hash as well, so either form is caught.
     const originalSha = sha256Of(photo.bytes);
     const sha256 = sha256Of(prepared.stripped);
     const storageKey = `photos/${photo.source}/${sha256}.${prepared.extension}`;
@@ -126,7 +113,6 @@ export const storePhoto = (photo: NewPhoto) =>
       attributionRequired: photo.attributionRequired,
       shareAlike: photo.shareAlike,
       modified: photo.modified,
-      // A person's decision on these exact bytes outlives a re-import.
       commercialOk:
         unchanged && previous.reviewStatus !== "auto" ? previous.commercialOk : photo.commercialOk,
       reviewStatus:

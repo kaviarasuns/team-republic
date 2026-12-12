@@ -2,6 +2,16 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   lint: {
+    jsPlugins: ["./lint/no-comments.js"],
+    rules: {
+      "team-republic/no-comments": "error",
+    },
+    overrides: [
+      {
+        files: ["**/*.gen.ts"],
+        rules: { "team-republic/no-comments": "off" },
+      },
+    ],
     ignorePatterns: [
       "**/dist/**",
       "**/node_modules/**",

@@ -7,7 +7,6 @@ export class SystemGroup extends HttpApiGroup.make("system").add(
   }),
 ) {}
 
-/** Public, documented HTTP routes. Our own apps use Effect RPC instead. */
 export class PublicApi extends HttpApi.make("public").add(SystemGroup) {}
 
 const SystemLive = HttpApiBuilder.group(PublicApi, "system", (handlers) =>

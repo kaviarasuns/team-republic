@@ -22,7 +22,6 @@ import { cachedFetch, photoCacheRoot } from "./fetch.ts";
 import { matchConstituency, squash } from "./match.ts";
 import { PhotoImportError, storePhoto } from "./store-photo.ts";
 
-/** Our election id → the ECI affidavit portal's election code. */
 export const ECI_AFFIDAVIT_ELECTIONS: ReadonlyArray<{
   readonly electionId: string;
   readonly eciElection: string;
@@ -34,7 +33,6 @@ export const ECI_AFFIDAVIT_ELECTIONS: ReadonlyArray<{
 export const ECI_PHOTO_CREDIT =
   "Photo submitted by the candidate to the Election Commission of India (affidavit.eci.gov.in).";
 
-/** Pause between listing pages, to stay a light load on the portal. */
 const PAGE_DELAY = "250 millis";
 const PHOTO_CONCURRENCY = 3;
 
@@ -181,7 +179,6 @@ export const importEciElection = (
       }
     }
 
-    // Profile links: replace this election's rows with what the crawl found today.
     const checkedAt = new Date();
     const candidacyIds = candidacies.map((row) => row.candidacyId);
     yield* db.transaction((tx) =>

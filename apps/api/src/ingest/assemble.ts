@@ -11,72 +11,29 @@ import { abbreviationKey, checkSameParty, storedAbbreviation } from "./party-ide
 import type { ParsedWinner } from "./parse-winners.ts";
 import { CONSTITUENCY_COUNT, type KnownGaps } from "./elections.ts";
 
-/**
- * Joins the four workbooks and checks them before anything is written.
- *
- * The 2021 successful-candidates file has no AC number. The number used in
- * the comparison is the Detailed Results number of the constituency whose
- * name matches exactly (ignoring case for a listing marked `ignoreCase`,
- * such as 2011's title-case list). A name that does not match is an error, not a fuzzy
- * match, and a name printed for two ACs is an error. When the file prints the
- * AC number (2026), the row is joined on the number and the name must still
- * match; two ACs may then share a name (2026 prints AC 50 and AC 185 both as
- * "TIRUPPATTUR"). Its winner votes, runner-up party and
- * votes, and margin must then equal the Detailed Results figures.
- *
- * A "(SC)" or "(ST)" suffix on the Detailed Results name must equal the
- * summary sheet reservation.
- *
- * Reservation is read from the constituency-summary sheet. Electors and NOTA
- * in that sheet must equal the Detailed Results figures. The stored
- * constituency cites the Detailed Results NOTA row, which is the single row
- * that prints the AC number, the AC name, total electors, and NOTA votes.
- * The summary sheet is the only place the reservation is printed; the schema
- * has one source pointer per constituency, so that second row is not stored.
- *
- * Without a summary sheet (2016) the reservation is the printed name suffix,
- * or null when there is none, and the district is null.
- *
- * Every number from 1 to 234 is either a constituency with a result or one in
- * `knownGaps.pollAdjourned`, which must be exactly the ACs listed without
- * votes. The other known gaps are also exact: an AC in `winnersListOmits`
- * must be missing from the successful-candidates list and every other result
- * must be in it.
- *
- * When the file prints no rank, candidates are ranked by total votes; equal
- * votes share a rank (1, 2, 3, 3, 5). A tie for first place is an error.
- */
-
 export interface AssembledCandidate {
   readonly nameEn: string;
   readonly sex: string | null;
   readonly age: number | null;
   readonly category: string | null;
-  /** The election symbol as printed; null when the source prints none. */
   readonly symbol: string | null;
-  /** The `key` of an AssembledParty; null for an independent (party abbreviation IND). */
   readonly partyKey: string | null;
   readonly generalVotes: number | null;
   readonly postalVotes: number | null;
   readonly totalVotes: number;
   readonly rank: number;
   readonly isWinner: boolean;
-  /** Null for a PDF source. */
   readonly sourceSheet: string | null;
-  /** The spreadsheet row, or the line on the PDF page. */
   readonly sourceRow: number;
-  /** The 1-based PDF page; null for a spreadsheet. */
   readonly sourcePage: number | null;
 }
 
 export interface AssembledConstituency {
   readonly number: number;
   readonly nameEn: string;
-  /** Null when no file prints it (2016 general seats). */
   readonly reservation: Reservation | null;
   readonly districtEn: string | null;
   readonly electors: number | null;
-  /** Null before NOTA existed (2013). */
   readonly notaVotes: number | null;
   readonly sourceSheet: string | null;
   readonly sourceRow: number;
@@ -85,12 +42,7 @@ export interface AssembledConstituency {
 }
 
 export interface AssembledParty {
-  /** `party.key`: see party-identity.ts. */
   readonly key: string;
-  /**
-   * The abbreviation shown, after RENAMED_ABBREVIATIONS. Null for a
-   * bye-election party no configured parties list abbreviates.
-   */
   readonly abbreviation: string | null;
   readonly nameEn: string;
   readonly sourceSheet: string | null;
@@ -98,7 +50,6 @@ export interface AssembledParty {
   readonly sourcePage: number | null;
 }
 
-/** Sheet, row and page for a stored row: a PDF location has no sheet. */
 export const locationOf = (source: {
   readonly sourceSheet: string;
   readonly sourceRow: number;
@@ -117,11 +68,9 @@ export interface ResultSources {
   readonly detailed: ParsedDetailedResults;
   readonly parties: readonly ParsedParty[];
   readonly winners: readonly ParsedWinner[];
-  /** Null when ECI publishes no constituency-summary XLSX for the year. */
   readonly summaries: readonly ParsedConstituencySummary[] | null;
 }
 
-/** The `party.key` of a party abbreviation printed in Detailed Results. */
 const partyKeyFor = (
   abbreviation: string,
   partyByAbbreviation: ReadonlyMap<string, ParsedParty>,
@@ -180,10 +129,6 @@ const ranksFor = (candidates: readonly ParsedCandidate[], where: string): number
   );
 };
 
-/**
- * Ranks by votes, most first; equal votes share a rank (1, 2, 3, 3, 5). A tie
- * for first place is an error: the file would not say who won.
- */
 export const competitionRanks = (votes: readonly number[], where: string): number[] => {
   const order = votes.map((total, index) => ({ index, votes: total }));
   order.sort((left, right) => right.votes - left.votes || left.index - right.index);
@@ -202,7 +147,6 @@ export const competitionRanks = (votes: readonly number[], where: string): numbe
   return ranks;
 };
 
-/** Compares the votes, runner-up and margin the successful-candidates file prints, when it prints them. */
 const checkListedFigures = (
   listed: ParsedWinner,
   winner: ParsedCandidate,
@@ -244,7 +188,6 @@ const checkListedFigures = (
 const sortedNumbers = (numbers: Iterable<number>) =>
   [...numbers].sort((left, right) => left - right);
 
-/** Fails unless the two sets hold the same numbers. */
 const sameNumbers = (found: Iterable<number>, expected: Iterable<number>, what: string) => {
   const left = sortedNumbers(new Set(found));
   const right = sortedNumbers(new Set(expected));
@@ -253,7 +196,6 @@ const sameNumbers = (found: Iterable<number>, expected: Iterable<number>, what: 
   }
 };
 
-/** Exact match, or a match ignoring case when the listing prints another case. */
 const sameName = (printed: string, listed: string, ignoreCase: boolean): boolean =>
   ignoreCase ? printed.toUpperCase() === listed.toUpperCase() : printed === listed;
 
@@ -305,7 +247,6 @@ export const assembleResults = (
   const nameByNumber = new Map<number, string>();
   const numberByName = new Map<string, number>();
   const repeatedNames = new Set<string>();
-  /** The same, keyed by the upper-case name, for a listing in another case. */
   const numberByUpperName = new Map<string, number>();
   const repeatedUpperNames = new Set<string>();
   for (const constituency of constituencies) {

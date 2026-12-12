@@ -1,26 +1,12 @@
-/**
- * Decides whether a Wikimedia Commons file may be used, from the licence
- * metadata Commons returns (`imageinfo` with `extmetadata`). The allow-list is
- * the product doc's: public domain, CC0, CC BY and CC BY-SA. GODL-India and
- * PD-India files, and files with personality-rights warnings, are kept for a
- * person to check. Files copied from the ECI affidavit portal are rejected.
- */
-
 export interface CommonsMetadata {
-  /** `extmetadata.License.value`, e.g. "cc-by-sa-4.0", "cc0", "pd". */
   readonly license: string | null;
   readonly licenseShortName: string | null;
   readonly licenseUrl: string | null;
-  /** HTML. */
   readonly artist: string | null;
-  /** HTML. */
   readonly credit: string | null;
-  /** HTML. */
   readonly imageDescription: string | null;
   readonly attributionRequired: boolean;
-  /** `extmetadata.Restrictions.value`, e.g. "personality". */
   readonly restrictions: string | null;
-  /** `extmetadata.UsageTerms.value`. */
   readonly usageTerms: string | null;
 }
 
@@ -37,7 +23,6 @@ const ALLOWED = /^(cc0|pd|cc-by-(2\.0|2\.5|3\.0|4\.0)|cc-by-sa-(2\.0|2\.5|3\.0|4
 
 const ECI_SOURCE = /(eci\.gov\.in|suvidha\.eci|affidavit\.eci)/i;
 
-/** Text of an HTML fragment, collapsed to one line. */
 export const htmlToText = (html: string): string =>
   html
     .replace(/<[^>]*>/g, " ")
@@ -100,7 +85,6 @@ export const judgeCommonsFile = (meta: CommonsMetadata): CommonsVerdict => {
   };
 };
 
-/** "Photo: <author>, <licence>, via Wikimedia Commons". */
 export const commonsCredit = (meta: CommonsMetadata): string => {
   const author = meta.artist === null ? "" : htmlToText(meta.artist);
   const licence = meta.licenseShortName === null ? "" : htmlToText(meta.licenseShortName);

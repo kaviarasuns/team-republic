@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { initials } from "../src/i18n.ts";
 
-// Synthetic names in the shapes the ECI files print.
 describe("initials", () => {
   it("takes the first letter of the first two words", () => {
     expect(initials({ en: "Velmani. K", ta: null }, "en")).toBe("VK");

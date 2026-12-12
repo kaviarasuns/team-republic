@@ -3,7 +3,6 @@ import { FetchHttpClient } from "effect/http";
 import { OtlpSerialization, OtlpTracer } from "effect/observability";
 import { TelemetryConfig } from "./config.ts";
 
-/** Exports traces over OTLP/HTTP when OTEL_EXPORTER_OTLP_ENDPOINT is set; otherwise a no-op. */
 export const TelemetryLive = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* TelemetryConfig;

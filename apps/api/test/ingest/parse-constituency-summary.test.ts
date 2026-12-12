@@ -3,8 +3,6 @@ import type { Worksheet } from "exceljs";
 import { newWorkbook } from "../../src/ingest/excel.ts";
 import { parseConstituencySummaries } from "../../src/ingest/parse-constituency-summary.ts";
 
-// Synthetic fixture. These names and numbers are not election results.
-
 const fillSummary = (sheet: Worksheet, headline: string, electors: number, nota: number) => {
   sheet.getRow(2).getCell(1).value = "State/UT";
   sheet.getRow(2).getCell(2).value = "S22-Tamil Nadu";

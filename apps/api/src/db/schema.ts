@@ -17,25 +17,18 @@ import {
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-/**
- * One file exactly as we fetched it. Every stored figure points at a row here,
- * plus the sheet/row or page inside the file where the figure is printed.
- */
 export const sourceDocument = pgTable(
   "source_document",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     publisher: text("publisher").notNull(),
     title: text("title").notNull(),
-    /** Public page a reader can open to find this file. */
     landingUrl: text("landing_url").notNull(),
-    /** Direct URL the bytes were downloaded from. */
     downloadUrl: text("download_url").notNull(),
     fileName: text("file_name").notNull(),
     mediaType: text("media_type").notNull(),
     sha256: text("sha256").notNull(),
     byteSize: integer("byte_size").notNull(),
-    /** Key of the archived copy in object storage. */
     storageKey: text("storage_key").notNull(),
     licenceNote: text("licence_note").notNull(),
     retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
@@ -47,16 +40,10 @@ export const sourceDocument = pgTable(
 export const election = pgTable(
   "election",
   {
-    /** Stable slug, e.g. `tn-ae-2021`. */
     id: text("id").primaryKey(),
     kind: text("kind", { enum: ["general", "bye"] }).notNull(),
     stateCode: text("state_code").notNull(),
     year: integer("year").notNull(),
-    /**
-     * For a bye-election: the general election whose Assembly term it falls
-     * in. Its winner replaces that election's winner for the same AC number
-     * as the sitting member. Null for a general election.
-     */
     termElectionId: text("term_election_id").references((): AnyPgColumn => election.id),
     nameEn: text("name_en"),
     nameTa: text("name_ta"),
@@ -72,7 +59,6 @@ export const election = pgTable(
   ],
 );
 
-/** A delimitation order. Empty until we hold the order document itself. */
 export const delimitation = pgTable("delimitation", {
   id: text("id").primaryKey(),
   nameEn: text("name_en"),
@@ -84,10 +70,6 @@ export const delimitation = pgTable("delimitation", {
   createdAt: createdAt(),
 });
 
-/**
- * A constituency as printed in one election's report. The same seat in two
- * elections is two rows; v1 never joins them.
- */
 export const constituency = pgTable(
   "constituency",
   {
@@ -103,24 +85,18 @@ export const constituency = pgTable(
     districtEn: text("district_en"),
     districtTa: text("district_ta"),
     electors: integer("electors"),
-    /** Votes for None of the Above, as printed. */
     notaVotes: integer("nota_votes"),
     sourceDocumentId: uuid("source_document_id")
       .notNull()
       .references(() => sourceDocument.id),
     sourceSheet: text("source_sheet"),
     sourceRow: integer("source_row"),
-    /** 1-based page in a PDF source; null for a spreadsheet. */
     sourcePage: integer("source_page"),
     createdAt: createdAt(),
   },
   (t) => [unique("constituency_election_number_unique").on(t.electionId, t.number)],
 );
 
-/**
- * Predecessor/successor links across delimitations. Never populated in v1:
- * there is no commercial-safe lineage source yet, and links must not be guessed.
- */
 export const constituencyLineage = pgTable(
   "constituency_lineage",
   {
@@ -141,14 +117,6 @@ export const constituencyLineage = pgTable(
   (t) => [unique("constituency_lineage_pair_unique").on(t.predecessorId, t.successorId)],
 );
 
-/**
- * A party, shared across elections and identified by `key` (see
- * apps/api/src/ingest/party-identity.ts): `abbr:<ABBREVIATION>` for a party
- * an ECI parties list abbreviates, `name:<normalised name>` for a
- * bye-election party none does. ECI has printed one party under two
- * abbreviations and one abbreviation for two parties, so the abbreviation is
- * what is shown, not what identifies the party.
- */
 export const party = pgTable(
   "party",
   {
@@ -162,7 +130,6 @@ export const party = pgTable(
       .references(() => sourceDocument.id),
     sourceSheet: text("source_sheet"),
     sourceRow: integer("source_row"),
-    /** 1-based page in a PDF source; null for a spreadsheet. */
     sourcePage: integer("source_page"),
     createdAt: createdAt(),
   },
@@ -175,7 +142,6 @@ export const party = pgTable(
   ],
 );
 
-/** A person as named in one source row. No cross-election identity resolution in v1. */
 export const candidate = pgTable("candidate", {
   id: uuid("id").primaryKey().defaultRandom(),
   nameEn: text("name_en"),
@@ -183,7 +149,6 @@ export const candidate = pgTable("candidate", {
   createdAt: createdAt(),
 });
 
-/** One candidate standing in one constituency in one election, with the result. */
 export const candidacy = pgTable(
   "candidacy",
   {
@@ -197,16 +162,11 @@ export const candidacy = pgTable(
     candidateId: uuid("candidate_id")
       .notNull()
       .references(() => candidate.id),
-    /** Null for an independent candidate. */
     partyId: uuid("party_id").references(() => party.id),
     status: text("status", { enum: ["contesting", "result"] }).notNull(),
     sex: text("sex"),
     age: integer("age"),
     category: text("category"),
-    /**
-     * The election symbol as the source prints it ("Rising Sun", "Two leaves").
-     * Null when the source prints none (2011 and 2016 reports).
-     */
     symbol: text("symbol"),
     generalVotes: integer("general_votes"),
     postalVotes: integer("postal_votes"),
@@ -218,7 +178,6 @@ export const candidacy = pgTable(
       .references(() => sourceDocument.id),
     sourceSheet: text("source_sheet"),
     sourceRow: integer("source_row"),
-    /** 1-based page in a PDF source; null for a spreadsheet. */
     sourcePage: integer("source_page"),
     createdAt: createdAt(),
   },
@@ -232,11 +191,6 @@ export const candidacy = pgTable(
   ],
 );
 
-/**
- * Figures read from one Form 26 affidavit PDF. Each figure keeps its page
- * number. A null figure was not read (scanned PDF, unclear text); the reason
- * is in the importer's report, and staff can enter it with `affidavits:review`.
- */
 export const affidavit = pgTable(
   "affidavit",
   {
@@ -247,7 +201,6 @@ export const affidavit = pgTable(
     sourceDocumentId: uuid("source_document_id")
       .notNull()
       .references(() => sourceDocument.id),
-    /** The affidavit's id on the ECI portal, when it came from there. */
     portalAffidavitId: text("portal_affidavit_id"),
     assetsRupees: bigint("assets_rupees", { mode: "number" }),
     assetsPage: integer("assets_page"),
@@ -255,19 +208,12 @@ export const affidavit = pgTable(
     liabilitiesPage: integer("liabilities_page"),
     education: text("education"),
     educationPage: integer("education_page"),
-    /**
-     * `unread`: nobody has read the case sections yet. `none_declared`: the
-     * candidate declares no pending case and no conviction (on
-     * `criminal_cases_page`). `declared`: the cases are in
-     * `affidavit_criminal_case`.
-     */
     criminalCasesStatus: text("criminal_cases_status", {
       enum: ["unread", "none_declared", "declared"],
     })
       .notNull()
       .default("unread"),
     criminalCasesPage: integer("criminal_cases_page"),
-    /** `parser` rows are replaced by a re-import; `staff` rows never are. */
     origin: text("origin", { enum: ["parser", "staff"] })
       .notNull()
       .default("parser"),
@@ -286,7 +232,6 @@ export const affidavit = pgTable(
   ],
 );
 
-/** One declared criminal case, with the description as the affidavit writes it. */
 export const affidavitCriminalCase = pgTable(
   "affidavit_criminal_case",
   {
@@ -302,15 +247,9 @@ export const affidavitCriminalCase = pgTable(
   (t) => [index("affidavit_criminal_case_affidavit_idx").on(t.affidavitId)],
 );
 
-/** Where a candidate photo came from, in the order the app prefers them. */
 export const PHOTO_SOURCES = ["candidate_grant", "tnla", "commons", "pib", "eci"] as const;
 export type PhotoSourceKind = (typeof PHOTO_SOURCES)[number];
 
-/**
- * One photo of the candidate in one candidacy, with everything needed to
- * credit it and to decide whether it may be shown (product-doc "Candidate
- * photos"; candidate-photos.md "What to store for each photo").
- */
 export const candidatePhoto = pgTable(
   "candidate_photo",
   {
@@ -319,9 +258,7 @@ export const candidatePhoto = pgTable(
       .notNull()
       .references(() => candidacy.id, { onDelete: "cascade" }),
     source: text("source", { enum: PHOTO_SOURCES }).notNull(),
-    /** The page a reader can open to see the photo where we found it. */
     sourcePageUrl: text("source_page_url").notNull(),
-    /** The URL the bytes were downloaded from, or `file:` for a file staff added. */
     fileUrl: text("file_url").notNull(),
     retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
     mediaType: text("media_type").notNull(),
@@ -329,25 +266,19 @@ export const candidatePhoto = pgTable(
     byteSize: integer("byte_size").notNull(),
     width: integer("width").notNull(),
     height: integer("height").notNull(),
-    /** Key of our resized, metadata-stripped copy in object storage. */
     storageKey: text("storage_key").notNull(),
-    /** SPDX-style code: `CC-BY-SA-4.0`, `CC0-1.0`, `permission-letter`, `none`, ... */
     licenceCode: text("licence_code").notNull(),
     licenceUrl: text("licence_url"),
     authorText: text("author_text"),
-    /** The credit line printed under the photo. */
     creditText: text("credit_text").notNull(),
     attributionRequired: boolean("attribution_required").notNull(),
     shareAlike: boolean("share_alike").notNull().default(false),
-    /** True when our copy is cropped or resized from the original. */
     modified: boolean("modified").notNull().default(false),
     commercialOk: text("commercial_ok", { enum: ["yes", "no", "unknown"] }).notNull(),
     reviewStatus: text("review_status", { enum: ["auto", "reviewed", "rejected"] })
       .notNull()
       .default("auto"),
-    /** Link to the signed grant or permission letter, when there is one. */
     permissionDocRef: text("permission_doc_ref"),
-    /** `hidden` as soon as anyone reports the photo; staff review afterwards. */
     takedownStatus: text("takedown_status", { enum: ["none", "hidden", "removed"] })
       .notNull()
       .default("none"),
@@ -359,12 +290,6 @@ export const candidatePhoto = pgTable(
   ],
 );
 
-/**
- * A "Report this photo" submission. The photo is hidden when the report
- * arrives. The log outlives the photo row: re-ingesting an election replaces
- * its candidacies and photos, so a report also keeps the photo's SHA-256, and
- * the photo importers keep any photo with an open or upheld report hidden.
- */
 export const photoReport = pgTable(
   "photo_report",
   {
@@ -392,16 +317,10 @@ export const photoReport = pgTable(
   ],
 );
 
-/**
- * The candidate's entry on the ECI affidavit portal, matched to a candidacy.
- * Kept separately from photos: the "View on ECI" link is shown even when the
- * ECI photo itself is not.
- */
 export const eciAffidavitEntry = pgTable("eci_affidavit_entry", {
   candidacyId: uuid("candidacy_id")
     .primaryKey()
     .references(() => candidacy.id, { onDelete: "cascade" }),
-  /** The candidate's profile page. ECI issues encrypted tokens; re-checked on every crawl. */
   profileUrl: text("profile_url").notNull(),
   photoUrl: text("photo_url"),
   listedName: text("listed_name").notNull(),
@@ -411,7 +330,6 @@ export const eciAffidavitEntry = pgTable("eci_affidavit_entry", {
   createdAt: createdAt(),
 });
 
-/** Transactional outbox. Workers claim rows with `FOR UPDATE SKIP LOCKED`. */
 export const outbox = pgTable(
   "outbox",
   {
@@ -431,7 +349,6 @@ export const outbox = pgTable(
   ],
 );
 
-// Better Auth core tables (user, session, account, verification).
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

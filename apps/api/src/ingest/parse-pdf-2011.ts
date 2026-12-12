@@ -11,43 +11,12 @@ import type { ParsedParty } from "./parse-parties.ts";
 import type { ParsedWinner } from "./parse-winners.ts";
 import { lineText, type PdfCell, type PdfLine, type PdfPage } from "./pdf-text.ts";
 
-/**
- * The 2011 Tamil Nadu Assembly statistical report: one text PDF ("2011.pdf",
- * 354 pages, inspected 2026-11-30) holding every report that later years
- * publish as separate XLSX files. Three sections are read:
- *
- * - LIST OF PARTICIPATING POLITICAL PARTIES: "n ." | abbreviation | name,
- *   under section labels such as "NATIONAL PARTIES".
- * - LIST OF SUCCESSFUL CANDIDATES: serial | constituency | winner | sex |
- *   party, in no AC order and without AC numbers, in title case. A PARTY WISE
- *   SUMMARY block ends it.
- * - DETAILED RESULTS: per constituency a heading "Constituency <n>. <name>
- *   TOTAL ELECTORS : <n>", one line per candidate (rank | name | sex | age |
- *   category | party | general | postal | total | % of valid votes), and a
- *   "TURNOUT TOTAL:" line with the general, postal and total sums and the
- *   turnout as a % of electors. A name too long for its cell continues on
- *   the next line. The section ends with "GRAND TOTAL:".
- *
- * Every page repeats a running title, the section title, the column header
- * and "Page <n> of <m>"; those lines are skipped by exact text. Any other
- * line that is not one of the shapes above is an error.
- *
- * Checks made here, beyond what assembleResults checks: every candidate's %
- * equals total / turnout total, every turnout % equals turnout total /
- * electors (both to 2 decimals), ranks run 1, 2, 3, … with votes not
- * increasing, and serial numbers in the two lists run 1, 2, 3, ….
- *
- * There was no NOTA in 2011. Each figure cites its 1-based page in the file
- * and its line on that page.
- */
-
 const TITLES = {
   parties: "LIST OF PARTICIPATING POLITICAL PARTIES",
   winners: "LIST OF SUCCESSFUL CANDIDATES",
   detailed: "DETAILED RESULTS",
 } as const;
 
-/** Every section title in the report, so a page is attributed to the right one. */
 const ALL_TITLES = [
   TITLES.parties,
   "OTHER ABBREVIATIONS AND DESCRIPTIONS",
@@ -69,13 +38,11 @@ const PAGE_FOOTER = /^Page \d+ of \d+$/;
 
 interface Located {
   readonly page: number;
-  /** 1-based line on the page. */
   readonly line: number;
   readonly cells: readonly PdfCell[];
   readonly text: string;
 }
 
-/** The section a page starts, or null when it continues the previous one. */
 const sectionOf = (page: PdfPage): Section | null => {
   const found = new Set<Section>();
   for (const line of page.lines) {
@@ -88,7 +55,6 @@ const sectionOf = (page: PdfPage): Section | null => {
   return [...found][0] ?? null;
 };
 
-/** The lines of each section, in page order, with their location. */
 export const splitSections = (pages: readonly PdfPage[]): ReadonlyMap<Section, Located[]> => {
   const sections = new Map<Section, Located[]>();
   let current: Section | null = null;
@@ -118,7 +84,6 @@ const sectionLines = (sections: ReadonlyMap<Section, Located[]>, title: Section)
 
 const at = (line: Located) => `page ${line.page} line ${line.line}`;
 
-/** Splits a line's cells into named columns by left edge. `bounds` are the left edges of columns 2…n. */
 const columns = <K extends string>(
   line: Located,
   names: readonly K[],
@@ -151,7 +116,6 @@ const single = (values: readonly string[], what: string, where: string): string 
 const optional = (values: readonly string[], what: string, where: string): string =>
   values.length === 0 ? "" : single(values, what, where);
 
-/** A percentage printed with two decimals equals part / whole. */
 const checkPercent = (printed: string, part: number, whole: number, where: string) => {
   if (!/^\d+\.\d{2}$/.test(printed))
     ingestFail(`${where}: ${JSON.stringify(printed)} is not a percentage`);
@@ -167,7 +131,6 @@ const PARTY_BOUNDS = [120, 200] as const;
 const PARTY_SECTION_LABEL = /^(?:[A-Z][A-Za-z() ]*PARTIES(?: - OTHER STATES)?|INDEPENDENTS)$/;
 const PARTY_SERIAL = /^(\d+) \.$/;
 
-/** LIST OF PARTICIPATING POLITICAL PARTIES. */
 export const parseParties2011 = (lines: readonly Located[]): ParsedParty[] => {
   const parties: { abbreviation: string; name: string[]; page: number; line: number }[] = [];
   for (const line of lines) {
@@ -221,7 +184,6 @@ export const parseParties2011 = (lines: readonly Located[]): ParsedParty[] => {
 const WINNER_COLUMNS = ["serial", "constituency", "winner", "sex", "party"] as const;
 const WINNER_BOUNDS = [110, 250, 430, 470] as const;
 
-/** LIST OF SUCCESSFUL CANDIDATES, up to the PARTY WISE SUMMARY. */
 export const parseWinners2011 = (lines: readonly Located[]): ParsedWinner[] => {
   const winners: ParsedWinner[] = [];
   for (const line of lines) {
@@ -294,7 +256,6 @@ interface OpenConstituency {
   readonly candidates: (Omit<ParsedCandidate, "name"> & { name: string[]; percent: string })[];
 }
 
-/** DETAILED RESULTS. */
 export const parseDetailed2011 = (lines: readonly Located[]): ParsedDetailedResults => {
   const constituencies: ParsedConstituencyResult[] = [];
   let open: OpenConstituency | null = null;
@@ -413,7 +374,6 @@ export const parseDetailed2011 = (lines: readonly Located[]): ParsedDetailedResu
       age: age === "" ? null : parseCount(age, `${where} age`),
       category,
       partyAbbreviation: single(cells.party, "party", where),
-      // The 2011 report prints no symbol.
       symbol: null,
       votes: { generalVotes: general, postalVotes: postal, totalVotes: total },
       percent: single(cells.percent, "% votes", where),
@@ -429,7 +389,6 @@ export const parseDetailed2011 = (lines: readonly Located[]): ParsedDetailedResu
   return { sheet: TITLES.detailed, constituencies, grandTotal, adjourned: [] };
 };
 
-/** The three reports the importer reads from the 2011 PDF. */
 export const parseReport2011 = (pages: readonly PdfPage[]) => {
   const sections = splitSections(pages);
   return {

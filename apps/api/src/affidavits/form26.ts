@@ -1,29 +1,7 @@
-/**
- * Reads assets, liabilities, education and the criminal-case declaration
- * from the text of a Form 26 affidavit, page by page.
- *
- * It does not guess. A field is read only when its printed line is found
- * once (or repeated with the same figure), every cell on it is a well-formed
- * amount or a "nil" word, and nothing on the next line looks like a wrapped
- * continuation. Anything else leaves the field null and records why in
- * `problems`. The reader never looks at the address, phone, PAN or signature
- * parts of the form.
- *
- * Only a typed (`digital`) PDF is read. A scan's OCR layer, made by the
- * scanner app, can turn one digit into another and still look like a
- * well-formed amount, so nothing is taken from it.
- *
- * Totals follow the form's own lines, summed over every holder column
- * (self, spouse, HUF, dependants):
- * - assets = movable "Gross Total value" + immovable "Total current market value";
- * - liabilities = "Grand total of (all) liabilities".
- */
-
 import { classifyPdf, type PdfKind } from "./pdf-text.ts";
 
 export interface PageFigure {
   readonly rupees: number;
-  /** 1-based PDF page the figure is printed on. */
   readonly page: number;
 }
 
@@ -34,7 +12,6 @@ export type CriminalCaseReading =
 export type TextLayerKind = "none" | "unreadable" | "form26";
 
 export interface Form26Reading {
-  /** `none`: scanned pages only; `unreadable`: text that is not English Form 26 text. */
   readonly textLayer: TextLayerKind;
   readonly textPages: number;
   readonly pageCount: number;
@@ -42,14 +19,11 @@ export interface Form26Reading {
   readonly liabilities: PageFigure | null;
   readonly education: { readonly text: string; readonly page: number } | null;
   readonly criminalCases: CriminalCaseReading;
-  /** One line per field left unread, saying why. */
   readonly problems: ReadonlyArray<string>;
 }
 
-/** A page counts as text when it has at least this many non-space characters. */
 const MIN_TEXT_CHARS = 200;
 
-/** Phrases every English Form 26 prints. A text layer needs most of them. */
 const FORM26_ANCHORS: ReadonlyArray<RegExp> = [
   /form\s*[-–]?\s*(?:no\.?\s*)?26/i,
   /pending\s+criminal\s+case/i,
@@ -61,9 +35,7 @@ const FORM26_ANCHORS: ReadonlyArray<RegExp> = [
 ];
 const MIN_ANCHORS = 5;
 
-/** Above ₹1 lakh crore a figure is far more likely a misread than a declaration. */
 const MAX_PLAUSIBLE_RUPEES = 1e12;
-/** Self, spouse, HUF and up to three dependants. */
 const MAX_HOLDER_COLUMNS = 6;
 const MAX_EDUCATION_CHARS = 240;
 
@@ -78,7 +50,6 @@ const AMOUNT_FORMS: ReadonlyArray<RegExp> = [
 
 type Cell = { readonly kind: "nil" } | { readonly kind: "amount"; readonly rupees: number };
 
-/** Reads one table cell, or returns null when it is neither an amount nor a nil word. */
 export const readAmountCell = (raw: string): Cell | null => {
   const cell = raw
     .trim()
@@ -101,7 +72,6 @@ const splitCells = (text: string): string[] =>
     .map((cell) => cell.trim())
     .filter((cell) => cell !== "" && !/^[:.\-–]+$/.test(cell) && !/^(?:rs\.?|₹|inr)$/i.test(cell));
 
-/** True when a line holds nothing but amount or nil cells (a wrapped row). */
 const isBareAmountLine = (line: string): boolean => {
   const cells = splitCells(line);
   return (
@@ -136,7 +106,6 @@ const readTotalLine = (lines: ReadonlyArray<Line>, at: number, label: RegExp): L
     .replace(/^\s*\(\s*(?:in\s+)?(?:rs\.?|rupees)\s*\)/i, "")
     .replace(/^\s*[:\-–]+/, "");
   const cells = splitCells(rest);
-  // A label with no figures beside it is a heading or a wrapped label: not this line.
   if (cells.length === 0) return null;
   let rupees = 0;
   for (const cell of cells) {
@@ -161,10 +130,6 @@ const readTotalLine = (lines: ReadonlyArray<Line>, at: number, label: RegExp): L
   return { ok: true, figure: { rupees, page: line.page } };
 };
 
-/**
- * Finds the one total printed after `label`. Repeats with the same figure
- * (Part A and the Part B abstract) are fine; different figures are not.
- */
 const readTotal = (
   lines: ReadonlyArray<Line>,
   label: RegExp,
@@ -220,8 +185,6 @@ const readEducation = (
     blanks = 0;
     parts.push(line.text);
   }
-  // Columns (course, institution, year) come out of the text layer interleaved
-  // with their headings; only a plain sentence or list is read.
   if (parts.some((part) => splitCells(part.replace(EDUCATION_INSTRUCTION, " ")).length > 1)) {
     return {
       education: null,
@@ -261,7 +224,6 @@ const readEducation = (
 const PENDING_COUNT = /total\s+number\s+of\s+pending\s+criminal\s+cases/i;
 const CONVICTED_COUNT = /total\s+number\s+of\s+cases\s+in\s+which\s+convicted/i;
 
-/** Reads a count printed after a Part B label: a number, or a nil word. */
 export const readCount = (raw: string): number | null => {
   const text = raw.replace(/^[\s:\-–.|]+/, "").trim();
   if (/^(?:nil|none|no|zero|not\s+applicable|n\.?\s*a\.?)\b/i.test(text)) return 0;
@@ -337,7 +299,6 @@ export const readForm26 = (pages: ReadonlyArray<string>): Form26Reading => {
     movable.figure !== null && immovable.figure !== null
       ? {
           rupees: movable.figure.rupees + immovable.figure.rupees,
-          // The earlier of the two pages; the other total follows in the same section.
           page: Math.min(movable.figure.page, immovable.figure.page),
         }
       : null;
@@ -362,10 +323,6 @@ export const readForm26 = (pages: ReadonlyArray<string>): Form26Reading => {
 export const SCANNER_OCR_PROBLEM =
   "text layer is OCR made by the scanner app; it can misread digits, so nothing is read from it";
 
-/**
- * Reads a whole affidavit PDF: classifies it by its text and its scanned
- * pages, and reads the fields only when it is a typed PDF.
- */
 export const readAffidavitPdf = (
   pages: ReadonlyArray<string>,
   scannedPages: number,

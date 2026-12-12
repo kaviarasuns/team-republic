@@ -9,7 +9,6 @@ export const Route = createFileRoute("/photos")({
   component: PhotosPage,
 });
 
-/** Where candidate photos come from, how to send or report one, and every credit. */
 function PhotosPage() {
   const { locale } = useLocale();
   const L = labels[locale];

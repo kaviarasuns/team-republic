@@ -2,35 +2,11 @@ import type { Row, Workbook, Worksheet } from "exceljs";
 import { cell, parseCount } from "./cell-value.ts";
 import { ingestFail } from "./errors.ts";
 
-/**
- * Sheet "Worksheet" in "3- List of Political Parties Participated.xlsx".
- *
- * Header: PARTY TYPE | ABBREVIATION | PARTY.
- * Data rows are `<serial> | <abbreviation> | <full name>`. Section labels
- * ("NATIONAL PARTIES", "STATE PARTIES", …) occupy column A, sometimes repeated
- * across the merged row. A disclaimer follows the last row.
- *
- * The 2021 list includes IND (Independent) and NOTA (None of the Above) as
- * party rows. The 2026 list leaves both out and ends with a "Summary Table"
- * block of counts per party type. Its "All Parties (Excluding NOTA and
- * Independents)" row must equal the number of party rows read.
- *
- * 2016 ("List Of Political Parties Participated.xlsx", sheet "WorksheetName")
- * has a title row, then Party Type | Party Name | Party Abbreviation: the name
- * comes before the abbreviation, and the type is a code (N national, S state,
- * U registered unrecognised, O other-state, Z independent, Z1 NOTA) instead of
- * a serial number. IND and NOTA are listed. Some abbreviations are printed in
- * mixed case ("ntk", "GokMK") while Detailed Results prints them in capitals
- * ("NTK", "GOKMK"), so this layout's abbreviations are read in upper case; two
- * that differ only in case are an error.
- */
-
 export interface ParsedParty {
   readonly abbreviation: string;
   readonly name: string;
   readonly sourceSheet: string;
   readonly sourceRow: number;
-  /** Set only for a PDF source: the 1-based page in the file. */
   readonly sourcePage?: number;
 }
 
@@ -41,7 +17,6 @@ const PARTY_TYPE_2016 = /^(N|S|U|O|Z|Z1)$/;
 const headerAt = (headerCells: readonly string[], row: Row, rowNumber: number): boolean =>
   headerCells.every((expected, index) => cell(row, index + 1, `row ${rowNumber}`) === expected);
 
-/** The 2016 layout: type code | name | abbreviation. */
 const parse2016 = (
   sheet: Worksheet,
   body: readonly { rowNumber: number; row: Row }[],
@@ -91,7 +66,6 @@ const isDisclaimer = (text: string): boolean =>
 const SUMMARY_TABLE = "Summary Table";
 const ALL_PARTIES = "All Parties (Excluding NOTA and Independents)";
 
-/** Checks the printed party count in the trailing summary table. */
 const checkSummaryTable = (
   rows: readonly { rowNumber: number; row: Row }[],
   parties: readonly ParsedParty[],

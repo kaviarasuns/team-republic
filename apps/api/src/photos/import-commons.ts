@@ -38,7 +38,6 @@ export const COMMONS_ASSEMBLY_PAGES: ReadonlyArray<{
 
 const WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php";
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
-/** Commons serves a resized copy; 480px wide is plenty for a profile photo. */
 const THUMB_WIDTH = 480;
 const BATCH = 50;
 
@@ -67,7 +66,6 @@ const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : [
 
 const str = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
-/** `extmetadata.X.value` as a string, or null. */
 const meta = (ext: Record<string, unknown>, key: string): string | null =>
   str(asRecord(ext[key]).value);
 
@@ -77,7 +75,6 @@ const chunks = <A>(values: ReadonlyArray<A>, size: number): A[][] => {
   return out;
 };
 
-/** Lead images of these articles, following redirects. Title → "File name.jpg". */
 const leadImages = (titles: ReadonlyArray<string>, refresh: boolean) =>
   Effect.gen(function* () {
     const images = new Map<string, string>();
@@ -95,7 +92,6 @@ const leadImages = (titles: ReadonlyArray<string>, refresh: boolean) =>
         refresh,
       );
       const query = asRecord(body.query);
-      // Map every requested title through normalisation and redirects to the final page.
       const finalTitle = new Map<string, string>(batch.map((title) => [title, title]));
       for (const step of [...asArray(query.normalized), ...asArray(query.redirects)]) {
         const from = str(asRecord(step).from);
@@ -182,7 +178,6 @@ const commonsFiles = (fileNames: ReadonlyArray<string>, refresh: boolean) =>
     return files;
   });
 
-/** The member's article title and our winner's name look like the same person. */
 const samePerson = (ourName: string, articleTitle: string): boolean => {
   const title = articleTitle.replace(/\s*\([^)]*\)\s*$/, "");
   return shareLongToken(ourName, title) || nameSimilarity(ourName, title) >= 0.8;
@@ -286,7 +281,6 @@ export const importCommonsElection = (
             attributionRequired: file.metadata.attributionRequired,
             shareAlike: verdict.shareAlike,
             modified: true,
-            // Files that need a person's check stay off the app until staff mark them reviewed.
             commercialOk: verdict.kind === "allowed" ? "yes" : "unknown",
             reviewStatus: "auto",
             permissionDocRef: null,

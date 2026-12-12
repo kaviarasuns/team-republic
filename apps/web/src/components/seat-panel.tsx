@@ -8,7 +8,6 @@ import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { displayName } from "../lib/names.ts";
 import { ConstituencyHeading, ConstituencyResultBody } from "./constituency-result.tsx";
 
-/** Matches the exit transition below (duration-200). */
 const CLOSE_MS = 200;
 
 const iconButton =
@@ -18,11 +17,6 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
 
-/**
- * One constituency's result in a panel over the directory. ↑/↓ (and the two
- * buttons) step through the seats in the order the directory shows them.
- * Escape, the close button and the backdrop close it.
- */
 export function SeatPanel({
   election,
   constituency,
@@ -34,7 +28,6 @@ export function SeatPanel({
 }: {
   election: Election;
   constituency: ConstituencySummary;
-  /** Zero-based place of this seat in the directory order. */
   position: number;
   total: number;
   onStep: (delta: -1 | 1) => void;
@@ -59,17 +52,13 @@ export function SeatPanel({
     closeTimer.current = window.setTimeout(onClose, reduced ? 0 : CLOSE_MS);
   }, [onClose]);
 
-  // A close still sliding out must not fire after the panel is gone (say,
-  // "Open as a page" during the slide): it would navigate back over that page.
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  // Enter from the closed position on the next frame, so the slide runs.
   useEffect(() => {
     const frame = requestAnimationFrame(() => setOpen(true));
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Focus in, page scroll locked while open; both handed back on unmount.
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus({ preventScroll: true });
@@ -123,9 +112,6 @@ export function SeatPanel({
     return () => document.removeEventListener("keydown", onKey);
   }, [canNext, canPrev, onStep, requestClose]);
 
-  // A new seat starts at the top of the panel. Stepping is frequent, so the
-  // content swaps without animation. If the swap removed the focused element
-  // (a candidate link), focus returns to the panel instead of the page behind.
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });

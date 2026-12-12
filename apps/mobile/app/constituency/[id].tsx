@@ -89,10 +89,6 @@ const CandidateRow = ({
   </View>
 );
 
-/**
- * Bye-elections that later filled this seat in the same term. The last winner
- * held it for the rest of the term.
- */
 const LaterByeElections = ({
   entries,
   locale,
