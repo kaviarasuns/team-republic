@@ -66,7 +66,7 @@ pnpm --filter @team-republic/api ingest:tn tn-ae-2016 tn-ae-2021
 pnpm --filter @team-republic/api ingest:tn tn-be-2025-02-ac098   # its term election must be stored first
 ```
 
-The configuration is `apps/api/src/ingest/elections.ts`. Every file is cross-checked before anything is written; a failed check writes nothing. Re-running an election replaces its rows.
+The configuration is `apps/api/src/ingest/elections.ts`. Every file is cross-checked before the database is written; a failed check or a rejected election (such as a bye-election whose term election is not stored) writes no database rows. Downloads already saved in `.cache/sources/` and files already archived in object storage stay, and a re-run reuses them. Re-running an election replaces its rows.
 
 | Election | Id | ECI files | Stored |
 | --- | --- | --- | --- |
@@ -85,7 +85,12 @@ The configuration is `apps/api/src/ingest/elections.ts`. Every file is cross-che
 
 **Bye-elections.** Each is its own election (`kind = 'bye'`) with one constituency, linked to the general election whose Assembly term it falls in (`election.term_election_id`). A constituency result lists the later bye-elections for the same AC number in the same term; the last winner replaces the general-election winner for the rest of the term, so in the current term that winner is the sitting MLA. Bye-elections are never the default election in lists or on the map, and the map's party seat totals count general elections only. The index card prints the full party name only: it is matched (ignoring case and spacing) against the XLSX parties lists of the term election and then the other configured general elections, newest first. A name no list has is stored by name alone, with no abbreviation.
 
-**Parties across years.** Parties are keyed by the abbreviation each report prints, and nothing is joined by guesswork. ECI abbreviates the same party differently over time (2011 prints `AIADMK`, 2016 onward `ADMK`), so those are separate party rows and get separate map colours.
+**Parties across years.** A party is one row across elections, identified by `party.key` (`apps/api/src/ingest/party-identity.ts`), not by the printed abbreviation, because ECI's abbreviations are not stable. Comparing the 2011, 2016, 2021 and 2026 parties lists found, and the importer lists by hand:
+
+- one party under two abbreviations, with the same full name in both lists: `AIADMK`→`ADMK`, `CPM`→`CPI(M)`, `AIPMK`→`AINPMK`, `APEP`→`APNP`, `VTK`→`VATAK`. Each is stored and shown under the later form. Case differences (`MKat`/`MKAT`) are one party.
+- one abbreviation for two parties: `MMKA` is Makkal Manadu Katchi in 2011 and 2016 and Tamizhaga Murpokku Makkal Katchi from 2021. They are separate rows.
+
+When a stored party and a new file share a key but the full names differ (beyond case, punctuation and two known spelling variants), the import stops and names the file to add to the lists. Nothing is joined by guesswork.
 
 **Delimitation.** Every election keeps the constituency names and numbers its own report prints. Nothing is joined across the 1976 or 2008 delimitations. The map draws 2008 boundaries and shows general elections from 2011 on.
 
