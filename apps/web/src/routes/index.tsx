@@ -1,146 +1,561 @@
 import { useAtomValue } from "@effect/atom-react";
-import { constituenciesAtom, formatNumber, labels, localizedName } from "@team-republic/client";
-import type { ConstituencySummary, ElectionId } from "@team-republic/contracts";
+import {
+  electionMapAtom,
+  formatNumber,
+  labels,
+  type Locale,
+  localizedName,
+} from "@team-republic/client";
+import type {
+  ConstituencyId,
+  ConstituencyOutcome,
+  ElectionId,
+  ElectionMap,
+  PartyId,
+} from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { SeatPanel } from "../components/seat-panel.tsx";
 import { YearPicker } from "../components/year-picker.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
+import {
+  filterSeats,
+  groupKind,
+  groupSeats,
+  type ReservationFilter,
+  type SeatGroup,
+  stepSeat,
+} from "../lib/directory.ts";
 import { useLocale } from "../lib/locale.tsx";
+import { featuredParties, partyColor } from "../lib/map-colors.ts";
 import { displayName } from "../lib/names.ts";
 
-/** `?election=<id>` picks a stored election; without it the page shows the latest one. */
+/**
+ * `?election=<id>` picks a stored election (latest when absent); `seat=<id>`
+ * opens that constituency's result in the side panel.
+ */
 export interface ConstituenciesSearch {
-  readonly election?: ElectionId;
+  readonly election?: ElectionId | undefined;
+  readonly seat?: ConstituencyId | undefined;
 }
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): ConstituenciesSearch =>
-    typeof search.election === "string" && search.election !== ""
-      ? { election: search.election as ElectionId }
-      : {},
+  validateSearch: (search: Record<string, unknown>): ConstituenciesSearch => {
+    const result: { election?: ElectionId; seat?: ConstituencyId } = {};
+    if (typeof search.election === "string" && search.election !== "") {
+      result.election = search.election as ElectionId;
+    }
+    if (typeof search.seat === "string" && search.seat !== "") {
+      result.seat = search.seat as ConstituencyId;
+    }
+    return result;
+  },
   component: ConstituenciesPage,
 });
-
-function reservationLabel(
-  constituency: ConstituencySummary,
-  locale: keyof typeof labels,
-): string | null {
-  const reservation = constituency.reservation;
-  if (!reservation) {
-    return null;
-  }
-  return labels[locale].reserved[reservation];
-}
 
 function ConstituenciesPage() {
   const { locale } = useLocale();
   const L = labels[locale];
-  const { election } = Route.useSearch();
+  const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const listAtom = useMemo(() => constituenciesAtom(election), [election]);
-  const result = useAtomValue(listAtom);
-  const [filter, setFilter] = useState("");
-  const shown = AsyncResult.isSuccess(result) ? result.value.election.id : (election ?? null);
+  const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
+  const result = useAtomValue(mapAtom);
+  const data = AsyncResult.isSuccess(result) ? result.value : null;
 
   return (
     <div>
-      <h1 className="mb-1 text-2xl font-semibold text-neutral-900">{L.constituencies}</h1>
-      <YearPicker
-        selected={shown}
-        onSelect={(next) => void navigate({ search: { election: next } })}
-        locale={locale}
-      />
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
+            {L.constituencies}
+          </h1>
+          {data !== null ? (
+            <p className="mt-1 text-sm text-neutral-600">
+              {displayName(data.election.name, locale)} ({data.election.year}) ·{" "}
+              {L.seatCount(formatNumber(data.constituencies.length, locale))}
+            </p>
+          ) : null}
+        </div>
+        <YearPicker
+          className=""
+          selected={data?.election.id ?? search.election ?? null}
+          onSelect={(next) => void navigate({ search: { election: next } })}
+          locale={locale}
+        />
+      </div>
       <AsyncResultView
         result={result}
         locale={locale}
-        onSuccess={(data) => (
-          <>
-            <p className="mb-4 text-sm text-neutral-600">
-              {displayName(data.election.name, locale)} ({data.election.year})
-            </p>
-            <label className="mb-4 block">
-              <span className="sr-only">{L.constituencies}</span>
-              <input
-                type="search"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                placeholder={L.search}
-                className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base shadow-sm"
-                autoComplete="off"
-              />
-            </label>
-            <ConstituencyList
-              constituencies={data.constituencies}
-              filter={filter.trim().toLowerCase()}
-              locale={locale}
-            />
-          </>
-        )}
+        onSuccess={(value) => <Directory data={value} seat={search.seat ?? null} locale={locale} />}
       />
     </div>
   );
 }
 
-function ConstituencyList({
-  constituencies,
-  filter,
+const subscribeMedia = (query: string) => (onChange: () => void) => {
+  const list = window.matchMedia(query);
+  list.addEventListener("change", onChange);
+  return () => list.removeEventListener("change", onChange);
+};
+
+function useMediaQuery(query: string): boolean {
+  const subscribe = useMemo(() => subscribeMedia(query), [query]);
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
+}
+
+const groupId = (key: string) => `group-${key.replace(/\s+/g, "-")}`;
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+
+/**
+ * Every constituency on a few screens: grouped by district (by first letter
+ * until the data has districts), in columns, with an index to jump to a group.
+ * Picking a seat opens its result in a side panel that steps with ↑/↓.
+ */
+function Directory({
+  data,
+  seat,
   locale,
 }: {
-  constituencies: ReadonlyArray<ConstituencySummary>;
-  filter: string;
-  locale: keyof typeof labels;
+  data: ElectionMap;
+  seat: ConstituencyId | null;
+  locale: Locale;
 }) {
-  const filtered = useMemo(() => {
-    if (!filter) {
-      return constituencies;
-    }
-    return constituencies.filter((c) => {
-      const num = String(c.number);
-      const en = c.name.en?.toLowerCase() ?? "";
-      const ta = c.name.ta ?? "";
-      const display = localizedName(c.name, locale)?.toLowerCase() ?? "";
-      return (
-        num.includes(filter) ||
-        en.includes(filter) ||
-        ta.includes(filter) ||
-        display.includes(filter)
-      );
-    });
-  }, [constituencies, filter, locale]);
+  const L = labels[locale];
+  const navigate = useNavigate({ from: Route.fullPath });
+  const [query, setQuery] = useState("");
+  const [reservation, setReservation] = useState<ReservationFilter>("all");
+  const q = query.trim().toLowerCase();
+  const filtering = q !== "" || reservation !== "all";
+  const narrow = useMediaQuery("(max-width: 767px)");
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  if (filtered.length === 0) {
+  const featured = useMemo(() => featuredParties(data.partySeatTotals), [data.partySeatTotals]);
+  const kind = useMemo(() => groupKind(data.constituencies), [data.constituencies]);
+  const allGroups = useMemo(
+    () => groupSeats(data.constituencies, kind, locale),
+    [data.constituencies, kind, locale],
+  );
+  const groups = useMemo(
+    () => groupSeats(filterSeats(data.constituencies, q, reservation, locale), kind, locale),
+    [data.constituencies, kind, locale, q, reservation],
+  );
+  const shownCount = groups.reduce((sum, group) => sum + group.seats.length, 0);
+
+  // ↑/↓ follow the list on screen; a seat outside the filter steps through every seat.
+  const selected = useMemo(
+    () => data.constituencies.find((item) => item.constituency.id === seat) ?? null,
+    [data.constituencies, seat],
+  );
+  const order = useMemo(() => {
+    const visible = groups.flatMap((group) => group.seats.map((item) => item.constituency.id));
+    if (selected !== null && visible.includes(selected.constituency.id)) return visible;
+    return allGroups.flatMap((group) => group.seats.map((item) => item.constituency.id));
+  }, [allGroups, groups, selected]);
+
+  const closeSeat = useCallback(
+    () => void navigate({ search: (prev) => ({ ...prev, seat: undefined }), replace: true }),
+    [navigate],
+  );
+  const step = useCallback(
+    (delta: -1 | 1) => {
+      if (selected === null) return;
+      const next = stepSeat(order, selected.constituency.id, delta);
+      if (next !== null) {
+        void navigate({ search: (prev) => ({ ...prev, seat: next }), replace: true });
+        document
+          .querySelector(`[data-seat="${CSS.escape(next)}"]`)
+          ?.scrollIntoView({ block: "nearest" });
+      }
+    },
+    [navigate, order, selected],
+  );
+
+  // "/" focuses the search, as on most directories.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || seat !== null || isTyping(event.target)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [seat]);
+
+  // The index marks the groups currently on screen.
+  const [visibleGroups, setVisibleGroups] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) =>
+        setVisibleGroups((previous) => {
+          const next = new Set(previous);
+          for (const entry of entries) {
+            const key = (entry.target as HTMLElement).dataset.group ?? "";
+            if (entry.isIntersecting) next.add(key);
+            else next.delete(key);
+          }
+          return next;
+        }),
+      { rootMargin: "-120px 0px 0px 0px" },
+    );
+    document.querySelectorAll("[data-group]").forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [groups, narrow]);
+
+  const jump = (key: string) => {
+    const element = document.getElementById(groupId(key));
+    if (element === null) return;
+    if (element instanceof HTMLDetailsElement) element.open = true;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    element.setAttribute("data-flash", "");
+    window.setTimeout(() => element.removeAttribute("data-flash"), 450);
+  };
+
+  const jumpLabel = kind === "district" ? L.jumpToDistrict : L.jumpToLetter;
+  const shownKeys = new Set(groups.map((group) => group.key));
+
+  return (
+    <>
+      <div className="sticky top-14 z-10 -mx-4 flex flex-wrap items-center gap-2.5 bg-neutral-50 px-4 py-2.5">
+        <label className="relative flex min-w-[12rem] flex-[1_1_16rem] items-center sm:max-w-md">
+          <span className="sr-only">{L.search}</span>
+          <svg
+            className="pointer-events-none absolute left-3 text-neutral-500"
+            width="15"
+            height="15"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden
+          >
+            <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.6" />
+            <path
+              d="M11 11l3.5 3.5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && query !== "") {
+                event.preventDefault();
+                setQuery("");
+              }
+            }}
+            placeholder={L.search}
+            autoComplete="off"
+            spellCheck={false}
+            className="peer h-10 w-full rounded-xl bg-white pr-9 pl-9 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          />
+          <kbd
+            aria-hidden
+            className="pointer-events-none absolute right-2.5 hidden rounded-md bg-neutral-50 px-1.5 py-0.5 font-mono text-[11px] text-neutral-500 shadow-card peer-focus:opacity-0 peer-[:not(:placeholder-shown)]:opacity-0 [@media(pointer:fine)]:block"
+          >
+            /
+          </kbd>
+        </label>
+        <ReservationSwitch value={reservation} onChange={setReservation} locale={locale} />
+        <label className="md:hidden">
+          <span className="sr-only">{jumpLabel}</span>
+          <select
+            value=""
+            onChange={(event) => event.target.value !== "" && jump(event.target.value)}
+            className="h-9 rounded-lg bg-white px-2.5 text-sm font-medium shadow-card"
+          >
+            <option value="">{jumpLabel}</option>
+            {groups.map((group) => (
+              <option key={group.key} value={group.key}>
+                {group.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="text-sm text-neutral-500 tabular-nums" role="status">
+          {filtering ? L.matching(formatNumber(shownCount, locale)) : ""}
+        </span>
+      </div>
+
+      <div className="mt-2 grid items-start gap-7 md:grid-cols-[10.5rem_minmax(0,1fr)]">
+        <nav
+          aria-label={jumpLabel}
+          className="sticky top-[7.5rem] hidden max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain pb-6 md:block"
+        >
+          <p className="mb-1.5 pl-2.5 text-xs font-semibold text-neutral-500">{jumpLabel}</p>
+          <ul>
+            {allGroups.map((group) => {
+              const shown = groups.find((item) => item.key === group.key);
+              return (
+                <li key={group.key}>
+                  <a
+                    href={`#${groupId(group.key)}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      jump(group.key);
+                    }}
+                    aria-disabled={!shownKeys.has(group.key) || undefined}
+                    className={`flex justify-between gap-2 rounded-md px-2.5 py-1 text-[13px] transition-colors duration-150 ease-out hover:bg-neutral-200/60 hover:text-neutral-900 aria-disabled:pointer-events-none aria-disabled:opacity-35 ${
+                      visibleGroups.has(group.key) ? "text-neutral-900" : "text-neutral-500"
+                    }`}
+                  >
+                    <span className="truncate">{group.label}</span>
+                    <span className="tabular-nums">
+                      {formatNumber(shown?.seats.length ?? 0, locale)}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {groups.length === 0 ? (
+          <p className="py-12 text-center text-neutral-600" role="status">
+            {L.noSearchResults}
+          </p>
+        ) : (
+          <div className="gap-4 sm:columns-2 lg:columns-3">
+            {groups.map((group) => (
+              <GroupCard
+                // Remount when filtering flips, so phone accordions open for results and fold back after.
+                key={`${group.key}-${filtering}`}
+                group={group}
+                collapsible={narrow}
+                open={filtering}
+                query={q}
+                selected={seat}
+                featured={featured}
+                locale={locale}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {selected !== null ? (
+        <SeatPanel
+          election={data.election}
+          constituency={selected.constituency}
+          position={order.indexOf(selected.constituency.id)}
+          total={order.length}
+          onStep={step}
+          onClose={closeSeat}
+          locale={locale}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function ReservationSwitch({
+  value,
+  onChange,
+  locale,
+}: {
+  value: ReservationFilter;
+  onChange: (value: ReservationFilter) => void;
+  locale: Locale;
+}) {
+  const L = labels[locale];
+  const options: ReadonlyArray<[ReservationFilter, string, string]> = [
+    ["all", L.all, L.all],
+    ["SC", "SC", L.reserved.SC],
+    ["ST", "ST", L.reserved.ST],
+  ];
+  return (
+    <div
+      role="radiogroup"
+      aria-label={L.reservationFilter}
+      className="inline-flex shrink-0 gap-0.5 rounded-xl bg-neutral-200/70 p-[3px]"
+    >
+      {options.map(([option, text, title]) => (
+        <button
+          key={option}
+          type="button"
+          role="radio"
+          aria-checked={value === option}
+          title={title}
+          onClick={() => onChange(option)}
+          className="h-[30px] rounded-lg px-3 text-sm font-medium whitespace-nowrap text-neutral-600 transition-[background-color,color,box-shadow,transform] duration-150 ease-out-strong hover:text-neutral-900 active:scale-[0.97] aria-checked:bg-white aria-checked:text-neutral-900 aria-checked:shadow-[0_0_0_1px_rgb(0_0_0/0.05),0_1px_2px_rgb(0_0_0/0.08)]"
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function GroupCard({
+  group,
+  collapsible,
+  open,
+  query,
+  selected,
+  featured,
+  locale,
+}: {
+  group: SeatGroup;
+  collapsible: boolean;
+  open: boolean;
+  query: string;
+  selected: ConstituencyId | null;
+  featured: ReadonlyMap<PartyId, string>;
+  locale: Locale;
+}) {
+  const count = (
+    <span className="text-xs text-neutral-500 tabular-nums">
+      {formatNumber(group.seats.length, locale)}
+    </span>
+  );
+  const list = (
+    <ul className="px-1 pb-1.5">
+      {group.seats.map((outcome) => (
+        <li key={outcome.constituency.id}>
+          <SeatRow
+            outcome={outcome}
+            query={query}
+            current={outcome.constituency.id === selected}
+            featured={featured}
+            locale={locale}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+  const card =
+    "mb-3 break-inside-avoid scroll-mt-32 rounded-xl bg-white shadow-card ring-neutral-800 transition-shadow duration-700 ease-out data-[flash]:ring-2 data-[flash]:duration-0 sm:mb-4";
+
+  if (collapsible) {
     return (
-      <p className="text-neutral-600" role="status">
-        {labels[locale].noSearchResults}
-      </p>
+      <details
+        id={groupId(group.key)}
+        data-group={group.key}
+        open={open}
+        className={`group ${card}`}
+      >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 [&::-webkit-details-marker]:hidden">
+          <h2 className="flex-1 text-[13px] font-bold">{group.label}</h2>
+          {count}
+          <svg
+            className="text-neutral-500 transition-transform duration-200 ease-out-strong group-open:rotate-180"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden
+          >
+            <path
+              d="M4 6l4 4 4-4"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </summary>
+        {list}
+      </details>
     );
   }
 
   return (
-    <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">
-      {filtered.map((c) => {
-        const reservation = reservationLabel(c, locale);
-        return (
-          <li key={c.id}>
-            <Link
-              to="/constituencies/$constituencyId"
-              params={{ constituencyId: c.id }}
-              className="flex items-baseline gap-3 px-4 py-3 hover:bg-neutral-50"
-            >
-              <span className="w-10 shrink-0 font-mono text-sm text-neutral-500">
-                {formatNumber(c.number, locale)}
-              </span>
-              <span className="min-w-0 flex-1 font-medium text-neutral-900">
-                {displayName(c.name, locale)}
-              </span>
-              {reservation ? (
-                <span className="shrink-0 text-xs text-neutral-500">{reservation}</span>
-              ) : null}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <section id={groupId(group.key)} data-group={group.key} className={card}>
+      <header className="flex items-baseline justify-between px-3.5 pt-3 pb-1.5">
+        <h2 className="text-[13px] font-bold">{group.label}</h2>
+        {count}
+      </header>
+      {list}
+    </section>
+  );
+}
+
+function SeatRow({
+  outcome,
+  query,
+  current,
+  featured,
+  locale,
+}: {
+  outcome: ConstituencyOutcome;
+  query: string;
+  current: boolean;
+  featured: ReadonlyMap<PartyId, string>;
+  locale: Locale;
+}) {
+  const L = labels[locale];
+  const { constituency, winner } = outcome;
+  const reservation = constituency.reservation;
+  return (
+    <Link
+      from="/"
+      to="/"
+      search={(prev) => ({ ...prev, seat: constituency.id })}
+      data-seat={constituency.id}
+      aria-current={current || undefined}
+      className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1 transition-colors duration-100 ease-out hover:bg-neutral-100 active:bg-neutral-200/70 aria-[current]:bg-neutral-100"
+    >
+      <span className="w-7 shrink-0 text-xs text-neutral-500 tabular-nums">
+        {formatNumber(constituency.number, locale)}
+      </span>
+      <span className="min-w-0 flex-1 truncate font-medium text-neutral-900">
+        <Highlight text={displayName(constituency.name, locale)} query={query} />
+      </span>
+      {reservation === "SC" || reservation === "ST" ? (
+        <span
+          title={L.reserved[reservation]}
+          className="shrink-0 rounded bg-neutral-100 px-1.5 py-px text-[11px] font-semibold text-neutral-600"
+        >
+          {reservation}
+        </span>
+      ) : null}
+      {winner !== null ? (
+        <span
+          className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-500"
+          title={`${L.winner}: ${
+            winner.party !== null
+              ? (localizedName(winner.party.name, locale) ?? winner.party.abbreviation)
+              : L.independent
+          }`}
+        >
+          <span
+            aria-hidden
+            className="size-2 rounded-full"
+            style={{ backgroundColor: partyColor(outcome, featured) }}
+          />
+          {winner.party !== null ? winner.party.abbreviation : L.independentShort}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+function Highlight({ text, query }: { text: string; query: string }): ReactNode {
+  if (query === "" || /^\d+$/.test(query)) return text;
+  const index = text.toLowerCase().indexOf(query);
+  if (index < 0) return text;
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark className="rounded-sm bg-amber-200/70 text-inherit">
+        {text.slice(index, index + query.length)}
+      </mark>
+      {text.slice(index + query.length)}
+    </>
   );
 }
