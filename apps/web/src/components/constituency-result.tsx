@@ -1,8 +1,9 @@
-import { formatNumber, formatPercent, labels, type Locale } from "@team-republic/client";
+import { formatNumber, formatPercent, labels, type Locale, partyText } from "@team-republic/client";
 import type {
   ConstituencyResult,
   ConstituencySummary,
   Election,
+  LaterByeElection,
   ResultRow,
 } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
@@ -66,7 +67,10 @@ export function ConstituencyHeading({
   );
 }
 
-/** Headline figures, then every candidate in rank order, then NOTA. Every number links to its source. */
+/**
+ * Later bye-election winners (when any), headline figures, then every
+ * candidate in rank order, then NOTA. Every number links to its source.
+ */
 export function ConstituencyResultBody({
   data,
   locale,
@@ -84,6 +88,9 @@ export function ConstituencyResultBody({
 
   return (
     <div className="mt-5">
+      {data.laterByeElections.length > 0 ? (
+        <LaterByeElections entries={data.laterByeElections} locale={locale} />
+      ) : null}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-black/[0.07] shadow-card sm:grid-cols-3">
         <div className="col-span-2 min-w-0 bg-white px-3.5 py-3 sm:col-span-1">
           <dt className="text-xs text-neutral-600">{L.winner}</dt>
@@ -92,7 +99,9 @@ export function ConstituencyResultBody({
           </dd>
           {winner !== null ? (
             <dd className="truncate text-xs text-neutral-600">
-              {winner.party !== null ? winner.party.abbreviation : L.independent}
+              {winner.party === null
+                ? L.independent
+                : (winner.party.abbreviation ?? displayName(winner.party.name, locale))}
             </dd>
           ) : null}
         </div>
@@ -139,6 +148,60 @@ export function ConstituencyResultBody({
   );
 }
 
+/**
+ * Bye-elections that later filled this seat in the same term. The last winner
+ * held it for the rest of the term; in the current term, that is the sitting member.
+ */
+function LaterByeElections({
+  entries,
+  locale,
+}: {
+  entries: ReadonlyArray<LaterByeElection>;
+  locale: Locale;
+}) {
+  const L = labels[locale];
+  return (
+    <section
+      aria-label={L.byeElection}
+      className="mb-5 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-neutral-900 shadow-[0_0_0_1px_rgb(217_119_6/0.3)]"
+    >
+      <p>{L.replacedByByeElection}</p>
+      <ul className="mt-2 space-y-1">
+        {entries.map((entry, index) => (
+          <li key={entry.election.id}>
+            <Link
+              to="/constituencies/$constituencyId"
+              params={{ constituencyId: entry.constituencyId }}
+              className="underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-800"
+            >
+              {/* A year, not a count: no digit grouping ("2024", not "2,024"). */}
+              {L.byeElection} {entry.election.year}
+            </Link>
+            {": "}
+            {entry.winner === null ? (
+              L.byeElectionNoWinner
+            ) : (
+              <>
+                <span className="font-medium">{displayName(entry.winner.name, locale)}</span>
+                {" ("}
+                {entry.winner.party === null
+                  ? L.independent
+                  : partyText(entry.winner.party, locale)}
+                {")"}
+              </>
+            )}
+            {index === entries.length - 1 && entry.winner !== null ? (
+              <span className="ml-2 inline-block rounded px-1.5 py-px text-[11px] font-semibold text-neutral-800 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.3)]">
+                {L.restOfTermMember}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
   const L = labels[locale];
   const share = Math.min(100, Math.max(0, row.voteShare));
@@ -169,7 +232,12 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
         <p className="truncate text-xs text-neutral-600">
           {row.party !== null ? (
             <>
-              <span className="font-medium text-neutral-800">{row.party.abbreviation}</span> ·{" "}
+              {row.party.abbreviation === null ? null : (
+                <>
+                  <span className="font-medium text-neutral-800">{row.party.abbreviation}</span>{" "}
+                  ·{" "}
+                </>
+              )}
               {displayName(row.party.name, locale)}
             </>
           ) : (
