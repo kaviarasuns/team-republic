@@ -121,6 +121,20 @@ const AffidavitBlock = ({
     );
   }
 
+  const withPage = (text: string, source: SourceRef) =>
+    source.page == null ? text : `${text} (${L.page(source.page)})`;
+  const notRead = (label: string) => (
+    <Text className="mt-2 text-base text-neutral-900 dark:text-neutral-100">
+      {label}: <Text className="text-neutral-600 dark:text-neutral-400">{L.notReadYet}</Text>
+    </Text>
+  );
+  const cases = affidavit.criminalCases;
+  const anyFigure =
+    affidavit.assets !== null ||
+    affidavit.liabilities !== null ||
+    affidavit.education !== null ||
+    cases.status !== "not_read";
+
   return (
     <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
       <Text
@@ -129,30 +143,50 @@ const AffidavitBlock = ({
       >
         {L.affidavit}
       </Text>
+      {anyFigure && !affidavit.reviewed ? (
+        <Text className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+          {L.affidavitUnreviewed}
+        </Text>
+      ) : null}
       {affidavit.assets !== null ? (
         <Figure
           source={affidavit.assets.source}
-          text={`${L.assets}: ₹${formatNumber(affidavit.assets.rupees, locale)}`}
+          text={withPage(
+            `${L.assets}: ₹${formatNumber(affidavit.assets.rupees, locale)}`,
+            affidavit.assets.source,
+          )}
         />
-      ) : null}
+      ) : (
+        notRead(L.assets)
+      )}
       {affidavit.liabilities !== null ? (
         <Figure
           source={affidavit.liabilities.source}
-          text={`${L.liabilities}: ₹${formatNumber(affidavit.liabilities.rupees, locale)}`}
+          text={withPage(
+            `${L.liabilities}: ₹${formatNumber(affidavit.liabilities.rupees, locale)}`,
+            affidavit.liabilities.source,
+          )}
         />
-      ) : null}
+      ) : (
+        notRead(L.liabilities)
+      )}
       {affidavit.education !== null ? (
         <Figure
           source={affidavit.education.source}
-          text={`${L.education}: ${affidavit.education.declared}`}
+          text={withPage(
+            `${L.education}: ${affidavit.education.declared}`,
+            affidavit.education.source,
+          )}
         />
-      ) : null}
-      {affidavit.criminalCases.length > 0 ? (
+      ) : (
+        notRead(L.education)
+      )}
+      {cases.status === "declared" ? (
         <View className="mt-2">
           <Text className="text-base text-neutral-900 dark:text-neutral-100">
             {L.criminalCases}:
           </Text>
-          {affidavit.criminalCases.map((criminalCase, index) => (
+          {cases.cases.map((criminalCase, index) => (
             <View
               key={index}
               className="mt-2 border-l-2 border-neutral-300 pl-3 dark:border-neutral-700"
@@ -165,18 +199,25 @@ const AffidavitBlock = ({
                 className="text-sm text-neutral-700 underline dark:text-neutral-300"
                 source={criminalCase.source}
               >
-                {L.source}
+                {withPage(L.source, criminalCase.source)}
               </SourceLink>
             </View>
           ))}
         </View>
-      ) : null}
+      ) : cases.status === "none_declared" ? (
+        <Figure
+          source={cases.source}
+          text={withPage(`${L.criminalCases}: ${L.noCasesDeclared}`, cases.source)}
+        />
+      ) : (
+        notRead(L.criminalCases)
+      )}
       <SourceLink
-        accessibilityLabel={`${L.affidavit}: ${L.source}`}
+        accessibilityLabel={L.affidavitPdf}
         className="text-sm text-neutral-700 underline dark:text-neutral-300"
         source={affidavit.document}
       >
-        {L.source}
+        {L.affidavitPdf}
       </SourceLink>
     </View>
   );
