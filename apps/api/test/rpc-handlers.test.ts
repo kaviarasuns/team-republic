@@ -34,6 +34,7 @@ const candidacy = (
     sex: null,
     age: null,
     category: null,
+    symbol: null,
     generalVotes: null,
     postalVotes: null,
     totalVotes: 0,
@@ -100,6 +101,7 @@ const fixtures: InMemoryData = {
       candidacyId: "c-a",
       candidateId: "cand-a",
       candidateNameEn: "Candidate A",
+      symbol: "Sun",
       totalVotes: 600,
       rank: 1,
       isWinner: true,
@@ -162,6 +164,7 @@ describe("ElectionRpcs", () => {
       const first = map.constituencies[0]!;
       expect(first.winner?.name.en).toBe("Candidate A");
       expect(first.winner?.party?.abbreviation).toBe("TP");
+      expect(first.winner?.symbol).toBe("Sun");
       expect(first.winner?.voteShare).toBe(60);
       expect(first.totalVotes).toBe(1000);
       expect(first.margin).toBe(300);

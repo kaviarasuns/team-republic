@@ -196,6 +196,7 @@ export const assembleByeElection = (
       sex: candidate.sex,
       age: candidate.age,
       category: candidate.category,
+      symbol: candidate.symbol,
       partyKey:
         candidate.partyName === null ? null : keyFor(candidate.partyName, candidate.sourceRow),
       generalVotes: candidate.evmVotes,

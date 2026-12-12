@@ -50,6 +50,8 @@ export interface ParsedCandidate {
   readonly age: number | null;
   readonly category: string | null;
   readonly partyAbbreviation: string;
+  /** The election symbol as printed; null when the layout has no SYMBOL column. */
+  readonly symbol: string | null;
   readonly votes: VoteBreakdown;
   readonly sourceSheet: string;
   /** The spreadsheet row, or for a PDF the line on `sourcePage`. */
@@ -141,6 +143,7 @@ const COL = {
   age: 6,
   category: 7,
   party: 8,
+  symbol: 9,
   general: 10,
   postal: 11,
   total: 12,
@@ -342,6 +345,7 @@ export const parseDetailedResults = (workbook: Workbook): ParsedDetailedResults 
     const sex = cell(row, COL.sex, where);
     const age = parseOptionalCount(cell(row, COL.age, where), `${where} age`);
     const category = cell(row, COL.category, where);
+    const symbol = cell(row, COL.symbol, where);
     current.candidates.push({
       name: candidateName,
       fileRank,
@@ -349,6 +353,7 @@ export const parseDetailedResults = (workbook: Workbook): ParsedDetailedResults 
       age,
       category: category === "" ? null : category,
       partyAbbreviation: party,
+      symbol: symbol === "" ? null : symbol,
       votes: votesOf(row, rowNumber, where),
       sourceSheet: sheet.name,
       sourceRow: rowNumber,

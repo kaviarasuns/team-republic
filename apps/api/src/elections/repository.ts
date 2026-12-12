@@ -54,6 +54,8 @@ export interface CandidacyRow {
   readonly sex: string | null;
   readonly age: number | null;
   readonly category: string | null;
+  /** The election symbol as the source prints it; null when it prints none. */
+  readonly symbol: string | null;
   readonly generalVotes: number | null;
   readonly postalVotes: number | null;
   readonly totalVotes: number;

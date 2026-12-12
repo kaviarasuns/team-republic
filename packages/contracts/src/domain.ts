@@ -185,6 +185,11 @@ export const ConstituencyOutcome = Schema.Struct({
       name: LocalizedName,
       /** Null for an independent candidate. */
       party: Schema.NullOr(Party),
+      /**
+       * The election symbol as ECI prints it ("Rising Sun", "Two leaves").
+       * Null when the report prints none (2011 and 2016).
+       */
+      symbol: Schema.NullOr(Schema.String),
       totalVotes: Schema.Number,
       /** Percent of all votes recorded for the constituency, NOTA included. */
       voteShare: Schema.Number,

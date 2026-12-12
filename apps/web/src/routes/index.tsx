@@ -38,6 +38,7 @@ import {
 import { useLocale } from "../lib/locale.tsx";
 import { featuredParties, partyColor } from "../lib/map-colors.ts";
 import { displayName } from "../lib/names.ts";
+import { symbolImageUrl } from "../lib/party-symbols.ts";
 
 /**
  * `?election=<id>` picks a stored election (latest when absent); `seat=<id>`
@@ -563,7 +564,7 @@ function SeatRow({
           className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-500"
           title={`${L.winner}: ${
             winner.party !== null ? partyText(winner.party, locale) : L.independent
-          }`}
+          }${winner.symbol !== null ? ` · ${L.symbol}: ${winner.symbol}` : ""}`}
         >
           <span
             aria-hidden
@@ -576,9 +577,27 @@ function SeatRow({
               ? L.independentShort
               : (winner.party.abbreviation ?? displayName(winner.party.name, locale))}
           </span>
+          {/* Only reports that print symbols (2021 on, bye-elections) have one; older rows go without. */}
+          {winner.symbol !== null ? <SymbolMark name={winner.symbol} /> : null}
         </span>
       ) : null}
     </Link>
+  );
+}
+
+/**
+ * The winner's ECI symbol drawing, in a fixed box so the drawings line up down
+ * the list. A symbol we hold no drawing for leaves the box empty; its name is
+ * still in the row's tooltip.
+ */
+function SymbolMark({ name }: { name: string }) {
+  const url = symbolImageUrl(name);
+  return (
+    <span aria-hidden className="flex h-5 w-6 shrink-0 items-center justify-center">
+      {url !== null ? (
+        <img src={url} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full" />
+      ) : null}
+    </span>
   );
 }
 

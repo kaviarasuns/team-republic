@@ -153,10 +153,11 @@ describe("parseDetailedResults", () => {
         candidate.sex,
         candidate.age,
         candidate.category,
+        candidate.symbol,
       ]),
     ).toEqual([
-      [1, "Candidate A", "TPA", "MALE", 60, "GENERAL"],
-      [2, "Candidate B", "IND", "THIRD", null, null],
+      [1, "Candidate A", "TPA", "MALE", 60, "GENERAL", "Sun"],
+      [2, "Candidate B", "IND", "THIRD", null, null, "Box"],
     ]);
     expect(constituency?.candidates[0]?.sourceRow).toBe(5);
     expect(parsed.grandTotal).toMatchObject({

@@ -35,6 +35,7 @@ const candidacy = (id: string, rank: number): CandidacyRow => ({
   sex: null,
   age: null,
   category: null,
+  symbol: null,
   generalVotes: null,
   postalVotes: null,
   totalVotes: 1000 - rank * 100,
