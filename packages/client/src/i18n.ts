@@ -43,6 +43,7 @@ export const labels = {
     seatsWon: "Seats won",
     mapUnavailable:
       "The map covers elections from 2011 onward, drawn on the 2008 constituency boundaries.",
+    mapByeElection: "A bye-election covers one constituency, so it does not colour the map.",
     fullResult: "Full result",
     pickSeat: "Pick a constituency on the map, or search for one.",
     boundaries: "Boundaries",
@@ -137,6 +138,7 @@ export const labels = {
     noResult: "முடிவு பதிவாகவில்லை",
     seatsWon: "வென்ற இடங்கள்",
     mapUnavailable: "2008 தொகுதி எல்லைகளின்படி, 2011 முதலான தேர்தல்களுக்கே வரைபடம் உள்ளது.",
+    mapByeElection: "இடைத்தேர்தல் ஒரு தொகுதிக்கு மட்டுமே என்பதால், வரைபடத்தில் வண்ணமிடப்படாது.",
     fullResult: "முழு முடிவு",
     pickSeat: "வரைபடத்தில் ஒரு தொகுதியைத் தொடவும், அல்லது தேடவும்.",
     boundaries: "எல்லைகள்",

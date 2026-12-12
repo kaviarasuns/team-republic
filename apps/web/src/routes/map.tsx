@@ -153,7 +153,7 @@ function MapPage() {
         ) : null}
         {data !== null && !onMap ? (
           <p className="absolute inset-x-4 top-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 text-sm text-neutral-700 shadow-sm">
-            {L.mapUnavailable}
+            {data.election.kind === "general" ? L.mapUnavailable : L.mapByeElection}
           </p>
         ) : null}
         <YearBar
