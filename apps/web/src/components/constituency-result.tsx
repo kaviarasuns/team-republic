@@ -151,21 +151,21 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
       </span>
       <CandidateAvatar name={row.name} photo={row.photo} locale={locale} size="sm" />
       <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-2">
+        {/* Inline flow: the name wraps between words, and the badge follows it. */}
+        <p className="break-words">
           <Link
             to="/candidates/$candidateId"
             params={{ candidateId: row.candidateId }}
-            title={displayName(row.name, locale)}
-            className="truncate font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
+            className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
           >
             {displayName(row.name, locale)}
           </Link>
           {row.isWinner ? (
-            <span className="shrink-0 rounded px-1.5 py-px text-[11px] font-semibold text-neutral-900 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.3)]">
+            <span className="ml-2 inline-block rounded px-1.5 py-px align-[1px] text-[11px] font-semibold whitespace-nowrap text-neutral-900 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.3)]">
               {L.winner}
             </span>
           ) : null}
-        </div>
+        </p>
         <p className="truncate text-xs text-neutral-600">
           {row.party !== null ? (
             <>
