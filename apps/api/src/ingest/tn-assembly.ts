@@ -10,7 +10,11 @@ import {
   ObjectStorageLive,
   type ObjectStorageError,
 } from "../storage/object-storage.ts";
-import { assembleByeElection, type PartyList } from "./assemble-bye-election.ts";
+import {
+  assembleByeElection,
+  type PartyList,
+  resolvePartyAbbreviation,
+} from "./assemble-bye-election.ts";
 import { type AssembledElection, assembleResults } from "./assemble.ts";
 import { parseListing, type ListedReport } from "./eci-listing.ts";
 import {
@@ -220,6 +224,11 @@ const downloadReports = (
     const downloaded = new Map<string, DownloadedReport>();
     const listed = by === "title" ? listing.reports : listing.files;
     for (const title of titles) {
+      if (by === "file" && listing.repeatedFileNames.has(title)) {
+        return yield* new IngestError({
+          message: `${electionId}: ECI listing has more than one file named ${JSON.stringify(title)}`,
+        });
+      }
       const report = listed.get(title);
       if (report === undefined) {
         return yield* new IngestError({
@@ -347,10 +356,12 @@ const countCandidates = (assembled: AssembledElection) =>
 
 /**
  * The parties lists a bye-election's full party names are matched against:
- * the term election's list first, then every other configured general
- * election, newest first.
+ * the term election's list first, then the other configured general
+ * elections, newest first. A later list is downloaded only while some party
+ * name on the card is still unresolved, so a card the term list covers does
+ * not depend on the other years' listings.
  */
-const partyListsFor = (termElectionId: string) =>
+const partyListsFor = (termElectionId: string, partyNames: readonly string[]) =>
   Effect.gen(function* () {
     const ordered = TN_ASSEMBLY_ELECTIONS.filter(
       (election) => election.source.format === "xlsx",
@@ -365,8 +376,11 @@ const partyListsFor = (termElectionId: string) =>
       });
     }
     const lists: PartyList[] = [];
+    const unresolved = () =>
+      partyNames.some((name) => resolvePartyAbbreviation(name, lists) === null);
     for (const election of ordered) {
       if (election.source.format !== "xlsx") continue;
+      if (lists.length > 0 && !(yield* parseSync(unresolved))) break;
       const title = election.source.reports.parties;
       const { downloaded } = yield* downloadReports(election.id, election.listing, [title]);
       const parties = yield* parseSync(() => pick(downloaded, title));
@@ -391,8 +405,13 @@ export const ingestTnAssemblyByeElection = (bye: TnAssemblyByeElection) =>
     const { electionName, downloaded } = yield* downloadReports(bye.id, bye.listing, [bye.report]);
     const card = yield* parseSync(() => pick(downloaded, bye.report));
     const book = yield* loadWorkbook(card.bytes, card.report.fileName);
-    const lists = yield* partyListsFor(bye.termElectionId);
     const parsed = yield* parseSync(() => parseByeElection(book));
+    const lists = yield* partyListsFor(
+      bye.termElectionId,
+      parsed.candidates.flatMap((candidate) =>
+        candidate.partyName === null ? [] : [candidate.partyName],
+      ),
+    );
     const assembled = yield* parseSync(() => assembleByeElection(parsed, bye, lists));
     yield* Effect.logInfo("Index card validated", {
       electionId: bye.id,

@@ -17,10 +17,28 @@ export interface ParsedListing {
   readonly reports: ReadonlyMap<string, ListedReport>;
   /**
    * Every listed file keyed by file name, PDF included (old-site listings
-   * only; the report index lists XLSX files alone).
+   * only; the report index lists XLSX files alone). A name listed more than
+   * once is left out and named in `repeatedFileNames` instead, so only a
+   * lookup by that name fails.
    */
   readonly files: ReadonlyMap<string, ListedReport>;
+  readonly repeatedFileNames: ReadonlySet<string>;
 }
+
+/** Files keyed by name, leaving out (and returning) names listed more than once. */
+const indexFiles = (entries: readonly ListedReport[]) => {
+  const files = new Map<string, ListedReport>();
+  const repeatedFileNames = new Set<string>();
+  for (const entry of entries) {
+    if (files.has(entry.fileName) || repeatedFileNames.has(entry.fileName)) {
+      files.delete(entry.fileName);
+      repeatedFileNames.add(entry.fileName);
+    } else {
+      files.set(entry.fileName, entry);
+    }
+  }
+  return { files, repeatedFileNames };
+};
 
 const XLSX_SUFFIX = ".xlsx";
 
@@ -75,14 +93,13 @@ const parseOldSite = (body: unknown): ParsedListing => {
   if (!Array.isArray(attachments)) ingestFail("ECI listing: document_attach is missing");
 
   const reports = new Map<string, ListedReport>();
-  const files = new Map<string, ListedReport>();
+  const listed: ListedReport[] = [];
   for (const attachment of attachments) {
     const entry = asRecord(attachment, "an attachment");
     const fileName = nonEmptyString(entry.record_realname, "record_realname");
     const downloadUrl = nonEmptyString(entry.record_location, "record_location");
     assertSingleSegment(fileName);
-    if (files.has(fileName)) ingestFail(`ECI listing repeats ${fileName}`);
-    files.set(fileName, { title: fileName.replace(/\.[^.]+$/, ""), fileName, downloadUrl });
+    listed.push({ title: fileName.replace(/\.[^.]+$/, ""), fileName, downloadUrl });
     if (!isXlsx(fileName)) continue;
     addReport(reports, {
       title: fileName.slice(0, -XLSX_SUFFIX.length),
@@ -90,7 +107,7 @@ const parseOldSite = (body: unknown): ParsedListing => {
       downloadUrl,
     });
   }
-  return { electionName, reports, files };
+  return { electionName, reports, ...indexFiles(listed) };
 };
 
 /**
@@ -129,12 +146,7 @@ const parseReportIndex = (body: unknown): ParsedListing => {
     if (fileName === "") ingestFail(`ECI listing: xlsx_url of ${title} has no file name`);
     addReport(reports, { title, fileName, downloadUrl });
   }
-  const files = new Map<string, ListedReport>();
-  for (const report of reports.values()) {
-    if (files.has(report.fileName)) ingestFail(`ECI listing repeats ${report.fileName}`);
-    files.set(report.fileName, report);
-  }
-  return { electionName, reports, files };
+  return { electionName, reports, ...indexFiles([...reports.values()]) };
 };
 
 /** Reads an ECI listing response. Throws IngestError when the shape is not the expected one. */

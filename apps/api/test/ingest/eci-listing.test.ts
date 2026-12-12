@@ -94,4 +94,33 @@ describe("parseListing", () => {
       ),
     ).toThrow(/repeats the report 2-Winners/);
   });
+
+  it("keeps the XLSX reports when an unrelated file name repeats", () => {
+    const listing = parseListing(
+      "old-site",
+      oldSiteBody([
+        { name: "notes.pdf", url: "https://example.test/n1" },
+        { name: "notes.pdf", url: "https://example.test/n2" },
+        { name: "10- Detailed Results.xlsx", url: "https://example.test/b" },
+      ]),
+    );
+    expect(listing.reports.has("10- Detailed Results")).toBe(true);
+    expect(listing.files.has("notes.pdf")).toBe(false);
+    expect([...listing.repeatedFileNames]).toEqual(["notes.pdf"]);
+  });
+
+  it("keeps reports selected by title when their file names collide", () => {
+    const listing = parseListing(
+      "report-index",
+      reportIndexBody([
+        { title: "2-Winners", xlsx_url: "https://example.test/a/results.xlsx" },
+        { title: "3-Parties", xlsx_url: "https://example.test/b/results.xlsx" },
+      ]),
+    );
+    expect(listing.reports.get("3-Parties")?.downloadUrl).toBe(
+      "https://example.test/b/results.xlsx",
+    );
+    expect(listing.files.has("results.xlsx")).toBe(false);
+    expect(listing.repeatedFileNames.has("results.xlsx")).toBe(true);
+  });
 });
