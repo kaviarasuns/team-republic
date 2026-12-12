@@ -1,11 +1,3 @@
-/**
- * Just enough PNG reading to store a candidate photo safely: check the
- * signature and chunk structure, read the size from IHDR, and keep only the
- * chunks needed to draw the image. Text, EXIF and timestamp chunks, which can
- * carry names, places or editing history, are dropped. Pixel data is copied
- * unchanged.
- */
-
 export interface PngInfo {
   readonly width: number;
   readonly height: number;
@@ -17,7 +9,6 @@ export class PngError extends Error {
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-/** Critical chunks plus the ancillary chunks that change how pixels render. */
 const KEPT_CHUNKS = new Set([
   "IHDR",
   "PLTE",
@@ -76,7 +67,6 @@ export const inspectPng = (bytes: Uint8Array): PngInfo => {
   return { width, height };
 };
 
-/** The same PNG with only the chunks in KEPT_CHUNKS. */
 export const stripPngMetadata = (bytes: Uint8Array): Uint8Array => {
   const kept = readChunks(bytes).filter((chunk) => KEPT_CHUNKS.has(chunk.type));
   const size = SIGNATURE.length + kept.reduce((sum, chunk) => sum + (chunk.end - chunk.start), 0);

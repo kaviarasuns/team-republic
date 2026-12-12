@@ -15,11 +15,6 @@ const WIDTHS: Record<ShellWidth, string> = {
   full: "px-4",
 };
 
-/**
- * Page frame. "full" gives the page the whole viewport below the header (the
- * map), "wide" a broad column for the constituency directory, and "reading"
- * a centred reading column for everything else.
- */
 export function AppShell({
   children,
   width: shellWidth = "reading",

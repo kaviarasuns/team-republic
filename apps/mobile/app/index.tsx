@@ -34,7 +34,6 @@ const matchesQuery = (item: ConstituencySummary, query: string, locale: Locale):
 export default function ConstituenciesScreen() {
   const { locale } = useLocale();
   const insets = useSafeAreaInsets();
-  // `?election=<id>` picks a stored election; without it the screen shows the latest one.
   const params = useLocalSearchParams<{ election?: string }>();
   const election =
     typeof params.election === "string" && params.election !== ""

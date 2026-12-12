@@ -4,19 +4,11 @@ import type { ElectionId } from "@team-republic/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-/**
- * Chooses which general election the constituency list shows, as a row of
- * year buttons that scrolls sideways once there are many years.
- *
- * Renders nothing until the election list loads, when it fails, or when only
- * one general election is stored: the screen still works on the latest year.
- */
 export function YearPicker({
   selected,
   onSelect,
   locale,
 }: {
-  /** The election on screen; null while it is still loading. */
   readonly selected: ElectionId | null;
   readonly onSelect: (electionId: ElectionId) => void;
   readonly locale: Locale;

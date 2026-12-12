@@ -1,29 +1,16 @@
-/**
- * Reads one page of the ECI affidavit portal's candidate listing
- * (`CandidateCustomFilter?…&submitName=100&page=N`, the "Contesting" filter).
- * Each row has the candidate's name, party, constituency, photo and profile
- * link. The page is HTML written for people, so anything that does not look
- * exactly as expected is reported, not guessed.
- */
-
 export interface EciListingEntry {
   readonly name: string;
-  /** Null when the portal prints "Independent". */
   readonly party: string | null;
   readonly status: string;
   readonly constituency: string;
   readonly profileUrl: string;
-  /** Null when the row has no candidate photo. */
   readonly photoUrl: string | null;
 }
 
 export interface EciListingPage {
   readonly entries: ReadonlyArray<EciListingEntry>;
-  /** The highest page number the pager links to (at least 1). */
   readonly lastPage: number;
-  /** Rows that had a profile link but could not be read, with the reason. */
   readonly skipped: ReadonlyArray<string>;
-  /** The "Contesting" total the page prints above the list, or null when absent. */
   readonly contestingCount: number | null;
 }
 
@@ -31,7 +18,6 @@ export const AFFIDAVIT_ORIGIN = "https://affidavit.eci.gov.in";
 const PROFILE_PREFIX = `${AFFIDAVIT_ORIGIN}/show-profile/`;
 const PHOTO_ORIGIN = "https://suvidha.eci.gov.in/";
 
-/** The "Contesting" listing for one state in one ECI affidavit election. */
 export const listingPageUrl = (eciElection: string, stateCode: string, page: number): string => {
   const url = new URL("/CandidateCustomFilter", AFFIDAVIT_ORIGIN);
   url.searchParams.set("election", eciElection);

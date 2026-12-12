@@ -28,7 +28,6 @@ export class ObjectStorage extends Context.Service<
     readonly bucket: string;
     readonly exists: (key: string) => Effect.Effect<boolean, ObjectStorageError>;
     readonly put: (input: PutObjectInput) => Effect.Effect<void, ObjectStorageError>;
-    /** The object's bytes, or null when the key does not exist. */
     readonly get: (key: string) => Effect.Effect<Uint8Array | null, ObjectStorageError>;
   }
 >()("ObjectStorage") {}
@@ -56,7 +55,6 @@ export const ObjectStorageLive = Layer.effect(
 
     const bucket = config.bucket;
 
-    // Local stores start empty; on AWS the bucket is provisioned out of band.
     if (config.endpoint !== "") {
       yield* Effect.tryPromise({
         try: () => client.send(new HeadBucketCommand({ Bucket: bucket })),

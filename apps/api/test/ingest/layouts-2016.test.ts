@@ -7,8 +7,6 @@ import { parseDetailedResults } from "../../src/ingest/parse-detailed-results.ts
 import { parseParties } from "../../src/ingest/parse-parties.ts";
 import type { ParsedWinner } from "../../src/ingest/parse-winners.ts";
 
-// Synthetic fixture. These names and numbers are not election results.
-
 type Line = readonly [name: string, party: string, general: number, postal: number];
 
 const DEFAULT_LINES: readonly Line[] = [
@@ -17,7 +15,6 @@ const DEFAULT_LINES: readonly Line[] = [
   ["None of the Above", "NOTA", 5, 0],
 ];
 
-/** One flat-layout constituency; `blank` leaves every vote and electors cell empty. */
 const rowsFor = (
   number: number,
   name = `Test Ac ${number}`,

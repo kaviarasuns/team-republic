@@ -8,11 +8,6 @@ const SIZES = {
   lg: "h-40 w-32 text-3xl",
 } as const;
 
-/**
- * A candidate's photo, or their initials on one neutral grey when there is
- * none. Same size, crop and position for every candidate, with no party
- * colour or symbol (product-doc "Candidate photos").
- */
 export function CandidateAvatar({
   name,
   photo,

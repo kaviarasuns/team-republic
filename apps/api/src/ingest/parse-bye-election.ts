@@ -4,35 +4,13 @@ import { isReservation, type Reservation } from "./constituency-name.ts";
 import { STATE_NAME } from "./elections.ts";
 import { ingestFail } from "./errors.ts";
 
-/**
- * One bye-election "Index Card" XLSX (ECI bye-election reports, inspected
- * 2026-11-30 for TN 2023, 2025 and 2026). One sheet:
- *
- * - "BYE Election,<year>" in column A of an early row.
- * - "Assembly Constituency of Tamil Nadu, District <district>".
- * - "No. and Name of Assembly Constituancy <number> (<GEN|SC|ST>) <name>".
- * - Sections I to VII, each a row whose column A is the Roman numeral, then
- *   items numbered in column A with the label in column B. The figure is in
- *   column F (column C onward for the electors table).
- * - Section VIII: a header row starting "SL. No.", a sub-header naming the
- *   vote columns, then one row per candidate: serial | name | sex | age |
- *   category | full party name | symbol | EVM | postal | total. A TOTAL row
- *   closes the list. Independents have the party name "Independent".
- *
- * Unlike the general-election reports, the party is printed as a full name,
- * with no abbreviation, and NOTA is not a candidate row: it is item IV(5),
- * V(4) and VI(4).
- */
-
 export interface ParsedByeCandidate {
   readonly serial: number;
   readonly name: string;
   readonly sex: string | null;
   readonly age: number | null;
   readonly category: string | null;
-  /** The full party name as printed; null for "Independent". */
   readonly partyName: string | null;
-  /** "Election Symbol Alloted" as printed; null when the cell is blank. */
   readonly symbol: string | null;
   readonly evmVotes: number;
   readonly postalVotes: number;
@@ -47,7 +25,6 @@ export interface ParsedByeElection {
   readonly number: number;
   readonly name: string;
   readonly reservation: Reservation;
-  /** The row printing the AC number and name; the constituency cites it. */
   readonly constituencyRow: number;
   readonly contested: number;
   readonly electors: number;
@@ -58,10 +35,8 @@ export interface ParsedByeElection {
   readonly validPostal: number;
   readonly validTotal: number;
   readonly pollDate: { readonly year: number; readonly month: number; readonly day: number };
-  /** "Whether this is Bye election or Countermanded election?" as printed. */
   readonly isByeElection: string;
   readonly candidates: readonly ParsedByeCandidate[];
-  /** The TOTAL row after the candidates: EVM, postal and total sums. */
   readonly printedTotal: {
     readonly evmVotes: number;
     readonly postalVotes: number;
@@ -106,7 +81,6 @@ const sheetRows = (sheet: Worksheet): { rowNumber: number; row: Row }[] => {
   return rows;
 };
 
-/** The single row whose column A matches; anything else is an error. */
 const findOne = (
   rows: readonly { rowNumber: number; row: Row }[],
   test: (text: string) => boolean,
@@ -146,7 +120,6 @@ export const parseByeElection = (workbook: Workbook): ParsedByeElection => {
   const number = parseCount(acMatch[1] ?? "", `row ${acRow.rowNumber} AC number`);
   const name = acMatch[3] ?? "";
 
-  // Sections I-VII: index the numbered items under each Roman numeral.
   const items = new Map<string, { rowNumber: number; row: Row }>();
   let section: Section | null = null;
   let candidateHeaderIndex = -1;
@@ -166,7 +139,6 @@ export const parseByeElection = (workbook: Workbook): ParsedByeElection => {
     items.set(key, entry);
   }
 
-  /** Column F of item `key`, after checking its label mentions `label`. */
   const figure = (key: string, label: string, column = 6): string => {
     const entry = items.get(key);
     if (entry === undefined) ingestFail(`Bye-election index card: item ${key} (${label}) missing`);
@@ -197,7 +169,6 @@ export const parseByeElection = (workbook: Workbook): ParsedByeElection => {
   if (poll === null)
     ingestFail(`item VII.5: poll date ${JSON.stringify(pollText)} is not DD-MM-YYYY`);
 
-  // Section VIII.
   const headerRow = rows[candidateHeaderIndex];
   const subHeader = rows[candidateHeaderIndex + 1];
   if (headerRow === undefined || subHeader === undefined)

@@ -17,14 +17,9 @@ export interface InMemoryData {
   readonly affidavits?: ReadonlyMap<string, AffidavitRow>;
   readonly photos?: ReadonlyArray<PhotoRecord>;
   readonly eciEntries?: ReadonlyArray<EciEntryRow>;
-  /** Receives every report, for assertions. */
   readonly reports?: PhotoReportInput[];
 }
 
-/**
- * In-memory photo store. Reporting a photo hides it in this layer's own copy,
- * so a test can report and then read the result back.
- */
 export const inMemoryPhotoRepository = (data: InMemoryData) => {
   const photos = new Map((data.photos ?? []).map((photo) => [photo.id, photo]));
   const candidacyOf = new Map(data.candidacies.map((row) => [row.candidacyId, row]));
@@ -68,7 +63,6 @@ export const inMemoryPhotoRepository = (data: InMemoryData) => {
   );
 };
 
-/** The election repository plus the photo repository over the same data. */
 export const inMemoryRepository = (data: InMemoryData) =>
   Layer.merge(electionRepository(data), inMemoryPhotoRepository(data));
 

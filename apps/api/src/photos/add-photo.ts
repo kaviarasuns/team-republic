@@ -36,7 +36,6 @@ export interface AddPhotoArgs {
   readonly permission: string | null;
 }
 
-/** Validates the command line. Returns an error message instead of throwing. */
 export const parseAddPhotoArgs = (argv: ReadonlyArray<string>): AddPhotoArgs | string => {
   let values: Record<string, string | boolean | undefined>;
   try {

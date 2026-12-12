@@ -49,7 +49,6 @@ export class AffidavitImportError extends Data.TaggedError("AffidavitImportError
 
 export const affidavitCacheRoot = path.join(repoRoot, ".cache", "affidavits");
 
-/** Generic on purpose: no personal contact details. */
 const USER_AGENT = "TeamRepublicAffidavitImport/0.1";
 const PUBLISHER = "Election Commission of India";
 const LICENCE_NOTE =
@@ -58,7 +57,6 @@ const LICENCE_NOTE =
   "shows only assets, liabilities, education and criminal cases from it, never the address, " +
   "phone number, PAN or signature.";
 
-/** Two candidacies at a time, with a pause after every request that reached ECI. */
 const CONCURRENCY = 2;
 const PAUSE = "1500 millis";
 
@@ -66,9 +64,7 @@ export interface ImportOptions {
   readonly refresh: boolean;
   readonly reparse: boolean;
   readonly limit: number | null;
-  /** Only this many candidacies, picked by a hash of their id; null means all. */
   readonly sample: number | null;
-  /** Only these candidacies; empty means all. */
   readonly candidacyIds: ReadonlyArray<string>;
 }
 
@@ -110,7 +106,6 @@ const fetchFromEci = (
     Effect.mapError(toImportError),
   );
 
-/** What the parser read, as the short names used in the report. */
 const fieldsRead = (reading: Form26Reading): string[] => [
   ...(reading.assets === null ? [] : ["assets"]),
   ...(reading.liabilities === null ? [] : ["liabilities"]),
@@ -211,7 +206,6 @@ const importOne = (
             message: "source document upsert returned no row",
           });
         }
-        // A parser row is replaced; staff rows were filtered out before.
         yield* tx
           .delete(t.affidavit)
           .where(
@@ -272,7 +266,6 @@ const loadTargets = (electionId: string) =>
     return rows;
   });
 
-/** How many candidacies of the election have each field stored, from the database. */
 export const coverage = (electionId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -311,7 +304,6 @@ const readPreviousReport = (file: string) =>
     catch: () => null,
   }).pipe(Effect.orElseSucceed(() => [] as ReportEntry[]));
 
-/** A stable, well-spread order for `--sample`. */
 const sampleOrder = (candidacyId: string): string =>
   createHash("sha256").update(candidacyId).digest("hex");
 

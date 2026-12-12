@@ -1,13 +1,5 @@
-/**
- * Tamil Nadu assembly constituency boundaries on the 2008 delimitation, built
- * by `scripts/build-tn-boundaries.sh` from DataMeet `India_AC` (CC BY 2.5
- * India). Each feature carries one property, `ac`, the AC number used to join
- * it to results.
- */
-
 export const BOUNDARIES_URL = "/maps/tn-ac-2008.geojson";
 
-/** The first general election held on the 2008 boundaries. */
 export const FIRST_MAP_YEAR = 2011;
 
 export const BOUNDARIES_CREDIT =
@@ -31,10 +23,8 @@ export interface SeatCollection {
   readonly features: readonly SeatFeature[];
 }
 
-/** [[west, south], [east, north]] */
 export type Bounds = readonly [Position, Position];
 
-/** The whole state, used for the initial view. */
 export const TAMIL_NADU_BOUNDS: Bounds = [
   [76.2, 8.05],
   [80.4, 13.6],
@@ -49,7 +39,6 @@ const isSeatFeature = (value: unknown): value is SeatFeature => {
   );
 };
 
-/** Fetches the boundary file and checks that every feature has an AC number and a polygon. */
 export const loadBoundaries = async (signal?: AbortSignal): Promise<SeatCollection> => {
   const response = await fetch(BOUNDARIES_URL, signal === undefined ? {} : { signal });
   if (!response.ok) throw new Error(`Boundaries request failed: HTTP ${response.status}`);
@@ -63,7 +52,6 @@ export const loadBoundaries = async (signal?: AbortSignal): Promise<SeatCollecti
   return { type: "FeatureCollection", features: body.features };
 };
 
-/** The bounding box of one seat, or null when the AC number is not in the file. */
 export const seatBounds = (collection: SeatCollection, ac: number): Bounds | null => {
   const feature = collection.features.find((item) => item.properties.ac === ac);
   if (feature === undefined) return null;

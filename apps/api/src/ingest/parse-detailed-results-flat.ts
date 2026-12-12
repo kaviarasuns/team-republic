@@ -11,27 +11,6 @@ import type {
   VoteBreakdown,
 } from "./parse-detailed-results.ts";
 
-/**
- * The flat "Detailed Results.xlsx" layout (2016, inspected 2026-11-30): one
- * sheet, a title row, then this exact header:
- *
- * Constituency No. | Constituency Name | Candidate Name | Candidate Sex |
- * Candidate Age | Candidate Category | Party Name | VALID VOTES POLLED in
- * General | VALID VOTES POLLED in Postal | Total Valid Votes | Total Electors |
- * Total Votes
- *
- * Every row is one candidate or the NOTA line ("None of the Above", party
- * NOTA). "Party Name" holds the abbreviation. There is no rank, no TURN OUT
- * row and no GRAND TOTAL row. Instead every row of a constituency repeats its
- * electors and its "Total Votes", the constituency total of every line,
- * NOTA included; those must be the same on every row of the constituency.
- *
- * A constituency whose poll was adjourned lists its candidates with every
- * vote and electors cell blank. It is returned in `adjourned`, not as a
- * result. A constituency with some blank and some filled vote cells is an
- * error.
- */
-
 export const FLAT_HEADER = [
   "Constituency No.",
   "Constituency Name",
@@ -65,7 +44,6 @@ const COL = {
 const NOTA_NAME = "None of the Above";
 const NOTA_PARTY = "NOTA";
 
-/** True when this row is the flat layout's header. */
 export const isFlatHeader = (row: Row, rowNumber: number): boolean =>
   FLAT_HEADER.every((expected, index) => cell(row, index + 1, `row ${rowNumber}`) === expected);
 
@@ -93,7 +71,6 @@ const votesOf = (row: Row, where: string): VoteBreakdown => ({
   totalVotes: parseCount(cell(row, COL.total, where), `${where} total votes`),
 });
 
-/** The one value a column holds on every row of a constituency. */
 const sameOnEveryRow = (rows: readonly FlatRow[], column: number, what: string, where: string) => {
   const values = new Set(rows.map(({ row, rowNumber }) => cell(row, column, `row ${rowNumber}`)));
   if (values.size !== 1) {
@@ -150,7 +127,6 @@ const readConstituency = (
       age: parseOptionalCount(cell(row, COL.age, at), `${at} age`),
       category: category === "" ? null : category,
       partyAbbreviation: party,
-      // The 2016 layout has no SYMBOL column.
       symbol: null,
       votes: votesOf(row, at),
       sourceSheet: sheet,
@@ -165,7 +141,6 @@ const readConstituency = (
     electors,
     nota,
     candidates,
-    // The layout prints only the total; it sits on every row, so cite the first.
     printedTotal: {
       generalVotes: null,
       postalVotes: null,
@@ -176,7 +151,6 @@ const readConstituency = (
   };
 };
 
-/** Reads the rows after the flat header. `rows` must start after the header row. */
 export const parseFlatDetailedResults = (
   sheet: Worksheet,
   rows: readonly FlatRow[],

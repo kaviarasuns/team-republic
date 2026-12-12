@@ -75,7 +75,6 @@ const page = (value: string | undefined, flag: string): number => {
   return number;
 };
 
-/** Rupees as whole numbers; Indian or Western digit grouping is accepted. */
 const rupees = (value: string, flag: string): number => {
   const plain = value.replace(/,/g, "");
   const number = Number(plain);
@@ -96,7 +95,6 @@ const figure = (
   return { rupees: rupees(amount, `--${name}`), page: page(at, `--${name}-page`) };
 };
 
-/** Parses the command line. Throws ReviewError with a usage hint on mistakes. */
 export const parseReviewArgs = (args: ReadonlyArray<string>): ReviewCommand => {
   const [command, target, ...rest] = args;
   if (command === "queue") {

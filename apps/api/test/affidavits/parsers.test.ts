@@ -13,7 +13,6 @@ import {
 } from "../../src/affidavits/pdf-text.ts";
 import { parseReviewArgs } from "../../src/affidavits/review-cli.ts";
 
-// Synthetic markup in the shape of an ECI profile page; ids and tokens are made up.
 const affidavitBlock = (id: string, label: string, token: string, uploaded: string) => `
   <div class="info info-wrap">
     <input type="hidden" value="${token}" id="pdfUrl${id}" name="pdfUrl">
@@ -131,16 +130,11 @@ describe("PDF helpers", () => {
     const list = [
       "page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio",
       "--------------------------------------------------------------------------------------------",
-      // A full page at 144 ppi, with its soft mask (not counted twice).
       "   1     0 image    1224  1584  rgb     3   8  jpeg   no       193  0   144   144  309K 5.4%",
       "   1     1 smask    1224  1584  gray    1   8  image  no       194  0   144   144   10K 1.0%",
-      // A passport photo on a typed page.
       "   2     2 image     300   400  rgb     3   8  jpeg   no       195  0   300   300    9K 3.0%",
-      // A low-resolution page image at 72 ppi.
       "   3     3 image     596   842  rgb     3   8  jpeg   no        34  0    72    72   63K 4.3%",
-      // A page cut into 44 strips of 8.27 x 0.26 inches.
       ...Array.from({ length: 44 }, () => strip(4)),
-      // Too few strips to cover the page.
       ...Array.from({ length: 5 }, () => strip(5)),
     ].join("\n");
     expect([...pagesWithPageImage(list)].sort()).toEqual([1, 3, 4]);

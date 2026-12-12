@@ -3,25 +3,6 @@ import { cell, cellText, parseCount } from "./cell-value.ts";
 import { isReservation, type Reservation } from "./constituency-name.ts";
 import { ingestFail } from "./errors.ts";
 
-/**
- * "8- Constituency Data Summary.xlsx": one sheet per AC, named
- * `S22-<number>-<name>` (234 sheets). There is no district cell.
- *
- * Row 2 of each sheet is:
- * State/UT | S22-Tamil Nadu | Constituency Name | `<number>-<name>-<GEN|SC|ST>`
- * From 2026 the reservation is bracketed: `1-GUMMIDIPOONDI-(GEN)`.
- * Names themselves contain hyphens ("Chepauk-Thiruvallikeni"), so the
- * reservation is only the GEN/SC/ST suffix.
- *
- * Electors are the row whose column B is exactly "4. Total" (section
- * "II. Electors"); the total is column F. NOTA is the row whose column B
- * contains "VOTES POLLED FOR 'NOTA' (INCLUDING POSTAL)"; column F is that
- * total. A different row mentions postal votes polled for NOTA as a
- * deduction and is not the total.
- * Detailed Results is still the source for the stored NOTA votes; this file
- * is used to cross-check them and to read the reservation.
- */
-
 export type { Reservation };
 
 export interface ParsedConstituencySummary {

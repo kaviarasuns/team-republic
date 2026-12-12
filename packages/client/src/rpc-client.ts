@@ -6,12 +6,10 @@ import { ElectionRpcs, RPC_PATH } from "@team-republic/contracts";
 
 let apiBaseUrl = "http://localhost:4000";
 
-/** Call once at app start, before any atom is read. */
 export const configureApiBaseUrl = (url: string): void => {
   apiBaseUrl = url.replace(/\/$/, "");
 };
 
-/** Absolute URL for an API path such as a candidate photo's `path`. */
 export const apiUrl = (path: string): string => `${apiBaseUrl}${path}`;
 
 export class ElectionClient extends AtomRpc.Service<ElectionClient>()("ElectionClient", {

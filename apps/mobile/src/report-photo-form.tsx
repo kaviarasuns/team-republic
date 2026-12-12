@@ -18,7 +18,6 @@ type Status = "closed" | "open" | "sending" | "sent" | "failed";
 const fieldClass =
   "mt-1 min-h-11 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100";
 
-/** One question answered by tapping a choice, like a radio group. */
 const ChoiceGroup = <T extends string>({
   label,
   choices,
@@ -65,11 +64,6 @@ const ChoiceGroup = <T extends string>({
   </View>
 );
 
-/**
- * "Report this photo": who is reporting, why, and optional details. The API
- * hides the photo as soon as the report arrives; `onReported` lets the screen
- * swap the photo for the placeholder straight away.
- */
 export const ReportPhotoForm = ({
   photoId,
   locale,

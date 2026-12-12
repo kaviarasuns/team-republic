@@ -11,7 +11,6 @@ import type { AffidavitRow, CandidacyRow } from "../src/elections/repository.ts"
 import { ElectionRpcsLive } from "../src/elections/rpc-handlers.ts";
 import { type InMemoryData, inMemoryRepository } from "./support/in-memory-repository.ts";
 
-// Synthetic fixtures: names and figures are made up for tests and never shipped.
 const source = {
   sourceDocumentId: "00000000-0000-0000-0000-00000000000a",
   publisher: "Test Publisher",
@@ -404,7 +403,6 @@ describe("ElectionRpcs", () => {
           education: null,
           criminalCases: { status: "not_read" },
         });
-        // Inconsistent rows fall back to "not read" rather than "none".
         const declaredWithoutCases = yield* profileWith(
           affidavitRow({ criminalCasesStatus: "declared", criminalCasesPage: null }),
         );
@@ -472,7 +470,6 @@ describe("ElectionRpcs", () => {
         bye("tn-be-2025-02-ac005", 2025, "g-2021"),
         bye("tn-be-2024-07-ac006", 2024, "g-2021"),
         bye("tn-be-2019-04-ac005", 2019, "g-2016"),
-        // A bye-election newer than every general election must not become the default.
         bye("tn-be-2026-10-ac005", 2026, "g-2021"),
       ],
       constituencies: [
@@ -543,7 +540,6 @@ describe("ElectionRpcs", () => {
         );
         expect(map.election.id).toBe("g-2021");
         expect(list.election.id).toBe("g-2021");
-        // Only the general-election seat counts; the three bye-election wins do not.
         expect(map.partySeatTotals.map((entry) => entry.seats)).toEqual([1]);
       }),
     );

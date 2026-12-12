@@ -5,8 +5,6 @@ import { IngestError } from "./errors.ts";
 
 const require = createRequire(import.meta.url);
 
-// exceljs is CommonJS and its types have no default export. Node cannot see
-// named exports through that interop, so load the constructor this way.
 const exceljs = require("exceljs") as {
   readonly Workbook: new () => Workbook;
 };

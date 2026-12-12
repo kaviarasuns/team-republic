@@ -5,7 +5,6 @@ import { Image, Text, View } from "react-native";
 
 import { displayName } from "./display-name";
 
-/** `sm` for a row in a candidate list, `lg` for the candidate's own profile. */
 const SIZES = {
   sm: { box: "h-14 w-11", text: "text-sm" },
   lg: { box: "h-40 w-32", text: "text-3xl" },
@@ -13,11 +12,6 @@ const SIZES = {
 
 export type CandidateAvatarSize = keyof typeof SIZES;
 
-/**
- * A candidate's photo, or their initials on one neutral grey when there is
- * none. Same size and crop for every candidate, with no party colour or
- * symbol (product-doc "Candidate photos").
- */
 export const CandidateAvatar = ({
   name,
   photo,

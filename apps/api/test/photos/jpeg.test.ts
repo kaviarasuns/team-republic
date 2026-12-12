@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inspectJpeg, JpegError, stripJpegMetadata } from "../../src/photos/jpeg.ts";
 
-/** A segment: FF, marker, big-endian length (payload + 2), payload. */
 const segment = (marker: number, payload: number[]) => [
   0xff,
   marker,
@@ -10,22 +9,20 @@ const segment = (marker: number, payload: number[]) => [
   ...payload,
 ];
 
-/** A structurally valid JPEG header with made-up scan bytes. */
 const fakeJpeg = (extra: number[][] = []) =>
   new Uint8Array([
     0xff,
     0xd8,
-    ...segment(0xe0, [0x4a, 0x46, 0x49, 0x46, 0x00]), // APP0 JFIF
+    ...segment(0xe0, [0x4a, 0x46, 0x49, 0x46, 0x00]),
     ...extra.flat(),
-    ...segment(0xdb, [0x00, ...Array(64).fill(1)]), // DQT
-    // SOF0: precision 8, height 0x01C8 (456), width 0x0157 (343), 1 component.
+    ...segment(0xdb, [0x00, ...Array(64).fill(1)]),
     ...segment(0xc0, [0x08, 0x01, 0xc8, 0x01, 0x57, 0x01, 0x01, 0x11, 0x00]),
-    ...segment(0xda, [0x01, 0x01, 0x00, 0x00, 0x3f, 0x00]), // SOS
+    ...segment(0xda, [0x01, 0x01, 0x00, 0x00, 0x3f, 0x00]),
     0x12,
     0x34,
     0xff,
     0x00,
-    0x56, // scan data, with a stuffed FF00
+    0x56,
     0xff,
     0xd9,
   ]);

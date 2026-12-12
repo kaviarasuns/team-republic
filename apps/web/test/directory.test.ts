@@ -7,7 +7,6 @@ import type {
 import { describe, expect, it } from "vitest";
 import { fileLetter, filterSeats, groupKind, groupSeats, stepSeat } from "../src/lib/directory.ts";
 
-// Synthetic seats: only the fields the directory reads matter.
 const seat = (
   number: number,
   name: LocalizedName,

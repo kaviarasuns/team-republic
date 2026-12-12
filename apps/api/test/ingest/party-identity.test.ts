@@ -10,7 +10,6 @@ describe("party keys", () => {
   it("keeps abbreviation and name keys apart", () => {
     expect(abbreviationKey("DMK", "Dravida Munnetra Kazhagam")).toBe("abbr:DMK");
     expect(nameKey("  Unlisted  People’s Party ")).toBe("name:unlisted people's party");
-    // A printed abbreviation that looks like a name key still gets the abbr: prefix.
     expect(abbreviationKey("name:x", "X Party")).toBe("abbr:NAME:X");
   });
 

@@ -29,26 +29,18 @@ import { SourceLink } from "../../src/source-link";
 
 const figureClass = "text-base text-neutral-900 underline dark:text-neutral-100";
 
-/** Newest election first, whatever order the API sent. */
 const newestFirst = (candidacies: readonly Candidacy[]): Candidacy[] =>
   [...candidacies].sort((a, b) => b.election.year - a.election.year);
 
 const partyLine = (candidacy: Candidacy, locale: Locale): string =>
   candidacy.party === null ? labels[locale].independent : partyText(candidacy.party, locale);
 
-/** A figure that opens the file it was read from; the text is also what a screen reader says. */
 const Figure = ({ text, source }: { readonly text: string; readonly source: SourceRef }) => (
   <SourceLink accessibilityLabel={text} className={figureClass} source={source}>
     {text}
   </SourceLink>
 );
 
-/**
- * The candidacy's photo with its credit and "Report this photo", or the
- * initials placeholder with the "No licensed photo yet" note. "View on ECI"
- * links to the candidate's affidavit-portal page either way. No party colour
- * or symbol sits near the photo (product-doc "Candidate photos").
- */
 const PhotoBlock = ({
   candidacy,
   name,
@@ -84,8 +76,6 @@ const PhotoBlock = ({
           ) : null}
         </View>
       </View>
-      {/* After a report the refetched profile has no photo, so the form would
-          unmount; the confirmation lives here instead. */}
       {hidden ? (
         <Text
           accessibilityLiveRegion="polite"

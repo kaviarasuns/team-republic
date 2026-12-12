@@ -13,7 +13,6 @@ import type { PhotoReportInput } from "../../src/photos/repository.ts";
 import type { PhotoRecord } from "../../src/photos/selection.ts";
 import { type InMemoryData, inMemoryRepository } from "../support/in-memory-repository.ts";
 
-// Synthetic fixtures: names, figures and URLs are made up for tests and never shipped.
 const source = {
   sourceDocumentId: "00000000-0000-0000-0000-00000000000a",
   publisher: "Test Publisher",

@@ -2,7 +2,6 @@ import type { LocalizedName, Party } from "@team-republic/contracts";
 
 export type Locale = "en" | "ta";
 
-/** UI labels. Data names come from source files and are never translated here. */
 export const labels = {
   en: {
     appName: "Team Republic",
@@ -106,7 +105,6 @@ export const labels = {
     noCredits: "No photos are shown yet.",
     licence: "Licence",
     openProfile: "Opens the candidate's profile",
-    /** `count` is formatted for display; `total` picks singular or plural. */
     seatCount: (count: string, total: number) => (total === 1 ? `${count} seat` : `${count} seats`),
     all: "All",
     reservationFilter: "Reservation",
@@ -241,17 +239,9 @@ export const labels = {
 
 export type Labels = (typeof labels)[Locale];
 
-/**
- * Picks the name in the requested language, falling back to the other form the
- * source printed. Returns null only when the source has neither.
- */
 export const localizedName = (name: LocalizedName, locale: Locale): string | null =>
   (locale === "ta" ? (name.ta ?? name.en) : (name.en ?? name.ta)) ?? null;
 
-/**
- * "ABBR · Name", or the name alone for a party stored without an
- * abbreviation (a bye-election report prints only the full name).
- */
 export const partyText = (party: Party, locale: Locale): string => {
   const name = localizedName(party.name, locale) ?? labels[locale].nameNotInSource;
   return party.abbreviation === null ? name : `${party.abbreviation} · ${name}`;
@@ -275,11 +265,6 @@ const graphemes = (text: string): string[] => {
   return Array.from(text);
 };
 
-/**
- * One or two initials for a candidate with no photo, from the name in the
- * app's language: the first letter of each of the first two words. A Tamil
- * letter keeps its vowel sign ("கா", not "க").
- */
 export const initials = (name: LocalizedName, locale: Locale): string => {
   const text = localizedName(name, locale) ?? "";
   const words = text

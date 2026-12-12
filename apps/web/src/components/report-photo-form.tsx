@@ -15,11 +15,6 @@ const REASONS: readonly PhotoReportReason[] = [
 
 type Status = "closed" | "open" | "sending" | "sent" | "failed";
 
-/**
- * "Report this photo": who is reporting, why, and optional details. The API
- * hides the photo as soon as the report arrives; `onReported` lets the page
- * swap the photo for the placeholder straight away.
- */
 export function ReportPhotoForm({
   photoId,
   locale,

@@ -87,11 +87,6 @@ function CandidacyBlock({
   );
 }
 
-/**
- * The candidacy's photo with its credit and the report form, or the
- * placeholder with a way for the candidate to send one. "View on ECI" links
- * to the candidate's affidavit-portal page either way.
- */
 function PhotoBlock({
   candidacy,
   name,
@@ -154,8 +149,6 @@ function PhotoBlock({
           </a>
         </p>
       ) : null}
-      {/* After a report the refetched profile has no photo, so the form would
-          unmount; the confirmation lives here instead. */}
       {hidden ? (
         <p className="mt-2 text-sm text-neutral-700" role="status">
           {L.reportThanks}

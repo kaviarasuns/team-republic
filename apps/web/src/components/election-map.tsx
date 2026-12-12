@@ -18,14 +18,6 @@ import {
 } from "../lib/boundaries.ts";
 import { HIGHLIGHT_COLOR, NO_RESULT_COLOR, SURFACE_COLOR } from "../lib/map-colors.ts";
 
-// MapLibre looks for its worker next to its own module file. Vite moves that
-// module (dev pre-bundling, production chunks), so the worker 404s and no map
-// draws. Hand MapLibre the worker's real URL instead.
-//
-// `?worker&url` has Vite emit the worker as a `.js` chunk. A plain `?url`
-// import keeps the `.mjs` name, and servers that send `.mjs` as
-// `application/octet-stream` make the browser refuse the module worker, so the
-// map stays blank in production while dev works.
 setWorkerUrl(workerUrl);
 
 const SOURCE = "seats";
@@ -33,17 +25,10 @@ const FILL_LAYER = "seat-fill";
 
 export interface SeatHover {
   readonly ac: number;
-  /** Pointer position in pixels, relative to the map container. */
   readonly x: number;
   readonly y: number;
 }
 
-/**
- * The constituency map. Seats are filled from `fills` (AC number → colour);
- * a seat missing from it gets the no-result colour. There is no basemap: the
- * seats are drawn on a plain surface, so no tile provider or API key is
- * involved.
- */
 export function ElectionMap({
   boundaries,
   fills,
@@ -57,13 +42,10 @@ export function ElectionMap({
   readonly boundaries: SeatCollection;
   readonly fills: ReadonlyMap<number, string>;
   readonly selected: number | null;
-  /** Zooms to this seat whenever `key` changes; null leaves the view alone. */
   readonly focus: { readonly ac: number; readonly key: number } | null;
   readonly onSelect: (ac: number | null) => void;
   readonly onHover: (hover: SeatHover | null) => void;
-  /** HTML credit line for the attribution control. */
   readonly attribution: string;
-  /** Accessible name of the map region. */
   readonly label: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -121,7 +103,6 @@ export function ElectionMap({
         source: SOURCE,
         paint: { "fill-color": ["coalesce", ["feature-state", "fill"], NO_RESULT_COLOR] },
       });
-      // A hairline of the surface colour separates neighbouring seats.
       map.addLayer({
         id: "seat-borders",
         type: "line",
@@ -169,7 +150,6 @@ export function ElectionMap({
       setReady(false);
       map.remove();
     };
-    // The map is built once; boundaries and attribution are fixed for its life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -205,13 +185,9 @@ export function ElectionMap({
       padding: 48,
       maxZoom: 10,
     });
-    // Runs when a new focus request arrives, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, focusKey]);
 
-  // MapLibre's stylesheet sets `position: relative` on the element it draws
-  // into, which would cancel `absolute inset-0` and leave it 0px tall. The
-  // outer box does the positioning; the map element just fills it.
   return (
     <div className="absolute inset-0">
       <div ref={container} role="region" aria-label={label} className="h-full w-full" />

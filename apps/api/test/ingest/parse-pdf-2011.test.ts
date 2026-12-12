@@ -8,9 +8,6 @@ import {
 } from "../../src/ingest/parse-pdf-2011.ts";
 import { type PdfPage, toLines } from "../../src/ingest/pdf-text.ts";
 
-// Synthetic fixture. These names and numbers are not election results. The x
-// positions copy the 2011 report's columns.
-
 type Cells = readonly (readonly [x: number, text: string])[];
 
 const page = (number: number, rows: readonly Cells[]): PdfPage => ({
@@ -84,7 +81,6 @@ const DETAILED_HEADER: readonly Cells[] = [
   ],
 ];
 
-/** AC 1: 600 + 300 + 100 = 1000 valid votes of 2000 electors. */
 const detailedPage = (
   rows: readonly Cells[] = [
     heading(1, "Test Ac (SC)", 2000),

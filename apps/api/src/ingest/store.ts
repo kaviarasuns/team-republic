@@ -9,7 +9,6 @@ import { IngestError } from "./errors.ts";
 import { checkSameParty } from "./party-identity.ts";
 
 export interface ArchivedSourceFile {
-  /** The report title as ECI lists it. */
   readonly title: string;
   readonly fileName: string;
   readonly downloadUrl: string;
@@ -27,25 +26,19 @@ export interface IngestSummary {
   readonly sourceDocuments: number;
 }
 
-/** The election row to write. */
 export interface StoredElection {
   readonly id: string;
   readonly kind: "general" | "bye";
   readonly year: number;
-  /** Required for a bye-election, null for a general election. */
   readonly termElectionId: string | null;
-  /** The public page a reader can open to find the same files. */
   readonly landingUrl: string;
   readonly nameEn: string;
 }
 
 export interface StoreInput {
   readonly election: StoredElection;
-  /** Every file read for this election. Each is upserted as a source_document. */
   readonly files: readonly ArchivedSourceFile[];
-  /** The file the constituency and candidacy rows cite (Detailed Results, or the index card). */
   readonly resultsFile: ArchivedSourceFile;
-  /** The file new party rows cite (the parties list, or the index card). */
   readonly partiesFile: ArchivedSourceFile;
   readonly assembled: AssembledElection;
 }
@@ -68,23 +61,6 @@ const sourceRow = (
   retrievedAt,
 });
 
-/**
- * Replaces one election in one transaction: delete its candidacies, the
- * candidate rows only those candidacies referenced, and its constituencies;
- * upsert the election; insert parties not stored yet; insert the new rows;
- * enqueue `results.stored`. A failure rolls the transaction back, including
- * the outbox insert.
- *
- * Parties are shared across elections and matched by `party.key`
- * (party-identity.ts). An existing party keeps the name and source it was
- * first stored with: the 2026 list prints names in a different case
- * ("Communist Party Of India (marxist)"), and overwriting would change how
- * earlier elections show the same party. Parties no candidacy names are
- * deleted at the end.
- *
- * A bye-election's term election must already be stored as a general
- * election with a constituency of the same number.
- */
 export const storeElection = (input: StoreInput) =>
   Effect.gen(function* () {
     const { election, assembled } = input;
@@ -205,11 +181,6 @@ export const storeElection = (input: StoreInput) =>
           .values({ id: election.id, ...electionValues })
           .onConflictDoUpdate({ target: t.election.id, set: electionValues });
 
-        /**
-         * The stored party's id: the existing row for this key, or a new one.
-         * An existing row keeps its name and source; a different party under
-         * the same key is an error (party-identity.ts).
-         */
         const upsertParty = (party: AssembledParty, sourceDocumentId: string) =>
           Effect.gen(function* () {
             const [existing] = yield* tx
@@ -283,9 +254,6 @@ export const storeElection = (input: StoreInput) =>
               message: `constituency ${constituency.number} insert returned no id`,
             });
           }
-          // PostgreSQL returns INSERT … RETURNING rows in insertion order when
-          // no trigger rewrites the statement. The length check rejects a short
-          // result; the spot-check against the workbook catches a reorder.
           const people = yield* tx
             .insert(t.candidate)
             .values(
@@ -343,8 +311,6 @@ export const storeElection = (input: StoreInput) =>
           candidates += candidacyRows.length;
         }
 
-        // A party no candidacy names any more, such as one stored under an
-        // abbreviation that RENAMED_ABBREVIATIONS now maps to another key.
         yield* tx.delete(t.party).where(
           notExists(
             tx

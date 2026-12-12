@@ -11,6 +11,7 @@
     "build": "vp run -r build",
     "check": "vp check",
     "lint": "vp lint",
+    "lint:comments:update": "node lint/update-comment-baseline.js",
     "fmt": "vp fmt",
     "test": "vp run -r test",
     "typecheck": "vp run -r typecheck"

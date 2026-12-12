@@ -18,7 +18,6 @@ export const AuthConfig = Config.all({
 });
 
 export const ObjectStorageConfig = Config.all({
-  /** Empty for AWS S3; set for SeaweedFS or another S3-compatible store. */
   endpoint: Config.String("S3_ENDPOINT").pipe(Config.withDefault("")),
   region: Config.String("S3_REGION").pipe(Config.withDefault("us-east-1")),
   bucket: Config.String("S3_BUCKET"),
@@ -33,11 +32,5 @@ export const TelemetryConfig = Config.all({
 });
 
 export const PhotoConfig = Config.all({
-  /**
-   * Shows candidate photos copied from the ECI affidavit portal. Off by
-   * default: those photos have no licence, and showing them waits on the
-   * lawyer (product-doc open question 8, eci-photos-legal.md option B). Turn
-   * it on only in local development until then.
-   */
   eciEnabled: Config.Boolean("PHOTOS_ECI_ENABLED").pipe(Config.withDefault(false)),
 });

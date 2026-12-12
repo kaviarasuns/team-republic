@@ -14,8 +14,6 @@ import {
 import { newWorkbook } from "../../src/ingest/excel.ts";
 import { parseByeElection } from "../../src/ingest/parse-bye-election.ts";
 
-// Synthetic fixture. These names and numbers are not election results.
-
 interface CardCandidate {
   readonly name: string;
   readonly party: string;
@@ -31,7 +29,6 @@ interface CardOptions {
   readonly contested?: number;
   readonly candidates?: readonly CardCandidate[];
   readonly nota?: readonly [number, number];
-  /** Overrides the TOTAL row [evm, postal, total]. */
   readonly totalRow?: readonly [number, number, number] | null;
 }
 

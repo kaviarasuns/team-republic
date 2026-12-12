@@ -23,20 +23,16 @@ import {
 } from "./errors.ts";
 
 export class ElectionRpcs extends RpcGroup.make(
-  /** Elections with stored results, newest year first; empty before any ingest. */
   Rpc.make("ListElections", {
     payload: {},
     success: ElectionList,
   }),
   Rpc.make("ListConstituencies", {
-    /** Omit electionId to use the latest general election. */
     payload: { electionId: Schema.optional(ElectionId) },
     success: ConstituencyList,
     error: Schema.Union([ElectionNotFound, DataUnavailable]),
   }),
-  /** Every constituency's winner and margin in one election, for the map. */
   Rpc.make("GetElectionMap", {
-    /** Omit electionId to use the latest general election. */
     payload: { electionId: Schema.optional(ElectionId) },
     success: ElectionMap,
     error: Schema.Union([ElectionNotFound, DataUnavailable]),
@@ -51,10 +47,6 @@ export class ElectionRpcs extends RpcGroup.make(
     success: CandidateProfile,
     error: CandidateNotFound,
   }),
-  /**
-   * "Report this photo". The photo is hidden at once and stays hidden until
-   * staff review the report.
-   */
   Rpc.make("ReportPhoto", {
     payload: {
       photoId: PhotoId,
@@ -66,7 +58,6 @@ export class ElectionRpcs extends RpcGroup.make(
     success: Schema.Struct({ status: Schema.Literal("hidden") }),
     error: PhotoNotFound,
   }),
-  /** Credits for every photo the app currently shows, for the attributions page. */
   Rpc.make("ListPhotoCredits", {
     payload: {},
     success: PhotoCredits,

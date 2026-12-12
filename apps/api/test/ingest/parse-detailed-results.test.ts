@@ -3,8 +3,6 @@ import type { Worksheet } from "exceljs";
 import { newWorkbook } from "../../src/ingest/excel.ts";
 import { parseDetailedResults } from "../../src/ingest/parse-detailed-results.ts";
 
-// Synthetic fixture. These names and numbers are not election results.
-
 const HEADER = [
   "STATE/UT NAME",
   "AC NO.",
@@ -97,7 +95,6 @@ const HEADER_2026 = [
   "TOTAL ELECTORS",
 ];
 
-/** The 2026 layout: GENDER, two percentage columns, "(SC)" name suffix, "Nota". */
 const addDetailedSheet2026 = (sheet: Worksheet) => {
   sheet.addRow(["10 - Detailed Results"]);
   sheet.addRow([]);

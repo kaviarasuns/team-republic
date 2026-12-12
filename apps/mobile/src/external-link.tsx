@@ -3,11 +3,6 @@ import * as Linking from "expo-linking";
 import { Alert, Pressable, Text } from "react-native";
 import { useLocale } from "./locale-context";
 
-/**
- * A link to a page outside the app, such as a photo's source page or the
- * candidate's ECI affidavit-portal page. Opens in the system browser. When
- * the system cannot open it, says so instead of failing silently.
- */
 export const ExternalLink = ({
   url,
   children,
@@ -16,7 +11,6 @@ export const ExternalLink = ({
 }: {
   readonly url: string;
   readonly children: string;
-  /** Defaults to the link text. */
   readonly accessibilityLabel?: string;
   readonly className?: string;
 }) => {

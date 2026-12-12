@@ -79,7 +79,6 @@ const toParty = (row: PartyRow | null): Party | null =>
         name: { en: row.nameEn, ta: row.nameTa },
       };
 
-/** A PDF link that opens at `page` in browsers that honour the fragment. */
 export const pdfPageUrl = (pdfUrl: string, page: number | null): string =>
   page === null ? pdfUrl : `${pdfUrl}#page=${page}`;
 
@@ -156,7 +155,6 @@ const groupPhotos = (photos: ReadonlyArray<PhotoRecord>) => {
   return byCandidacy;
 };
 
-/** One chosen photo per candidacy, in the order given. */
 const choosePhotos = (
   candidacyIds: ReadonlyArray<string>,
   photos: ReadonlyArray<PhotoRecord>,
@@ -198,7 +196,6 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
     const photos = yield* PhotoRepository;
     const policy: PhotoPolicy = yield* PhotoConfig;
 
-    /** The named election, or the latest general election when no id is given. */
     const resolveElection = (electionId: ElectionId | undefined) =>
       Effect.gen(function* () {
         const election =
@@ -213,11 +210,6 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         return election;
       });
 
-    /**
-     * Bye-elections for the same AC number later in the same Assembly term:
-     * for a general election, every bye-election in its term; for a
-     * bye-election, the ones after it.
-     */
     const laterByeElections = (election: ElectionRow, constituency: ConstituencyRow) =>
       Effect.gen(function* () {
         const termElectionId = election.kind === "general" ? election.id : election.termElectionId;

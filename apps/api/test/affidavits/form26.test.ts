@@ -7,8 +7,6 @@ import {
   SCANNER_OCR_PROBLEM,
 } from "../../src/affidavits/form26.ts";
 
-// Synthetic Form 26 text in the layout `pdftotext -layout` prints. Every
-// figure and answer is made up; no real affidavit is used.
 const filler = "This line stands in for the rest of the printed form text on this page. ".repeat(4);
 
 const coverPage = `
@@ -79,7 +77,6 @@ describe("readAmountCell", () => {
   });
 
   it("rejects malformed amounts instead of guessing", () => {
-    // Scanner OCR turns "/-" into "1-" and misplaces commas.
     expect(readAmountCell("Rs.1,57,52,6071-")).toBeNull();
     expect(readAmountCell("1,2,3")).toBeNull();
     expect(readAmountCell("about 5 lakh")).toBeNull();
@@ -140,7 +137,6 @@ describe("readForm26", () => {
     );
     expect(reading.assets).toBeNull();
     expect(reading.problems).toContainEqual(expect.stringMatching(/^assets \(movable\): page 3/));
-    // The other fields are still read.
     expect(reading.liabilities).toEqual({ rupees: 250_000, page: 5 });
   });
 

@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Builds public/maps/tn-ac-2008.geojson: the 234 Tamil Nadu assembly
-# constituencies on the 2008 delimitation, with one property, `ac` (the AC
-# number), which the map joins to results.
-#
-# Source: DataMeet `assembly-constituencies/India_AC` at a pinned commit.
-# Licence: CC BY 2.5 India (per that folder's README); the map credits it.
-# Re-run only when moving to a newer DataMeet commit.
 set -euo pipefail
 
 COMMIT=7a1c21c2e3f059a19aba1023f64ed7e174462ca4

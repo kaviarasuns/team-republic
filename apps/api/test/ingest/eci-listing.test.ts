@@ -1,8 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { parseListing } from "../../src/ingest/eci-listing.ts";
 
-// Synthetic fixture. The shapes mirror the two ECI listing APIs; the values are made up.
-
 const oldSiteBody = (attachments: readonly { name: string; url: string }[]) => ({
   title_headline: "Test General Election 2001",
   results: {

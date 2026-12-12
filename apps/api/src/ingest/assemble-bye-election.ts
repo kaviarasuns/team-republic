@@ -18,41 +18,11 @@ import {
 
 export { normalisePartyName };
 
-/**
- * Checks one bye-election index card and turns it into one constituency.
- *
- * The file must be the configured one: AC number, report year, and the year
- * and month of "Date(s) Of Poll" must match the configuration, and item
- * VII(10) must say "Yes". Then every figure that the card prints twice must
- * agree:
- *
- * - each candidate's EVM + postal = total;
- * - the candidate rows sum to the TOTAL row, and the TOTAL row equals items
- *   IV(7) (valid EVM votes), V(6) (valid postal votes) and VI(3) (valid
- *   votes), with IV(7) + V(6) = VI(3);
- * - NOTA: IV(5) + V(4) = VI(4);
- * - item I(4) "Contested" equals the number of candidate rows, and serial
- *   numbers run 1, 2, 3, … in the order of falling votes.
- *
- * Ranks come from votes; equal votes share a rank and a tie for first place is
- * an error. The stored NOTA figure is VI(4). Like the general-election reports,
- * a candidate's vote share is taken over candidate votes plus NOTA.
- *
- * Parties. The card prints the full party name only. It is matched, ignoring
- * case, spacing and the apostrophe style, against the parties lists of the
- * configured general elections, in the order given (the general election
- * whose term the bye-election falls in comes first). The first list with that
- * name gives the abbreviation, so the candidate joins the same party row as in
- * the general election. A name no list has is stored by name alone, with no
- * abbreviation; nothing is guessed.
- */
-
 export interface PartyList {
   readonly electionId: string;
   readonly parties: readonly ParsedParty[];
 }
 
-/** The abbreviation the first list gives this full name, or null. */
 export const resolvePartyAbbreviation = (
   fullName: string,
   lists: readonly PartyList[],

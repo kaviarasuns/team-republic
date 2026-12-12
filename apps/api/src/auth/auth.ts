@@ -11,7 +11,6 @@ const makeAuth = Effect.gen(function* () {
   const api = yield* ApiConfig;
   const url = yield* DatabaseUrl;
 
-  // Better Auth's adapter needs a promise-based Drizzle instance; it shares the schema.
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new pg.Pool({ connectionString: Redacted.value(url), max: 5 })),
     (p) => Effect.promise(() => p.end()),

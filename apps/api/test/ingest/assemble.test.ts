@@ -10,8 +10,6 @@ import type { ParsedParty } from "../../src/ingest/parse-parties.ts";
 import type { ParsedWinner } from "../../src/ingest/parse-winners.ts";
 import { CONSTITUENCY_COUNT } from "../../src/ingest/elections.ts";
 
-// Synthetic fixture. These names and numbers are not election results.
-
 const candidate = (
   name: string,
   fileRank: number | null,
@@ -140,7 +138,6 @@ const replaceConstituency = (
   },
 });
 
-/** The 2026 successful-candidates layout: AC number, winner votes, runner-up and margin. */
 const withListedFigures = (sources: ResultSources): ResultSources => ({
   ...sources,
   winners: sources.winners.map((winner, index) => ({

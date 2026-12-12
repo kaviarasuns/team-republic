@@ -23,11 +23,9 @@ export interface PhotoReportInput {
   readonly contact: string | null;
 }
 
-/** Stored candidate photos. Implementations: Drizzle (live) and in-memory (tests). */
 export class PhotoRepository extends Context.Service<
   PhotoRepository,
   {
-    /** Every stored photo of these candidacies, whatever its display status. */
     readonly listForCandidacies: (
       candidacyIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<PhotoRecord>>;
@@ -35,12 +33,7 @@ export class PhotoRepository extends Context.Service<
     readonly findEciEntries: (
       candidacyIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<EciEntryRow>>;
-    /** Every stored photo that nobody has reported or rejected, with its candidate. */
     readonly listCreditRows: Effect.Effect<ReadonlyArray<PhotoCreditRow>>;
-    /**
-     * Logs the report and hides the photo in one transaction. Returns false
-     * when the photo does not exist.
-     */
     readonly reportPhoto: (input: PhotoReportInput) => Effect.Effect<boolean>;
   }
 >()("PhotoRepository") {}

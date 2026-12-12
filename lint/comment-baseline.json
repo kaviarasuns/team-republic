@@ -1,0 +1,9 @@
+{
+  "apps/api/src/affidavits/import-eci.ts": 1,
+  "apps/api/src/affidavits/review-cli.ts": 1,
+  "apps/api/src/photos/add-photo.ts": 1,
+  "apps/api/src/photos/import-commons.ts": 1,
+  "apps/api/src/photos/import-eci.ts": 1,
+  "apps/api/src/photos/reports-cli.ts": 1,
+  "apps/api/src/symbols/import-eci.ts": 1
+}

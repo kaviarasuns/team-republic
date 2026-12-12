@@ -10,7 +10,6 @@ export interface OutboxMessage {
 
 export type OutboxHandler = (message: OutboxMessage) => Effect.Effect<void, unknown>;
 
-/** Topic → handler. Messages with no handler stay pending and are logged. */
 export class OutboxHandlers extends Context.Service<
   OutboxHandlers,
   ReadonlyMap<string, OutboxHandler>
@@ -19,17 +18,12 @@ export class OutboxHandlers extends Context.Service<
 const MAX_ATTEMPTS = 10;
 const BATCH_SIZE = 20;
 
-/** Enqueue inside the caller's transaction so the message commits with the data. */
 export const enqueue = (topic: string, payload: unknown) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`insert into outbox (topic, payload) values (${topic}, ${JSON.stringify(payload)}::jsonb)`;
   });
 
-/**
- * Claims one batch with `FOR UPDATE SKIP LOCKED` so several workers can run
- * side by side, then handles each message inside the same transaction.
- */
 export const processBatch = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const handlers = yield* OutboxHandlers;

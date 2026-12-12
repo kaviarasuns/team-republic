@@ -28,9 +28,7 @@ const LANDING_URL =
   "https://old.eci.gov.in/files/file/10381-political-parties-and-election-symbols/";
 const SHA256 = "9815d05c04aef9b82b619f67e49de3dd8ccb474788fc4669f4b23ab34dee1f62";
 
-/** Symbol names in the order the page draws them. */
 const PAGES: ReadonlyArray<readonly [page: number, names: ReadonlyArray<string | null>]> = [
-  // Tamil Nadu and Puducherry first, so their drawings win a shared name.
   [130, ["Scales", null, "Umbrella", "Table Lamp", null]],
   [131, ["Rising Sun", "Nagara", "Kite", "Car", null, null]],
   [129, ["Broom", "Conch", "Two Leaves", "Jug", "Rising Sun", "Mango"]],
@@ -316,7 +314,6 @@ const PAGES: ReadonlyArray<readonly [page: number, names: ReadonlyArray<string |
       "Tiller",
       "Toffees",
       "Tongs",
-      // The drawings swap these two; the list on page 117 does not.
       "Tooth Paste",
       "Tooth Brush",
       "Tractor Chalata Kisan",
@@ -355,17 +352,12 @@ const PAGES: ReadonlyArray<readonly [page: number, names: ReadonlyArray<string |
   ],
 ];
 
-/**
- * The lookup key: "&" read as "and", then lower case letters and digits only
- * ("Auto- Rickshaw" → "autorickshaw", "Bow & Arrow" → "bowandarrow").
- */
 const symbolKey = (name: string): string =>
   name
     .toLowerCase()
     .replace(/&/g, "and")
     .replace(/[^a-z0-9]/g, "");
 
-/** The file name: words joined by hyphens ("Pen Nib with Seven Rays" → "pen-nib-with-seven-rays"). */
 const fileSlug = (name: string): string =>
   name
     .toLowerCase()
@@ -373,10 +365,8 @@ const fileSlug = (name: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/** Longest side of a written image, in pixels: sharp in the directory's 24 × 20 px box on a 3x screen. */
 const MAX_SIDE = 72;
 
-/** A decoded image as pdfjs hands it over. */
 interface PdfImage {
   readonly width: number;
   readonly height: number;
@@ -387,11 +377,9 @@ interface PdfImage {
 interface Gray {
   readonly width: number;
   readonly height: number;
-  /** One luminance byte per pixel, 0 black to 255 white. */
   readonly pixels: Uint8Array;
 }
 
-/** pdfjs ImageKind: 1 is 1 bit per pixel, 2 is RGB, 3 is RGBA. */
 const toGray = (image: PdfImage & { readonly data: Uint8Array }): Gray => {
   const { width, height, kind, data } = image;
   const pixels = new Uint8Array(width * height);
@@ -410,7 +398,6 @@ const toGray = (image: PdfImage & { readonly data: Uint8Array }): Gray => {
   return { width, height, pixels };
 };
 
-/** Crops the white margin, keeping one pixel of it. */
 const trim = (image: Gray): Gray => {
   const { width, height, pixels } = image;
   let top = height,
@@ -438,7 +425,6 @@ const trim = (image: Gray): Gray => {
   return { width: w, height: h, pixels: out };
 };
 
-/** Area-average downscale so the longer side is at most MAX_SIDE. */
 const shrink = (image: Gray): Gray => {
   const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
   if (scale === 1) return image;
@@ -481,19 +467,17 @@ const pngChunk = (type: string, data: Uint8Array): Buffer => {
   return Buffer.concat([length, body, crc]);
 };
 
-/** Black ink whose opacity is the drawing's darkness, so it sits on any background. */
 const inkPng = (image: Gray): Buffer => {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(image.width, 0);
   header.writeUInt32BE(image.height, 4);
-  header[8] = 8; // bit depth
-  header[9] = 4; // grey + alpha
+  header[8] = 8;
+  header[9] = 4;
   const stride = image.width * 2 + 1;
   const raw = Buffer.alloc(stride * image.height);
   for (let y = 0; y < image.height; y++)
     for (let x = 0; x < image.width; x++) {
       const darkness = 255 - image.pixels[y * image.width + x]!;
-      // Paper is rarely pure white in a scan: drop faint grey, stretch the rest.
       const alpha = Math.max(0, Math.min(255, Math.round((darkness - 24) * (255 / 200))));
       raw[y * stride + 1 + x * 2] = 0;
       raw[y * stride + 2 + x * 2] = alpha;
@@ -506,7 +490,6 @@ const inkPng = (image: Gray): Buffer => {
   ]);
 };
 
-/** The handbook's download page hands out a one-time confirm link with a session cookie. */
 const download = async (): Promise<Uint8Array> => {
   const page = await fetch(`${LANDING_URL}?do=download`, { headers: { "User-Agent": USER_AGENT } });
   if (!page.ok) throw new Error(`${LANDING_URL}: HTTP ${page.status}`);
@@ -544,8 +527,6 @@ const main = async () => {
     isOffscreenCanvasSupported: false,
     isImageDecoderSupported: false,
   }).promise;
-  // pdfjs keeps a drawing that repeats under the first page that paints it,
-  // so pages are read in file order; PAGES order only decides a shared name.
   const chosen = new Map<string, { name: string; rank: number; image: Gray }>();
   const inFileOrder = PAGES.map(([page, names], rank) => ({ page, names, rank })).sort(
     (a, b) => a.page - b.page,
@@ -564,7 +545,6 @@ const main = async () => {
       const key = symbolKey(name);
       const held = chosen.get(key);
       if (held !== undefined && held.rank <= rank) continue;
-      // A drawing that repeats an earlier page's never arrives on this page.
       const image = await new Promise<PdfImage | null>((resolve, reject) => {
         const timer = setTimeout(
           () => reject(new Error(`page ${pageNumber}: drawing ${index} (${name}) never decoded`)),
@@ -582,7 +562,6 @@ const main = async () => {
     }
   }
 
-  // Every page checked: only now replace the old drawings.
   await rm(imageDir, { recursive: true, force: true });
   await mkdir(imageDir, { recursive: true });
   const entries = new Map<string, string>();
@@ -596,7 +575,6 @@ const main = async () => {
   }
 
   const sorted = [...entries].sort(([a], [b]) => a.localeCompare(b));
-  // Bare keys where the name allows, as the formatter writes them.
   const lines = sorted.map(
     ([key, file]) =>
       `  ${/^[a-z]\w*$/.test(key) ? key : JSON.stringify(key)}: ${JSON.stringify(file)},`,

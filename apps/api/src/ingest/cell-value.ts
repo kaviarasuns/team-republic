@@ -1,7 +1,6 @@
 import type { CellValue, Row } from "exceljs";
 import { ingestFail } from "./errors.ts";
 
-/** Text of one cell, trimmed. Blank is "". Unsupported values abort. */
 export const cellText = (value: CellValue): string => {
   if (value == null) return "";
   if (typeof value === "string") return value.trim();
@@ -38,7 +37,6 @@ export const cell = (row: Row, column: number, where: string): string => {
   }
 };
 
-/** A non-negative integer as printed. Blank is not accepted. */
 export const parseCount = (text: string, where: string): number => {
   if (!/^\d+$/.test(text))
     ingestFail(`${where}: expected a non-negative integer, found ${JSON.stringify(text)}`);
@@ -47,7 +45,6 @@ export const parseCount = (text: string, where: string): number => {
   return value;
 };
 
-/** Blank cell → null. Anything else must be a non-negative integer. */
 export const parseOptionalCount = (text: string, where: string): number | null => {
   if (text === "") return null;
   return parseCount(text, where);
