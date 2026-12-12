@@ -105,7 +105,8 @@ export const labels = {
     noCredits: "No photos are shown yet.",
     licence: "Licence",
     openProfile: "Opens the candidate's profile",
-    seatCount: (count: string) => `${count} seats`,
+    /** `count` is formatted for display; `total` picks singular or plural. */
+    seatCount: (count: string, total: number) => (total === 1 ? `${count} seat` : `${count} seats`),
     all: "All",
     reservationFilter: "Reservation",
     jumpToDistrict: "Jump to district",
@@ -219,7 +220,8 @@ export const labels = {
     noCredits: "இன்னும் புகைப்படங்கள் எதுவும் காட்டப்படவில்லை.",
     licence: "உரிமம்",
     openProfile: "வேட்பாளரின் விவரப் பக்கத்தைத் திறக்கும்",
-    seatCount: (count: string) => `${count} தொகுதிகள்`,
+    seatCount: (count: string, total: number) =>
+      total === 1 ? `${count} தொகுதி` : `${count} தொகுதிகள்`,
     all: "அனைத்தும்",
     reservationFilter: "ஒதுக்கீடு",
     jumpToDistrict: "மாவட்டத்துக்குச் செல்ல",

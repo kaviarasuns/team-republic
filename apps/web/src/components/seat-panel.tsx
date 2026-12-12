@@ -47,6 +47,7 @@ export function SeatPanel({
   const closeRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const closing = useRef(false);
+  const closeTimer = useRef<number | undefined>(undefined);
   const canPrev = position > 0;
   const canNext = position >= 0 && position < total - 1;
 
@@ -55,8 +56,12 @@ export function SeatPanel({
     closing.current = true;
     setOpen(false);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(onClose, reduced ? 0 : CLOSE_MS);
+    closeTimer.current = window.setTimeout(onClose, reduced ? 0 : CLOSE_MS);
   }, [onClose]);
+
+  // A close still sliding out must not fire after the panel is gone (say,
+  // "Open as a page" during the slide): it would navigate back over that page.
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   // Enter from the closed position on the next frame, so the slide runs.
   useEffect(() => {
@@ -119,10 +124,15 @@ export function SeatPanel({
   }, [canNext, canPrev, onStep, requestClose]);
 
   // A new seat starts at the top of the panel. Stepping is frequent, so the
-  // content swaps without animation.
+  // content swaps without animation. If the swap removed the focused element
+  // (a candidate link), focus returns to the panel instead of the page behind.
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
+    const panel = panelRef.current;
+    if (panel !== null && !panel.contains(document.activeElement)) {
+      panel.focus({ preventScroll: true });
+    }
   }, [constituency.id]);
 
   return createPortal(
@@ -136,10 +146,11 @@ export function SeatPanel({
       />
       <aside
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[34rem] flex-col bg-neutral-50 shadow-panel transition-transform ease-drawer motion-reduce:transition-none ${
+        className={`absolute inset-y-0 right-0 flex w-full max-w-[34rem] flex-col bg-neutral-50 shadow-panel outline-none transition-transform ease-drawer motion-reduce:transition-none ${
           open ? "translate-x-0 duration-300" : "translate-x-full duration-200"
         }`}
       >

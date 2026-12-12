@@ -69,7 +69,20 @@ function ConstituenciesPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
   const result = useAtomValue(mapAtom);
-  const data = AsyncResult.isSuccess(result) ? result.value : null;
+  const fresh = AsyncResult.isSuccess(result) ? result.value : null;
+
+  // Seat links name the election, so the first click turns "/" (latest
+  // election) into "?election=<that id>": a new query for the same data.
+  // Keep the list on screen while it loads, or the page unmounts and loses
+  // the reader's scroll position.
+  const [lastShown, setLastShown] = useState<ElectionMap | null>(null);
+  useEffect(() => {
+    if (fresh !== null) setLastShown(fresh);
+  }, [fresh]);
+  const sameElection =
+    lastShown !== null &&
+    (search.election === undefined || search.election === lastShown.election.id);
+  const data = fresh ?? (sameElection && !AsyncResult.isFailure(result) ? lastShown : null);
 
   return (
     <div>
@@ -81,7 +94,10 @@ function ConstituenciesPage() {
           {data !== null ? (
             <p className="mt-1 text-sm text-neutral-600">
               {displayName(data.election.name, locale)} ({data.election.year}) ·{" "}
-              {L.seatCount(formatNumber(data.constituencies.length, locale))}
+              {L.seatCount(
+                formatNumber(data.constituencies.length, locale),
+                data.constituencies.length,
+              )}
             </p>
           ) : null}
         </div>
@@ -92,11 +108,11 @@ function ConstituenciesPage() {
           locale={locale}
         />
       </div>
-      <AsyncResultView
-        result={result}
-        locale={locale}
-        onSuccess={(value) => <Directory data={value} seat={search.seat ?? null} locale={locale} />}
-      />
+      {data !== null ? (
+        <Directory data={data} seat={search.seat ?? null} locale={locale} />
+      ) : (
+        <AsyncResultView result={result} locale={locale} onSuccess={() => null} />
+      )}
     </div>
   );
 }
@@ -165,7 +181,13 @@ function Directory({
   }, [allGroups, groups, selected]);
 
   const closeSeat = useCallback(
-    () => void navigate({ search: (prev) => ({ ...prev, seat: undefined }), replace: true }),
+    () =>
+      void navigate({
+        search: (prev) => ({ ...prev, seat: undefined }),
+        replace: true,
+        // Opening and closing the panel keeps the reader's place in the list.
+        resetScroll: false,
+      }),
     [navigate],
   );
   const step = useCallback(
@@ -173,7 +195,11 @@ function Directory({
       if (selected === null) return;
       const next = stepSeat(order, selected.constituency.id, delta);
       if (next !== null) {
-        void navigate({ search: (prev) => ({ ...prev, seat: next }), replace: true });
+        void navigate({
+          search: (prev) => ({ ...prev, seat: next }),
+          replace: true,
+          resetScroll: false,
+        });
         document
           .querySelector(`[data-seat="${CSS.escape(next)}"]`)
           ?.scrollIntoView({ block: "nearest" });
@@ -340,6 +366,7 @@ function Directory({
                 open={filtering}
                 query={q}
                 selected={seat}
+                electionId={data.election.id}
                 featured={featured}
                 locale={locale}
               />
@@ -407,6 +434,7 @@ function GroupCard({
   open,
   query,
   selected,
+  electionId,
   featured,
   locale,
 }: {
@@ -415,6 +443,7 @@ function GroupCard({
   open: boolean;
   query: string;
   selected: ConstituencyId | null;
+  electionId: ElectionId;
   featured: ReadonlyMap<PartyId, string>;
   locale: Locale;
 }) {
@@ -431,6 +460,7 @@ function GroupCard({
             outcome={outcome}
             query={query}
             current={outcome.constituency.id === selected}
+            electionId={electionId}
             featured={featured}
             locale={locale}
           />
@@ -489,12 +519,15 @@ function SeatRow({
   outcome,
   query,
   current,
+  electionId,
   featured,
   locale,
 }: {
   outcome: ConstituencyOutcome;
   query: string;
   current: boolean;
+  /** Seat ids belong to one election, so a seat link names it too. */
+  electionId: ElectionId;
   featured: ReadonlyMap<PartyId, string>;
   locale: Locale;
 }) {
@@ -505,7 +538,8 @@ function SeatRow({
     <Link
       from="/"
       to="/"
-      search={(prev) => ({ ...prev, seat: constituency.id })}
+      search={(prev) => ({ ...prev, election: electionId, seat: constituency.id })}
+      resetScroll={false}
       data-seat={constituency.id}
       aria-current={current || undefined}
       className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1 transition-colors duration-100 ease-out hover:bg-neutral-100 active:bg-neutral-200/70 aria-[current]:bg-neutral-100"
