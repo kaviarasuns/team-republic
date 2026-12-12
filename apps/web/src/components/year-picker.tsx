@@ -14,7 +14,9 @@ export function YearPicker({
   selected,
   onSelect,
   locale,
+  className = "mb-4",
 }: {
+  className?: string;
   /** The election on screen; null while it is still loading. */
   selected: ElectionId | null;
   onSelect: (electionId: ElectionId) => void;
@@ -28,7 +30,7 @@ export function YearPicker({
   const value = selected ?? elections[0]?.id ?? "";
 
   return (
-    <div className="mb-4 flex items-center gap-3">
+    <div className={`flex items-center gap-3 ${className}`}>
       <label htmlFor={id} className="text-sm font-medium text-neutral-700">
         {labels[locale].electionYear}
       </label>
