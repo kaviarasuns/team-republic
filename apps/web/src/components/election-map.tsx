@@ -8,7 +8,7 @@ import {
   NavigationControl,
   setWorkerUrl,
 } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
 import {
   type Bounds,
@@ -20,8 +20,12 @@ import { HIGHLIGHT_COLOR, NO_RESULT_COLOR, SURFACE_COLOR } from "../lib/map-colo
 
 // MapLibre looks for its worker next to its own module file. Vite moves that
 // module (dev pre-bundling, production chunks), so the worker 404s and no map
-// draws. Hand MapLibre the worker's real URL instead; the worker file is
-// self-contained, so serving it as a plain asset is enough.
+// draws. Hand MapLibre the worker's real URL instead.
+//
+// `?worker&url` has Vite emit the worker as a `.js` chunk. A plain `?url`
+// import keeps the `.mjs` name, and servers that send `.mjs` as
+// `application/octet-stream` make the browser refuse the module worker, so the
+// map stays blank in production while dev works.
 setWorkerUrl(workerUrl);
 
 const SOURCE = "seats";
