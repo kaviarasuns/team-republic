@@ -13,7 +13,7 @@ Workflow: update decisions in `product-doc.md` and commit each change with a cle
 | --- | --- |
 | `packages/contracts` | Effect Schema domain types, typed errors, RPC definitions |
 | `packages/client` | Effect RPC client, `@effect/atom-react` atoms, Tamil/English UI labels |
-| `apps/api` | Node API: Effect RPC (`/rpc`), public HttpApi (`/health`, `/openapi.json`), Better Auth (`/api/auth/*`), outbox worker, ingestion scripts |
+| `apps/api` | Node API: Effect RPC (`/rpc`), `/health`, candidate photos (`/api/photos/*`), ingestion scripts |
 | `apps/web` | React + Vite + TanStack Router + Tailwind 4 |
 | `apps/mobile` | Expo + Expo Router + uniwind + Legend List |
 
@@ -42,7 +42,7 @@ pnpm dev:mobile                 # Expo, in a second terminal (press i / a / w)
 | URL | What |
 | --- | --- |
 | https://team-republic.localhost | Web app. `/rpc`, `/api/*` and `/health` are proxied to the API, so the browser stays on one origin |
-| https://api.team-republic.localhost | API directly (`/health`, `/openapi.json`) |
+| https://api.team-republic.localhost | API directly (`/health`) |
 | http://localhost:4000 | API on its fixed port, for the mobile app and scripts |
 
 The `.localhost` URLs come from [portless](https://github.com/vercel-labs/portless). The first run asks for `sudo` once to start its HTTPS proxy on port 443 and trust its local CA. Use `PORTLESS=0 pnpm dev` to skip it; the web app then runs on http://localhost:5173.

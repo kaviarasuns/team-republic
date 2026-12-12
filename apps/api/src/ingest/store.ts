@@ -2,7 +2,6 @@ import { and, eq, inArray, notExists, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
-import { enqueue } from "../outbox/outbox.ts";
 import type { AssembledElection, AssembledParty } from "./assemble.ts";
 import { LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
 import { IngestError } from "./errors.ts";
@@ -319,8 +318,6 @@ export const storeElection = (input: StoreInput) =>
               .where(eq(t.candidacy.partyId, t.party.id)),
           ),
         );
-
-        yield* enqueue("results.stored", { electionId: election.id });
 
         const summary: IngestSummary = {
           electionId: election.id,
