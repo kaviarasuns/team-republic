@@ -1,5 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
-import { labels, type Locale, reportPhotoAtom } from "@team-republic/client";
+import { labels, type Locale, PHOTO_REACTIVITY_KEYS, reportPhotoAtom } from "@team-republic/client";
 import type { PhotoId, PhotoReportReason, PhotoReporterRole } from "@team-republic/contracts";
 import * as Exit from "effect/Exit";
 import { type FormEvent, useId, useState } from "react";
@@ -69,6 +69,7 @@ export function ReportPhotoForm({
         details: details.slice(0, 2000),
         ...(contact.trim() === "" ? {} : { contact: contact.slice(0, 200) }),
       },
+      reactivityKeys: PHOTO_REACTIVITY_KEYS,
     });
     if (Exit.isSuccess(exit)) {
       setStatus("sent");

@@ -1,5 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
-import { labels, type Locale, reportPhotoAtom } from "@team-republic/client";
+import { labels, type Locale, PHOTO_REACTIVITY_KEYS, reportPhotoAtom } from "@team-republic/client";
 import type { PhotoId, PhotoReportReason, PhotoReporterRole } from "@team-republic/contracts";
 import * as Exit from "effect/Exit";
 import { useState } from "react";
@@ -119,6 +119,7 @@ export const ReportPhotoForm = ({
     setStatus("sending");
     const exit = await report({
       payload: buildReportPayload({ photoId, reporterRole: role, reason, details, contact }),
+      reactivityKeys: PHOTO_REACTIVITY_KEYS,
     });
     if (Exit.isSuccess(exit)) {
       setStatus("sent");
