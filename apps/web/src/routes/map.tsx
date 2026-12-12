@@ -75,9 +75,7 @@ function MapPage() {
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace });
 
   const result = useAtomValue(electionMapAtom(search.election));
-  const data = useLastSuccess(result);
-  const switching =
-    data !== null && search.election !== undefined && data.election.id !== search.election;
+  const { data, stale: switching } = useLastSuccess(result);
   const onMap =
     data !== null && data.election.kind === "general" && data.election.year >= FIRST_MAP_YEAR;
 
@@ -117,15 +115,22 @@ function MapPage() {
   const selected = search.seat !== undefined && byAc.has(search.seat) ? search.seat : null;
   const selectedOutcome = selected === null ? null : (byAc.get(selected) ?? null);
   const selectSeat = (ac: number | null) => update({ seat: ac ?? undefined }, true);
+  const pendingFit = useRef<number | null>(null);
+  const fitSeat = (ac: number) => {
+    const bounds = boundaries === null ? null : seatBounds(boundaries, ac);
+    if (map.current === null || bounds === null) {
+      pendingFit.current = ac;
+      return;
+    }
+    pendingFit.current = null;
+    map.current.fitBounds(bounds as unknown as [[number, number], [number, number]], {
+      padding: 48,
+      maxZoom: 10,
+    });
+  };
   const pickSeat = (ac: number) => {
     selectSeat(ac);
-    const bounds = boundaries === null ? null : seatBounds(boundaries, ac);
-    if (bounds !== null) {
-      map.current?.fitBounds(bounds as unknown as [[number, number], [number, number]], {
-        padding: 48,
-        maxZoom: 10,
-      });
-    }
+    fitSeat(ac);
   };
 
   return (
@@ -147,6 +152,7 @@ function MapPage() {
             onSelect={selectSeat}
             onReady={(instance) => {
               map.current = instance;
+              if (instance !== null && pendingFit.current !== null) fitSeat(pendingFit.current);
             }}
             renderTooltip={(ac) => {
               const outcome = byAc.get(ac);

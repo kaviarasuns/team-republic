@@ -58,9 +58,7 @@ function ConstituenciesPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const result = useAtomValue(electionMapAtom(search.election));
-  const data = useLastSuccess(result);
-  const switching =
-    data !== null && search.election !== undefined && data.election.id !== search.election;
+  const { data, stale: switching } = useLastSuccess(result);
 
   return (
     <div>
