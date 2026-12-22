@@ -190,6 +190,7 @@ describe("parseImportArgs", () => {
     expect(() => parseImportArgs(["--limit", "0"])).toThrow(/positive whole number/);
     expect(() => parseImportArgs(["--sample"])).toThrow(/needs a value/);
     expect(() => parseImportArgs(["--candidacy", "not-a-uuid"])).toThrow(/candidacy uuid/);
+    expect(() => parseImportArgs(["--refesh"])).toThrow(/unknown option --refesh/);
   });
 });
 

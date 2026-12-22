@@ -1,18 +1,7 @@
-/**
- * Staff tools for photo reports and Commons files waiting for review.
- *
- *   photos:reports list                      open reports, oldest first
- *   photos:reports uphold <report-id>        keep the photo off the app for good
- *   photos:reports reject <report-id>        the report was wrong: show the photo again
- *   photos:reports pending                   Commons files waiting for a person's check
- *   photos:reports approve <photo-id>        a person checked the file: allow commercial use
- *   photos:reports refuse <photo-id>         a person checked the file: never show it
- *
- * Usage: pnpm --filter @team-republic/api photos:reports -- <command> [id]
- */
 import { NodeRuntime } from "@effect/platform-node";
 import { and, asc, eq } from "drizzle-orm";
 import { Effect } from "effect";
+import { parseCli } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { PhotoImportError } from "./store-photo.ts";
@@ -75,11 +64,34 @@ const reviewPhoto = (photoId: string, approve: boolean) =>
     yield* Effect.logInfo("Photo reviewed", { photoId, approve });
   });
 
-const main = (args: ReadonlyArray<string>) =>
+export type ReportsCommand =
+  | { readonly kind: "list" | "pending" }
+  | { readonly kind: "uphold" | "reject"; readonly reportId: string }
+  | { readonly kind: "approve" | "refuse"; readonly photoId: string };
+
+export const parseReportsArgs = (args: ReadonlyArray<string>): ReportsCommand => {
+  const [command, id] = args;
+  switch (command) {
+    case "list":
+    case "pending":
+      return { kind: command };
+    case "uphold":
+    case "reject":
+      if (!isUuid(id)) throw new Error(`${command} needs a report id`);
+      return { kind: command, reportId: id };
+    case "approve":
+    case "refuse":
+      if (!isUuid(id)) throw new Error(`${command} needs a photo id`);
+      return { kind: command, photoId: id };
+    default:
+      throw new Error(command === undefined ? "give a command" : `unknown command ${command}`);
+  }
+};
+
+const main = (command: ReportsCommand) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const [command, id] = args;
-    switch (command) {
+    switch (command.kind) {
       case "list": {
         const rows = yield* db
           .select({
@@ -117,22 +129,30 @@ const main = (args: ReadonlyArray<string>) =>
       }
       case "uphold":
       case "reject":
-        if (!isUuid(id)) return yield* new PhotoImportError({ message: "give a report id" });
-        return yield* decideReport(id, command === "uphold" ? "upheld" : "rejected");
+        return yield* decideReport(
+          command.reportId,
+          command.kind === "uphold" ? "upheld" : "rejected",
+        );
       case "approve":
       case "refuse":
-        if (!isUuid(id)) return yield* new PhotoImportError({ message: "give a photo id" });
-        return yield* reviewPhoto(id, command === "approve");
-      default:
-        return yield* new PhotoImportError({
-          message: "commands: list, uphold <id>, reject <id>, pending, approve <id>, refuse <id>",
-        });
+        return yield* reviewPhoto(command.photoId, command.kind === "approve");
     }
   });
 
+export const USAGE = `Usage: pnpm --filter @team-republic/api photos:reports -- <command> [id]
+
+Staff tools for photo reports and Commons files waiting for review.
+
+Commands:
+  list                  open reports, oldest first
+  uphold <report-id>    keep the photo off the app for good
+  reject <report-id>    the report was wrong: show the photo again
+  pending               Commons files waiting for a person's check
+  approve <photo-id>    a person checked the file: allow commercial use
+  refuse <photo-id>     a person checked the file: never show it
+  -h, --help            show this help`;
+
 if (import.meta.main) {
-  main(process.argv.slice(2).filter((arg) => arg !== "--")).pipe(
-    Effect.provide(DatabaseLive),
-    NodeRuntime.runMain,
-  );
+  const command = parseCli(USAGE, parseReportsArgs);
+  if (command !== null) main(command).pipe(Effect.provide(DatabaseLive), NodeRuntime.runMain);
 }

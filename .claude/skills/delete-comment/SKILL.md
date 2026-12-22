@@ -30,7 +30,7 @@ Read each comment with the code around it, and check every claim against the cod
 
 Tool directives (`/// <reference>`, `eslint-disable…`, `@ts-expect-error`, shebangs) are not comments: keep them. When an explanation sits above a lint suppression, the explanation is an Excuse.
 
-When a decision comment is mostly useful as usage text (a CLI's usage block), move it into the program's `--help` output, not an ADR.
+When a decision comment is mostly useful as usage text (a CLI's usage block), move it into the program's `--help` output, not an ADR: export a `USAGE` string and parse through `parseCli` (apps/api/src/cli.ts), which prints it on `--help` and after a parse error.
 
 Write the full ledger (comment, category, destination) to a scratch file and show the user the counts per category before deleting.
 

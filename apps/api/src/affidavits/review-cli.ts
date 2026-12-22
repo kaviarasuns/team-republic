@@ -1,23 +1,7 @@
-/**
- * Staff tool for affidavit figures: list what still needs reading, enter
- * figures by hand from the PDF, record declared criminal cases as written,
- * and mark an affidavit verified once checked against the PDF.
- *
- * Any edit marks the row `origin = staff` (a re-import never replaces it) and
- * `unreviewed` again until `verify`.
- *
- * Usage: pnpm --filter @team-republic/api affidavits:review -- <command>
- *   queue [election-id]                 affidavits not verified yet, with missing fields
- *   show <candidacy>                    stored figures and the PDF link
- *   set <candidacy> [--assets N --assets-page P] [--liabilities N --liabilities-page P]
- *                   [--education TEXT --education-page P] [--no-cases --cases-page P]
- *   add-case <candidacy> --status pending|convicted --page P --description TEXT
- *   clear-cases <candidacy>             back to "not read"
- *   verify <candidacy>
- */
 import { NodeRuntime } from "@effect/platform-node";
 import { and, eq, ne } from "drizzle-orm";
 import { Data, Effect } from "effect";
+import { parseCli } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 
@@ -334,20 +318,33 @@ export const runReview = (command: ReviewCommand) =>
     }
   });
 
+export const USAGE = `Usage: pnpm --filter @team-republic/api affidavits:review -- <command>
+
+Staff tool for affidavit figures. Any edit marks the row origin = staff (a
+re-import never replaces it) and unreviewed again until verify.
+
+Commands:
+  queue [election-id]   affidavits not verified yet, with missing fields
+  show <candidacy>      stored figures and the PDF link
+  set <candidacy> [--assets N --assets-page P] [--liabilities N --liabilities-page P]
+                  [--education TEXT --education-page P] [--no-cases --cases-page P]
+  add-case <candidacy> --status pending|convicted --page P --description TEXT
+  clear-cases <candidacy>   back to "not read"
+  verify <candidacy>        mark verified once checked against the PDF
+  -h, --help                show this help`;
+
 if (import.meta.main) {
-  Effect.try({
-    try: () => parseReviewArgs(process.argv.slice(2).filter((arg) => arg !== "--")),
-    catch: (cause) =>
-      cause instanceof ReviewError ? cause : new ReviewError({ message: String(cause) }),
-  }).pipe(
-    Effect.flatMap(runReview),
-    Effect.catchTag("ReviewError", (error) =>
-      Effect.sync(() => {
-        console.error(error.message);
-        process.exitCode = 1;
-      }),
-    ),
-    Effect.provide(DatabaseLive),
-    NodeRuntime.runMain,
-  );
+  const command = parseCli(USAGE, parseReviewArgs);
+  if (command !== null) {
+    runReview(command).pipe(
+      Effect.catchTag("ReviewError", (error) =>
+        Effect.sync(() => {
+          console.error(error.message);
+          process.exitCode = 1;
+        }),
+      ),
+      Effect.provide(DatabaseLive),
+      NodeRuntime.runMain,
+    );
+  }
 }

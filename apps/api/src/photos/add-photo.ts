@@ -1,22 +1,10 @@
-/**
- * Adds a photo that staff received with written permission: a candidate's or
- * party's grant, a TN Assembly photo with the Secretariat's permission, or a
- * PIB photo. The photo is marked reviewed and shown once stored.
- *
- * Usage:
- *   pnpm --filter @team-republic/api photos:add -- \
- *     --candidacy <uuid> --file <photo.jpg> --source candidate_grant|tnla|pib \
- *     --credit "Photo: …" --source-page <url> --licence <code> \
- *     [--licence-url <url>] [--permission <link to the signed grant or letter>]
- *
- * `--permission` is required for candidate_grant and tnla.
- */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { NodeRuntime } from "@effect/platform-node";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
+import { parseCli } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { ObjectStorageLive } from "../storage/object-storage.ts";
@@ -123,12 +111,23 @@ const addPhoto = (args: AddPhotoArgs) =>
     yield* Effect.logInfo("Photo added", { candidacyId: args.candidacyId, ...result });
   });
 
+export const USAGE = `Usage: pnpm --filter @team-republic/api photos:add -- \\
+  --candidacy <uuid> --file <photo.jpg> --source candidate_grant|tnla|pib \\
+  --credit "Photo: …" --source-page <url> --licence <code> \\
+  [--licence-url <url>] [--permission <link to the signed grant or letter>]
+
+Adds a photo that staff received with written permission: a candidate's or
+party's grant, a TN Assembly photo with the Secretariat's permission, or a PIB
+photo. The photo is marked reviewed and shown once stored. --permission is
+required for candidate_grant and tnla.`;
+
 if (import.meta.main) {
-  const parsed = parseAddPhotoArgs(process.argv.slice(2));
-  if (typeof parsed === "string") {
-    console.error(`photos:add: ${parsed}`);
-    process.exitCode = 2;
-  } else {
+  const parsed = parseCli(USAGE, (args) => {
+    const result = parseAddPhotoArgs(args);
+    if (typeof result === "string") throw new Error(`photos:add: ${result}`);
+    return result;
+  });
+  if (parsed !== null) {
     addPhoto(parsed).pipe(
       Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)),
       NodeRuntime.runMain,
