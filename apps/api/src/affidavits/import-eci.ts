@@ -1,32 +1,10 @@
-/**
- * Imports Form 26 affidavits from the ECI affidavit portal for candidacies
- * that `photos:eci` matched to a portal profile (`eci_affidavit_entry`).
- *
- * For each candidacy: read the profile page, pick its latest affidavit,
- * download the PDF, archive it in object storage with a `source_document`
- * row, read the text layer locally with `pdftotext`, and store what could be
- * read with `review_status = 'unreviewed'`. A figure that cannot be read
- * reliably stays null; the reason goes into
- * `.cache/affidavits/report-<election>.json`. No PDF or candidate data is
- * sent anywhere except the requests to the ECI portal itself.
- *
- * Re-runs skip candidacies already imported, so a long run can be resumed.
- * `--reparse` reads the cached PDFs again (rows staff entered or verified
- * are never replaced). `--refresh` downloads again. `--limit N` stops after
- * N candidacies; `--candidacy <uuid>` (repeatable) imports only those.
- * `--sample N` imports a fixed spread of N candidacies (ordered by a hash of
- * their id, so a rerun picks the same ones), to measure the PDFs before a
- * full run.
- *
- * Usage: pnpm --filter @team-republic/api affidavits:eci [election-id ...] [--limit N]
- *   [--sample N] [--candidacy <uuid>] [--reparse] [--refresh]
- */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
 import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
 import { Data, Effect, Layer } from "effect";
+import { parseCli, pickElections, rejectUnknownFlags } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { ECI_AFFIDAVIT_ELECTIONS } from "../photos/import-eci.ts";
@@ -433,19 +411,12 @@ export const parseImportArgs = (args: ReadonlyArray<string>) => {
       throw new Error(`--candidacy needs a candidacy uuid, got ${id}`);
     }
   }
-  const ids = args.filter((arg, index) => !arg.startsWith("--") && !valueIndexes.has(index));
-  const elections =
-    ids.length === 0
-      ? ECI_AFFIDAVIT_ELECTIONS
-      : ids.map((id) => {
-          const election = ECI_AFFIDAVIT_ELECTIONS.find((entry) => entry.electionId === id);
-          if (election === undefined) {
-            throw new Error(
-              `Unknown election ${id}. Known: ${ECI_AFFIDAVIT_ELECTIONS.map((e) => e.electionId).join(", ")}`,
-            );
-          }
-          return election;
-        });
+  const rest = args.filter((_, index) => !valueIndexes.has(index));
+  rejectUnknownFlags(rest, ["--limit", "--sample", "--candidacy", "--reparse", "--refresh"]);
+  const elections = pickElections(
+    rest.filter((arg) => !arg.startsWith("-")),
+    ECI_AFFIDAVIT_ELECTIONS,
+  );
   return {
     elections,
     options: {
@@ -458,16 +429,35 @@ export const parseImportArgs = (args: ReadonlyArray<string>) => {
   };
 };
 
-const main = (args: ReadonlyArray<string>) =>
+const main = ({ elections, options }: ReturnType<typeof parseImportArgs>) =>
   Effect.gen(function* () {
-    const { elections, options } = parseImportArgs(args);
     yield* checkPoppler.pipe(Effect.mapError(toImportError));
     return yield* Effect.forEach(elections, (election) => importElection(election, options));
   });
 
+export const USAGE = `Usage: pnpm --filter @team-republic/api affidavits:eci [election-id ...] [options]
+
+Imports Form 26 affidavits from the ECI affidavit portal for the candidacies
+that photos:eci matched to a portal profile. Each PDF is archived in object
+storage and read locally with pdftotext. A figure that cannot be read reliably
+stays null, with the reason in .cache/affidavits/report-<election>.json.
+Re-runs skip candidacies already imported, so a long run can be resumed.
+
+Options:
+  --limit N           stop after N candidacies
+  --sample N          import a fixed spread of N candidacies (ordered by a hash
+                      of their id, so a rerun picks the same ones)
+  --candidacy <uuid>  import only this candidacy (repeatable)
+  --reparse           read the cached PDFs again (staff and verified rows are kept)
+  --refresh           download the PDFs again
+  -h, --help          show this help`;
+
 if (import.meta.main) {
-  main(process.argv.slice(2)).pipe(
-    Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)),
-    NodeRuntime.runMain,
-  );
+  const parsed = parseCli(USAGE, parseImportArgs);
+  if (parsed !== null) {
+    main(parsed).pipe(
+      Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)),
+      NodeRuntime.runMain,
+    );
+  }
 }

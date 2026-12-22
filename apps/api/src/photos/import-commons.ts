@@ -1,18 +1,7 @@
-/**
- * Imports Wikimedia Commons photos of sitting MLAs.
- *
- * Wikidata does not record who stood in which Tamil Nadu election, so the
- * member list comes from the English Wikipedia article for each assembly
- * (matched to our winners by constituency number, then checked by name).
- * The photo is the article's lead image, which Wikipedia only reports when
- * the file is freely licensed (`pilicense=free`). Each file's licence is then
- * read from Commons and checked against the product doc's allow-list.
- *
- * Usage: pnpm --filter @team-republic/api photos:commons [election-id ...] [--refresh]
- */
 import { NodeRuntime } from "@effect/platform-node";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
+import { parseCli, parseElectionArgs } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { CONSTITUENCY_COUNT } from "../ingest/elections.ts";
@@ -313,24 +302,21 @@ export const importCommonsElection = (
     return { summary, nameMismatches, rejected: outcome.rejected, failed: outcome.failed };
   });
 
-const main = (args: ReadonlyArray<string>) =>
-  Effect.gen(function* () {
-    const refresh = args.includes("--refresh");
-    const ids = args.filter((arg) => !arg.startsWith("--"));
-    const targets = COMMONS_ASSEMBLY_PAGES.filter(
-      (target) => ids.length === 0 || ids.includes(target.electionId),
-    );
-    if (targets.length === 0) {
-      return yield* new PhotoImportError({
-        message: `No known election in ${ids.join(", ")}. Known: ${COMMONS_ASSEMBLY_PAGES.map((p) => p.electionId).join(", ")}`,
-      });
-    }
-    return yield* Effect.forEach(targets, (target) => importCommonsElection(target, refresh));
-  });
+export const USAGE = `Usage: pnpm --filter @team-republic/api photos:commons [election-id ...] [--refresh]
+
+Imports Wikimedia Commons photos of sitting MLAs: the lead image of each
+member's English Wikipedia article, with its licence checked on Commons
+(docs/adr/0006-candidate-photos.md).
+
+Options:
+  --refresh   fetch the Wikipedia and Commons pages again
+  -h, --help  show this help`;
 
 if (import.meta.main) {
-  main(process.argv.slice(2)).pipe(
-    Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)),
-    NodeRuntime.runMain,
-  );
+  const parsed = parseCli(USAGE, (args) => parseElectionArgs(args, COMMONS_ASSEMBLY_PAGES));
+  if (parsed !== null) {
+    Effect.forEach(parsed.elections, (target) =>
+      importCommonsElection(target, parsed.refresh),
+    ).pipe(Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)), NodeRuntime.runMain);
+  }
 }

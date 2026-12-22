@@ -1,18 +1,9 @@
-/**
- * Imports candidate photos and profile links from the ECI affidavit portal.
- *
- * The photos are stored with commercial use "unknown" and licence "none": the
- * API shows them only when PHOTOS_ECI_ENABLED is on, which stays off on the
- * public site until the lawyer clears it (product-doc open question 8). The
- * "View on ECI" profile links are shown either way.
- *
- * Usage: pnpm --filter @team-republic/api photos:eci [election-id ...] [--refresh]
- */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
 import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Layer } from "effect";
+import { parseCli, parseElectionArgs } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { STATE_CODE } from "../ingest/elections.ts";
@@ -286,28 +277,22 @@ export const importEciElection = (
     return summary;
   });
 
-const main = (args: ReadonlyArray<string>) =>
-  Effect.gen(function* () {
-    const refresh = args.includes("--refresh");
-    const ids = args.filter((arg) => !arg.startsWith("--"));
-    const targets =
-      ids.length === 0
-        ? ECI_AFFIDAVIT_ELECTIONS
-        : ids.map((id) => {
-            const target = ECI_AFFIDAVIT_ELECTIONS.find((entry) => entry.electionId === id);
-            if (target === undefined) {
-              throw new Error(
-                `Unknown election ${id}. Known: ${ECI_AFFIDAVIT_ELECTIONS.map((e) => e.electionId).join(", ")}`,
-              );
-            }
-            return target;
-          });
-    return yield* Effect.forEach(targets, (target) => importEciElection(target, refresh));
-  });
+export const USAGE = `Usage: pnpm --filter @team-republic/api photos:eci [election-id ...] [--refresh]
+
+Imports candidate photos and "View on ECI" profile links from the ECI affidavit
+portal. The photos carry no licence and are shown only while
+PHOTOS_ECI_ENABLED is on (docs/adr/0006-candidate-photos.md).
+
+Options:
+  --refresh   fetch the listing pages and photos again
+  -h, --help  show this help`;
 
 if (import.meta.main) {
-  main(process.argv.slice(2)).pipe(
-    Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)),
-    NodeRuntime.runMain,
-  );
+  const parsed = parseCli(USAGE, (args) => parseElectionArgs(args, ECI_AFFIDAVIT_ELECTIONS));
+  if (parsed !== null) {
+    Effect.forEach(parsed.elections, (target) => importEciElection(target, parsed.refresh)).pipe(
+      Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)),
+      NodeRuntime.runMain,
+    );
+  }
 }

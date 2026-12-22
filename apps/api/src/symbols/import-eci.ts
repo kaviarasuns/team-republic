@@ -4,25 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { parseCli } from "../cli.ts";
 import { USER_AGENT } from "../ingest/elections.ts";
-
-/**
- * Writes the election-symbol images the web app shows beside a party, from
- * ECI's handbook "Political Parties and Election Symbols" (position as on
- * 01.04.2019). Its pages 120–133 draw the symbols reserved for recognised
- * parties and the symbols of parties covered by paragraphs 10A/10B; pages
- * 134–151 draw the 198 free symbols. Each drawing is printed above its name.
- *
- * The names below were read from those pages and checked by eye against the
- * drawings; a name is null where the drawing repeats one already taken. When
- * two parties' symbols share a name (Kerala Congress (M) and AIADMK both have
- * "Two Leaves"), the first listed wins, and Tamil Nadu's pages come first.
- *
- * Output: one transparent PNG per symbol in apps/web/public/symbols, and
- * apps/web/src/lib/party-symbols.gen.ts mapping a normalised symbol name to
- * its file. Run with `pnpm --filter @team-republic/api symbols:eci`, or pass
- * `--file <path>` to read a copy of the handbook already on disk.
- */
 
 const LANDING_URL =
   "https://old.eci.gov.in/files/file/10381-political-parties-and-election-symbols/";
@@ -506,12 +489,17 @@ const download = async (): Promise<Uint8Array> => {
   return new Uint8Array(await file.arrayBuffer());
 };
 
-const main = async () => {
-  const fileFlag = process.argv.indexOf("--file");
-  const bytes =
-    fileFlag === -1
-      ? await download()
-      : new Uint8Array(await readFile(process.argv[fileFlag + 1] ?? ""));
+export const parseSymbolArgs = (args: ReadonlyArray<string>): { readonly file: string | null } => {
+  const at = args.indexOf("--file");
+  const file = at === -1 ? null : args[at + 1];
+  if (file === undefined) throw new Error("--file needs a path");
+  const rest = args.filter((_, index) => at === -1 || (index !== at && index !== at + 1));
+  if (rest.length > 0) throw new Error(`unexpected argument ${rest.join(", ")}`);
+  return { file };
+};
+
+const main = async ({ file }: { readonly file: string | null }) => {
+  const bytes = file === null ? await download() : new Uint8Array(await readFile(file));
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   if (sha256 !== SHA256) {
     throw new Error(`handbook sha256 is ${sha256}, expected ${SHA256}: re-check every name`);
@@ -597,4 +585,19 @@ ${lines.join("\n")}
   process.exit(0);
 };
 
-await main();
+export const USAGE = `Usage: pnpm --filter @team-republic/api symbols:eci [--file <handbook.pdf>]
+
+Writes the election-symbol drawings the web app shows beside a party, cut out of
+ECI's handbook "Political Parties and Election Symbols" (position as on
+01.04.2019; docs/adr/0009-election-symbol-drawings.md): one transparent PNG per
+symbol in apps/web/public/symbols, and apps/web/src/lib/party-symbols.gen.ts
+mapping a normalised symbol name to its file.
+
+Options:
+  --file <path>  read a copy of the handbook already on disk instead of downloading it
+  -h, --help     show this help`;
+
+if (import.meta.main) {
+  const parsed = parseCli(USAGE, parseSymbolArgs);
+  if (parsed !== null) await main(parsed);
+}

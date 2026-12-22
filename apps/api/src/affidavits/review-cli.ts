@@ -1,23 +1,7 @@
-/**
- * Staff tool for affidavit figures: list what still needs reading, enter
- * figures by hand from the PDF, record declared criminal cases as written,
- * and mark an affidavit verified once checked against the PDF.
- *
- * Any edit marks the row `origin = staff` (a re-import never replaces it) and
- * `unreviewed` again until `verify`.
- *
- * Usage: pnpm --filter @team-republic/api affidavits:review -- <command>
- *   queue [election-id]                 affidavits not verified yet, with missing fields
- *   show <candidacy>                    stored figures and the PDF link
- *   set <candidacy> [--assets N --assets-page P] [--liabilities N --liabilities-page P]
- *                   [--education TEXT --education-page P] [--no-cases --cases-page P]
- *   add-case <candidacy> --status pending|convicted --page P --description TEXT
- *   clear-cases <candidacy>             back to "not read"
- *   verify <candidacy>
- */
 import { NodeRuntime } from "@effect/platform-node";
 import { and, eq, ne } from "drizzle-orm";
 import { Data, Effect } from "effect";
+import { parseCli } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 
@@ -50,12 +34,27 @@ const fail = (message: string): never => {
   throw new ReviewError({ message });
 };
 
-const flags = (args: ReadonlyArray<string>) => {
+const FLAGS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  set: [
+    "--assets",
+    "--assets-page",
+    "--liabilities",
+    "--liabilities-page",
+    "--education",
+    "--education-page",
+    "--no-cases",
+    "--cases-page",
+  ],
+  "add-case": ["--status", "--page", "--description"],
+};
+
+const flags = (args: ReadonlyArray<string>, allowed: ReadonlyArray<string>) => {
   const values = new Map<string, string>();
   const switches = new Set<string>();
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i]!;
     if (!arg.startsWith("--")) fail(`unexpected argument ${arg}`);
+    if (!allowed.includes(arg)) fail(`unknown option ${arg}`);
     const next = args[i + 1];
     if (next === undefined || next.startsWith("--")) {
       switches.add(arg);
@@ -98,12 +97,15 @@ const figure = (
 export const parseReviewArgs = (args: ReadonlyArray<string>): ReviewCommand => {
   const [command, target, ...rest] = args;
   if (command === "queue") {
+    if (target?.startsWith("-") || rest.length > 0) {
+      return fail("queue takes at most one election-id and no options");
+    }
     return { kind: "queue", electionId: target ?? null };
   }
   if (target === undefined || !UUID.test(target)) {
     return fail(`${command ?? "command"} needs a candidacy uuid`);
   }
-  const { values, switches } = flags(rest);
+  const { values, switches } = flags(rest, FLAGS[command ?? ""] ?? []);
   switch (command) {
     case "show":
     case "clear-cases":
@@ -334,20 +336,33 @@ export const runReview = (command: ReviewCommand) =>
     }
   });
 
+export const USAGE = `Usage: pnpm --filter @team-republic/api affidavits:review -- <command>
+
+Staff tool for affidavit figures. Any edit marks the row origin = staff (a
+re-import never replaces it) and unreviewed again until verify.
+
+Commands:
+  queue [election-id]   affidavits not verified yet, with missing fields
+  show <candidacy>      stored figures and the PDF link
+  set <candidacy> [--assets N --assets-page P] [--liabilities N --liabilities-page P]
+                  [--education TEXT --education-page P] [--no-cases --cases-page P]
+  add-case <candidacy> --status pending|convicted --page P --description TEXT
+  clear-cases <candidacy>   back to "not read"
+  verify <candidacy>        mark verified once checked against the PDF
+  -h, --help                show this help`;
+
 if (import.meta.main) {
-  Effect.try({
-    try: () => parseReviewArgs(process.argv.slice(2).filter((arg) => arg !== "--")),
-    catch: (cause) =>
-      cause instanceof ReviewError ? cause : new ReviewError({ message: String(cause) }),
-  }).pipe(
-    Effect.flatMap(runReview),
-    Effect.catchTag("ReviewError", (error) =>
-      Effect.sync(() => {
-        console.error(error.message);
-        process.exitCode = 1;
-      }),
-    ),
-    Effect.provide(DatabaseLive),
-    NodeRuntime.runMain,
-  );
+  const command = parseCli(USAGE, parseReviewArgs);
+  if (command !== null) {
+    runReview(command).pipe(
+      Effect.catchTag("ReviewError", (error) =>
+        Effect.sync(() => {
+          console.error(error.message);
+          process.exitCode = 1;
+        }),
+      ),
+      Effect.provide(DatabaseLive),
+      NodeRuntime.runMain,
+    );
+  }
 }

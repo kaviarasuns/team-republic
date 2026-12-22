@@ -190,6 +190,7 @@ describe("parseImportArgs", () => {
     expect(() => parseImportArgs(["--limit", "0"])).toThrow(/positive whole number/);
     expect(() => parseImportArgs(["--sample"])).toThrow(/needs a value/);
     expect(() => parseImportArgs(["--candidacy", "not-a-uuid"])).toThrow(/candidacy uuid/);
+    expect(() => parseImportArgs(["--refesh"])).toThrow(/unknown option --refesh/);
   });
 });
 
@@ -276,5 +277,10 @@ describe("parseReviewArgs", () => {
       /description is required/,
     );
     expect(() => parseReviewArgs(["delete", id])).toThrow(/unknown command/);
+    expect(() => parseReviewArgs(["verify", id, "--bogus"])).toThrow(/unknown option --bogus/);
+    expect(() => parseReviewArgs(["queue", "--bogus"])).toThrow(/no options/);
+    expect(() =>
+      parseReviewArgs(["set", id, "--assets", "5", "--assets-page", "2", "--asset-page", "3"]),
+    ).toThrow(/unknown option --asset-page/);
   });
 });
