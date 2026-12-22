@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq, inArray, notExists, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { Database } from "../db/database.ts";
@@ -254,28 +255,11 @@ export const storeElection = (input: StoreInput) =>
               message: `constituency ${constituency.number} insert returned no id`,
             });
           }
-          const people = yield* tx
-            .insert(t.candidate)
-            .values(
-              constituency.candidates.map((candidate) => ({
-                nameEn: candidate.nameEn,
-                nameTa: null,
-              })),
-            )
-            .returning({ id: t.candidate.id });
-          if (people.length !== constituency.candidates.length) {
-            return yield* new IngestError({
-              message: `AC ${constituency.number}: inserted ${people.length} candidates, expected ${constituency.candidates.length}`,
-            });
-          }
+          const candidateRows: (typeof t.candidate.$inferInsert)[] = [];
           const candidacyRows: (typeof t.candidacy.$inferInsert)[] = [];
-          for (const [index, candidate] of constituency.candidates.entries()) {
-            const person = people[index];
-            if (person === undefined) {
-              return yield* new IngestError({
-                message: `AC ${constituency.number}: missing candidate id at index ${index}`,
-              });
-            }
+          for (const candidate of constituency.candidates) {
+            const candidateId = randomUUID();
+            candidateRows.push({ id: candidateId, nameEn: candidate.nameEn, nameTa: null });
             let partyId: string | null = null;
             if (candidate.partyKey !== null) {
               const found = partyIds.get(candidate.partyKey);
@@ -289,7 +273,7 @@ export const storeElection = (input: StoreInput) =>
             candidacyRows.push({
               electionId: election.id,
               constituencyId,
-              candidateId: person.id,
+              candidateId,
               partyId,
               status: "result",
               sex: candidate.sex,
@@ -307,6 +291,7 @@ export const storeElection = (input: StoreInput) =>
               sourcePage: candidate.sourcePage,
             });
           }
+          yield* tx.insert(t.candidate).values(candidateRows);
           yield* tx.insert(t.candidacy).values(candidacyRows);
           candidates += candidacyRows.length;
         }
