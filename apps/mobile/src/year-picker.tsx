@@ -1,21 +1,25 @@
 import { useAtomValue } from "@effect/atom-react";
 import { electionsAtom, labels, type Locale } from "@team-republic/client";
-import type { ElectionId } from "@team-republic/contracts";
+import type { Election, ElectionId } from "@team-republic/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Pressable, ScrollView, Text, View } from "react-native";
+
+const isGeneral = (election: Election): boolean => election.kind === "general";
 
 export function YearPicker({
   selected,
   onSelect,
   locale,
+  include = isGeneral,
 }: {
   readonly selected: ElectionId | null;
   readonly onSelect: (electionId: ElectionId) => void;
   readonly locale: Locale;
+  readonly include?: (election: Election) => boolean;
 }) {
   const result = useAtomValue(electionsAtom);
   if (!AsyncResult.isSuccess(result)) return null;
-  const elections = result.value.elections.filter((election) => election.kind === "general");
+  const elections = result.value.elections.filter(include);
   if (elections.length < 2) return null;
   const current = selected ?? elections[0]?.id ?? null;
 
