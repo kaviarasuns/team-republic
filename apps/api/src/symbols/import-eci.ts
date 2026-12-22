@@ -492,9 +492,7 @@ const download = async (): Promise<Uint8Array> => {
 export const parseSymbolArgs = (args: ReadonlyArray<string>): { readonly file: string | null } => {
   const at = args.indexOf("--file");
   const file = at === -1 ? null : args[at + 1];
-  if (file === undefined || (file !== null && file.startsWith("-"))) {
-    throw new Error("--file needs a path");
-  }
+  if (file === undefined) throw new Error("--file needs a path");
   const rest = args.filter((_, index) => at === -1 || (index !== at && index !== at + 1));
   if (rest.length > 0) throw new Error(`unexpected argument ${rest.join(", ")}`);
   return { file };

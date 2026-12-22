@@ -34,12 +34,27 @@ const fail = (message: string): never => {
   throw new ReviewError({ message });
 };
 
-const flags = (args: ReadonlyArray<string>) => {
+const FLAGS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  set: [
+    "--assets",
+    "--assets-page",
+    "--liabilities",
+    "--liabilities-page",
+    "--education",
+    "--education-page",
+    "--no-cases",
+    "--cases-page",
+  ],
+  "add-case": ["--status", "--page", "--description"],
+};
+
+const flags = (args: ReadonlyArray<string>, allowed: ReadonlyArray<string>) => {
   const values = new Map<string, string>();
   const switches = new Set<string>();
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i]!;
     if (!arg.startsWith("--")) fail(`unexpected argument ${arg}`);
+    if (!allowed.includes(arg)) fail(`unknown option ${arg}`);
     const next = args[i + 1];
     if (next === undefined || next.startsWith("--")) {
       switches.add(arg);
@@ -82,12 +97,15 @@ const figure = (
 export const parseReviewArgs = (args: ReadonlyArray<string>): ReviewCommand => {
   const [command, target, ...rest] = args;
   if (command === "queue") {
+    if (target?.startsWith("-") || rest.length > 0) {
+      return fail("queue takes at most one election-id and no options");
+    }
     return { kind: "queue", electionId: target ?? null };
   }
   if (target === undefined || !UUID.test(target)) {
     return fail(`${command ?? "command"} needs a candidacy uuid`);
   }
-  const { values, switches } = flags(rest);
+  const { values, switches } = flags(rest, FLAGS[command ?? ""] ?? []);
   switch (command) {
     case "show":
     case "clear-cases":

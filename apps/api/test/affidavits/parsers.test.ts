@@ -277,5 +277,10 @@ describe("parseReviewArgs", () => {
       /description is required/,
     );
     expect(() => parseReviewArgs(["delete", id])).toThrow(/unknown command/);
+    expect(() => parseReviewArgs(["verify", id, "--bogus"])).toThrow(/unknown option --bogus/);
+    expect(() => parseReviewArgs(["queue", "--bogus"])).toThrow(/no options/);
+    expect(() =>
+      parseReviewArgs(["set", id, "--assets", "5", "--assets-page", "2", "--asset-page", "3"]),
+    ).toThrow(/unknown option --asset-page/);
   });
 });

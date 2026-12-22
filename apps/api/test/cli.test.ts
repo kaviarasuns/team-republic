@@ -33,6 +33,28 @@ describe("parseCli", () => {
     expect(process.exitCode).toBe(2);
   });
 
+  it("prints the usage for a help option the parser rejects", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const parsed = parseCli(
+      "USAGE",
+      () => {
+        throw new Error("unknown option --help");
+      },
+      ["tn-ae-2026", "--help"],
+    );
+    expect(parsed).toBeNull();
+    expect(log).toHaveBeenCalledWith("USAGE");
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it("passes -h through when it is an option's value", () => {
+    expect(parseCli("USAGE", (args) => args, ["set", "--education", "-h"])).toEqual([
+      "set",
+      "--education",
+      "-h",
+    ]);
+  });
+
   it("drops the -- separator before parsing", () => {
     expect(parseCli("USAGE", (args) => args, ["--", "queue"])).toEqual(["queue"]);
   });
@@ -48,6 +70,10 @@ describe("parseElectionArgs", () => {
       elections: [KNOWN[1]],
       refresh: true,
     });
+  });
+
+  it("imports a repeated election once", () => {
+    expect(parseElectionArgs(["tn-ae-2026", "tn-ae-2026"], KNOWN).elections).toEqual([KNOWN[1]]);
   });
 
   it("rejects unknown elections and options", () => {
@@ -70,6 +96,8 @@ describe("parseReportsArgs", () => {
     expect(() => parseReportsArgs(["approve", "nope"])).toThrow(/needs a photo id/);
     expect(() => parseReportsArgs([])).toThrow(/give a command/);
     expect(() => parseReportsArgs(["delete"])).toThrow(/unknown command delete/);
+    expect(() => parseReportsArgs(["approve", id, "--dry-run"])).toThrow(/unexpected argument/);
+    expect(() => parseReportsArgs(["list", id])).toThrow(/unexpected argument/);
   });
 });
 
@@ -77,6 +105,7 @@ describe("parseSymbolArgs", () => {
   it("downloads by default or reads --file", () => {
     expect(parseSymbolArgs([])).toEqual({ file: null });
     expect(parseSymbolArgs(["--file", "handbook.pdf"])).toEqual({ file: "handbook.pdf" });
+    expect(parseSymbolArgs(["--file", "-handbook.pdf"])).toEqual({ file: "-handbook.pdf" });
   });
 
   it("rejects a missing path and extra arguments", () => {

@@ -70,10 +70,12 @@ export type ReportsCommand =
   | { readonly kind: "approve" | "refuse"; readonly photoId: string };
 
 export const parseReportsArgs = (args: ReadonlyArray<string>): ReportsCommand => {
-  const [command, id] = args;
+  const [command, id, ...extra] = args;
+  if (extra.length > 0) throw new Error(`unexpected argument ${extra.join(", ")}`);
   switch (command) {
     case "list":
     case "pending":
+      if (id !== undefined) throw new Error(`unexpected argument ${id}`);
       return { kind: command };
     case "uphold":
     case "reject":

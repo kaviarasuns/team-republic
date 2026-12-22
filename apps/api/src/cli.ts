@@ -4,13 +4,18 @@ export const parseCli = <A>(
   argv: ReadonlyArray<string> = process.argv.slice(2),
 ): A | null => {
   const args = argv.filter((arg) => arg !== "--");
-  if (args.includes("--help") || args.includes("-h")) {
+  const isHelp = (arg: string | undefined) => arg === "--help" || arg === "-h";
+  if (isHelp(args[0])) {
     console.log(usage);
     return null;
   }
   try {
     return parse(args);
   } catch (error) {
+    if (args.some(isHelp)) {
+      console.log(usage);
+      return null;
+    }
     console.error(`${error instanceof Error ? error.message : String(error)}\n\n${usage}`);
     process.exitCode = 2;
     return null;
@@ -31,7 +36,7 @@ export const pickElections = <T extends { readonly electionId: string }>(
 ): ReadonlyArray<T> =>
   ids.length === 0
     ? known
-    : ids.map((id) => {
+    : [...new Set(ids)].map((id) => {
         const found = known.find((entry) => entry.electionId === id);
         if (found === undefined) {
           throw new Error(
