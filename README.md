@@ -94,6 +94,8 @@ When a stored party and a new file share a key but the full names differ (beyond
 
 **Delimitation.** Every election keeps the constituency names and numbers its own report prints. Nothing is joined across the 1976 or 2008 delimitations. The map draws 2008 boundaries and shows general elections from 2011 on.
 
+**Districts.** The results files print no district. `pnpm --filter @team-republic/api districts:tn` stores each AC's district (English and Tamil) from the TN Chief Electoral Officer's AC-wise electors page (roll of 06.01.2025, 38 districts) after cross-checking it (ADR 0013). Elections from 2011 on show today's district, and the directory groups seats by it. Run it after `pnpm db:seed`; it checks the stored reservations, and re-running replaces the table. Pass `--refresh` to download the pages again.
+
 **Not loaded yet.**
 
 - General elections 1967, 1971, 1977, 1980, 1984, 1989, 1991, 1996, 2001 and 2006. ECI publishes each as one text PDF (old-site docids 3325–3339) with no XLSX. They use two layouts the importer does not read yet: 1967–2001 (rank, name, sex, party, votes, %; an ELECTORS/VOTERS/POLL PERCENTAGE/VALID VOTES footer) and 2006 (one constituency per page, general/postal/total). The PDF text layer (`pdf-text.ts`) is shared; each needs its own section parser like `parse-pdf-2011.ts`.

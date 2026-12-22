@@ -46,6 +46,8 @@
 - No terms/copyright notice was found on these pages. Earlier TN years (2016, 2019 LS) **[UNVERIFIED]**.
 - elections.tn.gov.in timed out from our server, but WebFetch worked. Expect geo/IP flakiness.
 
+- AC-wise electors (roll of 06/01/2025), all 234 ACs under today's 38 districts, in English https://elections.tn.gov.in/ACwise_Gendercount_06012025.aspx and Tamil https://elections.tn.gov.in/ta/ACwise_Gendercount_06012025.aspx. `districts:tn` stores only each AC's number, name, reservation and district from it (ADR 0013). No terms or copyright notice on the page.
+
 ### 4. ECI Affidavit portal
 - Part of ENCORE. Lists nominations (Applied / Accepted / Rejected / Withdrawn / Contesting) with a candidate profile, photo and the affidavit filed with the RO, which "can be viewed and downloaded by any citizen". Launched 10 March 2019. Pre-2019 affidavits: https://old.eci.gov.in/candidate-political-parties/link-to-candidate-affidavits/. Source: https://www.eci.gov.in/affidavit-portal
 - Listing pages are paginated and filterable (e.g. `CandidateCustomFilter?election=…&states=…&page=…`): https://affidavit.eci.gov.in/CandidateCustomFilter?election=9-AC-GENERAL-3-13&electionType=9-AC-GENERAL-3-13&page=141&states=S04

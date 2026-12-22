@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, gte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
@@ -92,6 +92,8 @@ const constituencyColumns = {
   reservation: t.constituency.reservation,
   districtEn: t.constituency.districtEn,
   districtTa: t.constituency.districtTa,
+  currentDistrictEn: t.acDistrict.districtEn,
+  currentDistrictTa: t.acDistrict.districtTa,
   notaVotes: t.constituency.notaVotes,
   sourceDocumentId: t.sourceDocument.id,
   publisher: t.sourceDocument.publisher,
@@ -113,8 +115,9 @@ const toConstituencyRow = (r: ConstituencySelect): ConstituencyRow => ({
   nameEn: r.nameEn,
   nameTa: r.nameTa,
   reservation: r.reservation,
-  districtEn: r.districtEn,
-  districtTa: r.districtTa,
+  ...(r.currentDistrictEn === null
+    ? { districtEn: r.districtEn, districtTa: r.districtTa }
+    : { districtEn: r.currentDistrictEn, districtTa: r.currentDistrictTa }),
   notaVotes: r.notaVotes,
   source: {
     sourceDocumentId: r.sourceDocumentId!,
@@ -126,6 +129,12 @@ const toConstituencyRow = (r: ConstituencySelect): ConstituencyRow => ({
     page: r.page,
   },
 });
+
+const currentDistrict = and(
+  eq(t.acDistrict.stateCode, t.election.stateCode),
+  eq(t.acDistrict.acNumber, t.constituency.number),
+  gte(t.election.year, t.acDistrict.fromElectionYear),
+);
 
 const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -148,7 +157,9 @@ export const ElectionRepositoryDrizzle = Layer.effect(
       db
         .select(constituencyColumns)
         .from(t.constituency)
-        .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId));
+        .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
+        .innerJoin(t.election, eq(t.election.id, t.constituency.electionId))
+        .leftJoin(t.acDistrict, currentDistrict);
 
     const affidavitSource = alias(t.sourceDocument, "affidavit_source");
 
@@ -192,6 +203,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             .from(t.election)
             .innerJoin(t.constituency, eq(t.constituency.electionId, t.election.id))
             .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
+            .leftJoin(t.acDistrict, currentDistrict)
             .where(
               and(
                 eq(t.election.kind, "bye"),
