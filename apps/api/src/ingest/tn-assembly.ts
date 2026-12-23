@@ -27,6 +27,7 @@ import {
   type TnAssemblyByeElection,
   type TnAssemblyElection,
   PDF_MIME,
+  type PdfSource,
   type ReportTitles,
   USER_AGENT,
   XLSX_MIME,
@@ -34,6 +35,7 @@ import {
 import { IngestError } from "./errors.ts";
 import { loadWorkbook } from "./excel.ts";
 import { parseByeElection } from "./parse-bye-election.ts";
+import { parseReport1967To2001 } from "./parse-pdf-1967-2001.ts";
 import { parseReport2011 } from "./parse-pdf-2011.ts";
 import { readPdfLines } from "./pdf-text.ts";
 import { parseConstituencySummaries } from "./parse-constituency-summary.ts";
@@ -248,7 +250,7 @@ export const ingestTnAssemblyElection = (election: TnAssemblyElection) =>
     const read =
       election.source.format === "xlsx"
         ? yield* readXlsxElection(election, election.source.reports)
-        : yield* readPdfElection(election, election.source.fileName);
+        : yield* readPdfElection(election, election.source);
     yield* Effect.logInfo("Source files validated", {
       electionId: election.id,
       constituencies: read.assembled.constituencies.length,
@@ -317,8 +319,9 @@ const readXlsxElection = (election: TnAssemblyElection, titles: ReportTitles) =>
     return { electionName, assembled, files, resultsFile, partiesFile };
   });
 
-const readPdfElection = (election: TnAssemblyElection, fileName: string) =>
+const readPdfElection = (election: TnAssemblyElection, source: PdfSource) =>
   Effect.gen(function* () {
+    const { fileName } = source;
     const { electionName, downloaded } = yield* downloadReports(
       election.id,
       election.listing,
@@ -328,7 +331,10 @@ const readPdfElection = (election: TnAssemblyElection, fileName: string) =>
     const pdf = yield* parseSync(() => pick(downloaded, fileName));
     const pages = yield* readPdfLines(pdf.bytes, fileName);
     const assembled = yield* parseSync(() => {
-      const report = parseReport2011(pages);
+      const report =
+        source.layout === "2011"
+          ? parseReport2011(pages)
+          : parseReport1967To2001(pages, election.year, source.misprints);
       return assembleResults({ ...report, summaries: null }, election.knownGaps);
     });
     const file = yield* archive(election.id, pdf.report, pdf.bytes, PDF_MIME);

@@ -44,7 +44,7 @@ export interface AssembledConstituency {
 export interface AssembledParty {
   readonly key: string;
   readonly abbreviation: string | null;
-  readonly nameEn: string;
+  readonly nameEn: string | null;
   readonly sourceSheet: string | null;
   readonly sourceRow: number;
   readonly sourcePage: number | null;
@@ -490,7 +490,7 @@ export const assembleResults = (
     }
     partiesByKey.set(key, {
       key,
-      abbreviation: storedAbbreviation(party.abbreviation),
+      abbreviation: storedAbbreviation(party.abbreviation, party.name),
       nameEn: party.name,
       ...locationOf(party),
     });

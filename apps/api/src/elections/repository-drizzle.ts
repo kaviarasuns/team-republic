@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
+import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
 import { type CandidacyRow, type ConstituencyRow, ElectionRepository } from "./repository.ts";
 
 const candidacyColumns = {
@@ -245,6 +246,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
               eq(t.candidacy.isWinner, true),
               eq(t.candidacy.status, "result"),
               eq(t.election.kind, "general"),
+              gte(t.election.year, FIRST_ELECTION_ON_2008_BOUNDARIES),
             ),
           )
           .groupBy(t.party.id),
