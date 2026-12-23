@@ -222,8 +222,8 @@ function Directory({
   }, [groups, narrow]);
 
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
-  const rememberFold = (key: string, open: boolean) => {
-    if (open && filtering) return;
+  const rememberFold = (key: string, open: boolean, byHand: boolean) => {
+    if (open && filtering && !byHand) return;
     setUnfolded((previous) => {
       if (previous.has(key) === open) return previous;
       const next = new Set(previous);
@@ -356,7 +356,7 @@ function Directory({
                 group={group}
                 collapsible={narrow}
                 open={filtering || unfolded.has(group.key)}
-                onToggle={(open) => rememberFold(group.key, open)}
+                onToggle={(open, byHand) => rememberFold(group.key, open, byHand)}
                 query={q}
                 selected={seat}
                 electionId={data.election.id}
@@ -435,13 +435,14 @@ function GroupCard({
   group: SeatGroup;
   collapsible: boolean;
   open: boolean;
-  onToggle: (open: boolean) => void;
+  onToggle: (open: boolean, byHand: boolean) => void;
   query: string;
   selected: ConstituencyId | null;
   electionId: ElectionId;
   featured: ReadonlyMap<PartyId, string>;
   locale: Locale;
 }) {
+  const clicked = useRef(false);
   const count = (
     <span className="text-xs text-neutral-500 tabular-nums">
       {formatNumber(group.seats.length, locale)}
@@ -472,10 +473,18 @@ function GroupCard({
         id={groupId(group.key)}
         data-group={group.key}
         open={open}
-        onToggle={(event) => onToggle(event.currentTarget.open)}
+        onToggle={(event) => {
+          onToggle(event.currentTarget.open, clicked.current);
+          clicked.current = false;
+        }}
         className={`group ${card}`}
       >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 [&::-webkit-details-marker]:hidden">
+        <summary
+          onClick={() => {
+            clicked.current = true;
+          }}
+          className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 [&::-webkit-details-marker]:hidden"
+        >
           <h2 className="flex-1 text-[13px] font-bold">{group.label}</h2>
           {count}
           <svg
