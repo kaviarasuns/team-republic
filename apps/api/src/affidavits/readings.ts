@@ -7,7 +7,7 @@ const SAME_REFERENCE = 0.6;
 const MAX_REFERENCE_CHARS = 140;
 const MAX_SECTIONS_CHARS = 400;
 const LOWERCASE_IN_SECTIONS =
-  /^(?:act|and|by|for|in|of|on|or|read|rule|sec|section|sections|the|to|under|with|r|w|u|s|[a-z])$/;
+  /^(?:act|and|by|for|in|of|on|or|read|rule|sec|section|sections|the|to|under|with|[ivx]+|[a-z])$/;
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }));
 const Page = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 }));
@@ -45,8 +45,11 @@ const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim()
 const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).join(" ");
 
 const caseNumbers = (text: string) => {
-  const upper = text.normalize("NFKC").toUpperCase();
-  const numbers = [...upper.matchAll(/(\d+)(?:[-()]*([A-Z]{1,2})(?![A-Z/]))?/g)].map(
+  const upper = text
+    .normalize("NFKC")
+    .toUpperCase()
+    .replace(/\bACT,?\s*(?:18|19|20)\d\d\b/g, "ACT");
+  const numbers = [...upper.matchAll(/(\d+)(?:[-()/]*([A-Z]{1,2})(?![A-Z/]))?/g)].map(
     ([, number, letter]) => `${Number(number)}${letter ?? ""}`,
   );
   const codes = ["IPC", "BNS", "CRPC", "BNSS"].filter((code) =>
@@ -129,6 +132,11 @@ const sameFigure = (a: DeskEntry["assets"], b: DeskEntry["assets"]) =>
 const sameText = (a: string, b: string) =>
   digitGroups(a) === digitGroups(b) && textSimilarity(a, b) >= SAME_TEXT;
 
+const isTamil = (text: string) => /\p{Script=Tamil}/u.test(text);
+
+const samePlace = (a: string, b: string) =>
+  isTamil(a) !== isTamil(b) || textSimilarity(a, b) >= SAME_REFERENCE;
+
 const sameCases = (a: Reading, b: Reading): boolean => {
   const [left, right] = [casesOf(a).status, casesOf(b).status];
   if (left === "unread" || left !== right || a.cases.length !== b.cases.length) return false;
@@ -139,15 +147,24 @@ const sameCases = (a: Reading, b: Reading): boolean => {
       item.status === other.status &&
       caseNumbers(item.reference) === caseNumbers(other.reference) &&
       caseNumbers(item.sections) === caseNumbers(other.sections) &&
-      textSimilarity(item.reference, other.reference) >= SAME_REFERENCE
+      samePlace(item.reference, other.reference)
     );
   });
 };
 
-const caseTextLength = ({ cases }: Reading) =>
-  sum(cases.map((item) => item.reference.length + item.sections.length));
+const shorter = (a: string, b: string) => (tidy(b).length < tidy(a).length ? b : a);
 
-const shorterCases = (a: Reading, b: Reading) => (caseTextLength(b) < caseTextLength(a) ? b : a);
+const shorterCases = (a: Reading, b: Reading): Reading => ({
+  ...a,
+  cases: a.cases.map((item, i) => {
+    const other = b.cases[i] ?? item;
+    return {
+      ...item,
+      reference: shorter(item.reference, other.reference),
+      sections: shorter(item.sections, other.sections),
+    };
+  }),
+});
 
 const agreed = <A>(
   values: ReadonlyArray<A>,

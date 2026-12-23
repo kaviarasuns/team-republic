@@ -121,6 +121,10 @@ describe("case text", () => {
     expect(status("BNS 296(b), 115(2)", "115(2) BNS 296(b)")).toBe("unread");
     expect(status("BNS 296(b), 115(2)", "BNS 296(B) and 115 (2)")).toBe("declared");
     expect(status("IPC 153-A r/w 34", "IPC 153A r/w 34")).toBe("declared");
+    expect(status("IPC 279, 304/A", "IPC 279, 304(A)")).toBe("declared");
+    expect(status("IPC 506(ii), TNCP Act 41(vi)(A)")).toBe("declared");
+    expect(status("BNS 74, TNPHW Act 1988 section 4", "BNS 74, TNPHW Act 4")).toBe("declared");
+    expect(status("BNS 74, TNPHW Act 4", "BNS 74, TNPHW Act 5")).toBe("unread");
   });
 
   it("tells lettered sections apart, however many letters", () => {
@@ -157,6 +161,17 @@ describe("case text", () => {
     const kept = agreeReadings([reading, reading]).entry.criminalCases;
     expect(agreeReadings([longer, reading]).entry.criminalCases).toEqual(kept);
     expect(agreeReadings([reading, longer]).entry.criminalCases).toEqual(kept);
+  });
+
+  it("accepts a police station written in Tamil by one reading and English by the other", () => {
+    const item = reading.cases[0]!;
+    const withReference = (reference: string) => ({ ...reading, cases: [{ ...item, reference }] });
+    const tamil = withReference("FIR 12/2020, மாதிரி காவல் நிலையம்");
+    expect(agreeReadings([tamil, reading]).entry.criminalCases.status).toBe("declared");
+    const otherNumber = withReference("FIR 13/2020, மாதிரி காவல் நிலையம்");
+    expect(agreeReadings([otherNumber, reading]).entry.criminalCases.status).toBe("unread");
+    const otherPlace = withReference("FIR 12/2020, Riverside station");
+    expect(agreeReadings([otherPlace, reading]).entry.criminalCases.status).toBe("unread");
   });
 
   it("refuses a reference that only one reading adds a story to", () => {
