@@ -28,7 +28,12 @@ export function YearPicker({
       <Text className="pb-2 text-sm font-medium text-neutral-700 dark:text-neutral-300">
         {labels[locale].electionYear}
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+      >
         <View accessibilityRole="radiogroup" className="flex-row gap-2">
           {elections.map((election) => {
             const isSelected = election.id === current;

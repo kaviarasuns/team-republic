@@ -65,6 +65,7 @@ export default function ConstituenciesScreen() {
                 className="mb-3 min-h-12 rounded-xl border border-neutral-300 bg-neutral-50 px-4 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
                 onChangeText={setQuery}
                 placeholder={labels[locale].search}
+                placeholderTextColorClassName="accent-neutral-500 dark:accent-neutral-400"
                 value={query}
               />
               {filtered.length === 0 ? (
@@ -77,6 +78,7 @@ export default function ConstituenciesScreen() {
                 <LegendList
                   data={filtered}
                   estimatedItemSize={72}
+                  keyboardShouldPersistTaps="handled"
                   keyExtractor={(item) => item.id}
                   renderItem={({ item }) => {
                     const reservation = reservationLabel(item.reservation, locale);

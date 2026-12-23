@@ -26,7 +26,15 @@ import type {
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AsyncResultView } from "../src/async-result";
@@ -99,26 +107,38 @@ const Fact = ({ label, value }: { readonly label: string; readonly value: string
   </View>
 );
 
+const SEAT_CARD_CLASS =
+  "mb-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 pt-3 dark:border-neutral-800 dark:bg-neutral-900";
+
 const SeatCard = ({
+  selected,
   outcome,
   locale,
 }: {
+  readonly selected: number | null;
   readonly outcome: ConstituencyOutcome | null;
   readonly locale: Locale;
 }) => {
   const L = labels[locale];
-  if (outcome === null) {
+  if (selected === null) {
     return (
       <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-400">{L.pickSeat}</Text>
+    );
+  }
+  if (outcome === null) {
+    return (
+      <View accessibilityLiveRegion="polite" className={SEAT_CARD_CLASS}>
+        <Text className="text-xs text-neutral-500 dark:text-neutral-400">
+          {formatNumber(selected, locale)}
+        </Text>
+        <Text className="pb-3 text-sm text-neutral-700 dark:text-neutral-300">{L.noResult}</Text>
+      </View>
     );
   }
   const { constituency, winner } = outcome;
   const reservation = reservationLabel(constituency.reservation, locale);
   return (
-    <View
-      accessibilityLiveRegion="polite"
-      className="mb-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 pt-3 dark:border-neutral-800 dark:bg-neutral-900"
-    >
+    <View accessibilityLiveRegion="polite" className={SEAT_CARD_CLASS}>
       <Text className="text-xs text-neutral-500 dark:text-neutral-400">
         {formatNumber(constituency.number, locale)}
         {reservation === null ? "" : ` · ${reservation}`}
@@ -270,8 +290,11 @@ const ResultPanel = ({
   }
   const outcome = data.constituencies.find((item) => item.constituency.number === selected) ?? null;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16 }}>
-      <SeatCard outcome={outcome} locale={locale} />
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16 }}
+    >
+      <SeatCard selected={selected} outcome={outcome} locale={locale} />
       <LayerSwitch layer={layer} onChange={onLayerChange} locale={locale} />
       <Legend
         rows={
@@ -307,6 +330,8 @@ export default function MapScreen() {
   const result = useAtomValue(mapAtom);
   const data = AsyncResult.isSuccess(result) && !result.waiting ? result.value : null;
 
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
   const [layer, setLayer] = useState<MapLayer>("party");
   const [selected, setSelected] = useState<number | null>(null);
   const [focus, setFocus] = useState<SeatFocus | null>(null);
@@ -328,42 +353,54 @@ export default function MapScreen() {
     [outcomes, featured, layer],
   );
 
-  const pick = (ac: number) => {
+  const select = (ac: number | null) => {
     setSelected(ac);
+    Keyboard.dismiss();
+  };
+  const pick = (ac: number) => {
+    select(ac);
     setFocus((previous) => ({ ac, key: (previous?.key ?? 0) + 1 }));
     setQuery("");
-    Keyboard.dismiss();
   };
 
   return (
     <View className="flex-1 bg-white dark:bg-neutral-950">
-      <View className="px-4 pt-3">
-        <YearPicker
-          selected={election ?? null}
-          onSelect={(next) => router.setParams({ election: next })}
-          locale={locale}
-          include={isOnMap}
-        />
+      <View className={isLandscape ? "flex-row items-end gap-4 px-4 pt-3" : "px-4 pt-3"}>
+        <View className={isLandscape ? "shrink" : ""}>
+          <YearPicker
+            selected={election ?? null}
+            onSelect={(next) => {
+              Keyboard.dismiss();
+              router.setParams({ election: next });
+            }}
+            locale={locale}
+            include={isOnMap}
+          />
+        </View>
         <TextInput
           accessibilityLabel={L.search}
           autoCorrect={false}
-          className="mb-3 min-h-12 rounded-xl border border-neutral-300 bg-neutral-50 px-4 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+          className={`mb-3 min-h-12 rounded-xl border border-neutral-300 bg-neutral-50 px-4 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${isLandscape ? "flex-1" : ""}`}
           onChangeText={setQuery}
           placeholder={L.search}
+          placeholderTextColorClassName="accent-neutral-500 dark:accent-neutral-400"
           value={query}
         />
       </View>
-      <View className="flex-1">
+      <View className={isLandscape ? "flex-1 flex-row" : "flex-1"}>
         <View style={{ flex: 5 }}>
           <SeatMap
             fills={fills}
             selected={selected}
             focus={focus}
-            onSelect={setSelected}
+            onSelect={select}
             locale={locale}
           />
         </View>
-        <View style={{ flex: 4 }} className="border-t border-neutral-200 dark:border-neutral-800">
+        <View
+          style={{ flex: 4 }}
+          className={`border-neutral-200 dark:border-neutral-800 ${isLandscape ? "border-l" : "border-t"}`}
+        >
           <AsyncResultView locale={locale} result={result}>
             {(value) => (
               <ResultPanel
