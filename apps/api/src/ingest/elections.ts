@@ -13,7 +13,7 @@ export const CONSTITUENCY_COUNT = 234;
 
 export const FIRST_ELECTION_ON_2008_BOUNDARIES = 2011;
 
-export const LAST_OLD_REPORT_YEAR = 2001;
+export const LAST_OLD_REPORT_YEAR = 2006;
 
 export const STATE_NAME = "Tamil Nadu";
 export const STATE_CODE = "S22";
@@ -40,6 +40,12 @@ export interface ReportMisprints {
   readonly summaryValidVotes?: true;
 }
 
+export interface Report2006Misprints {
+  readonly summaryVotes?: readonly number[];
+  readonly summaryMargin?: readonly number[];
+  readonly summaryPagesWithoutHeading?: readonly number[];
+}
+
 export type PdfSource =
   | { readonly format: "pdf"; readonly layout: "2011"; readonly fileName: string }
   | {
@@ -47,6 +53,12 @@ export type PdfSource =
       readonly layout: "1967-2001";
       readonly fileName: string;
       readonly misprints?: ReportMisprints;
+    }
+  | {
+      readonly format: "pdf";
+      readonly layout: "2006";
+      readonly fileName: string;
+      readonly misprints: Report2006Misprints;
     };
 
 export type ElectionSource =
@@ -92,6 +104,25 @@ export const TN_ASSEMBLY_ELECTIONS: readonly TnAssemblyElection[] = [
   report1967To2001(1991, 3335, { votesDoNotBalance: [172] }),
   report1967To2001(1996, 3336, { summaryValidVotes: true }),
   report1967To2001(2001, 3338),
+  {
+    id: "tn-ae-2006",
+    year: 2006,
+    landingUrl: "https://www.eci.gov.in/statistical-report/ae/2006/doc/3339",
+    listing: {
+      kind: "old-site",
+      url: "https://www.eci.gov.in/eci-backend/public/api/old-site-statistical-report-data?docid=3339",
+    },
+    source: {
+      format: "pdf",
+      layout: "2006",
+      fileName: "2006.pdf",
+      misprints: {
+        summaryVotes: [5, 45],
+        summaryMargin: [6, 9, 11, 49, 61, 94, 221],
+        summaryPagesWithoutHeading: [111, 112, 113],
+      },
+    },
+  },
   {
     id: "tn-ae-2011",
     year: 2011,

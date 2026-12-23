@@ -32,6 +32,7 @@ export const REUSED_ABBREVIATIONS: ReadonlyArray<{
   readonly name: string;
   readonly key: string;
 }> = [
+  { abbreviation: "IJP", name: "indian justice party", key: "abbr:IJP/indian-justice-party" },
   { abbreviation: "MMKA", name: "makkal manadu katchi", key: "abbr:MMKA/makkal-manadu-katchi" },
   {
     abbreviation: "MUL",
@@ -78,6 +79,7 @@ const SPELLING_VARIANTS: ReadonlyMap<string, string> = new Map(
     ["gandhi kamraj national congress", "gandhi kamaraj national congress"],
     ["gramma munnetra kazhagam", "grama munnetra kazhagam"],
     ["janta party", "janata party"],
+    ["viduthalai chiruthaigal katch", "viduthalai chiruthaigal katchi"],
     ["republic party of india", "republican party of india"],
     ["anaithinthiya thamizhaga munnetra kazhag", "anaithinthiya thamizhaga munnetra kazhagam"],
     [

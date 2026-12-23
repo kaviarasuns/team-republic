@@ -36,8 +36,9 @@ import { IngestError } from "./errors.ts";
 import { loadWorkbook } from "./excel.ts";
 import { parseByeElection } from "./parse-bye-election.ts";
 import { parseReport1967To2001 } from "./parse-pdf-1967-2001.ts";
+import { parseReport2006 } from "./parse-pdf-2006.ts";
 import { parseReport2011 } from "./parse-pdf-2011.ts";
-import { readPdfLines } from "./pdf-text.ts";
+import { type PdfPage, readPdfLines } from "./pdf-text.ts";
 import { parseConstituencySummaries } from "./parse-constituency-summary.ts";
 import { parseDetailedResults } from "./parse-detailed-results.ts";
 import { parseParties } from "./parse-parties.ts";
@@ -319,6 +320,17 @@ const readXlsxElection = (election: TnAssemblyElection, titles: ReportTitles) =>
     return { electionName, assembled, files, resultsFile, partiesFile };
   });
 
+const readReport = (pages: readonly PdfPage[], year: number, source: PdfSource) => {
+  switch (source.layout) {
+    case "1967-2001":
+      return parseReport1967To2001(pages, year, source.misprints);
+    case "2006":
+      return parseReport2006(pages, source.misprints);
+    case "2011":
+      return parseReport2011(pages);
+  }
+};
+
 const readPdfElection = (election: TnAssemblyElection, source: PdfSource) =>
   Effect.gen(function* () {
     const { fileName } = source;
@@ -331,10 +343,7 @@ const readPdfElection = (election: TnAssemblyElection, source: PdfSource) =>
     const pdf = yield* parseSync(() => pick(downloaded, fileName));
     const pages = yield* readPdfLines(pdf.bytes, fileName);
     const assembled = yield* parseSync(() => {
-      const report =
-        source.layout === "2011"
-          ? parseReport2011(pages)
-          : parseReport1967To2001(pages, election.year, source.misprints);
+      const report = readReport(pages, election.year, source);
       return assembleResults({ ...report, summaries: null }, election.knownGaps);
     });
     const file = yield* archive(election.id, pdf.report, pdf.bytes, PDF_MIME);

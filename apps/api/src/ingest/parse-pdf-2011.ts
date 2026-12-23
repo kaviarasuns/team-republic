@@ -9,8 +9,16 @@ import type {
 } from "./parse-detailed-results.ts";
 import type { ParsedParty } from "./parse-parties.ts";
 import type { ParsedWinner } from "./parse-winners.ts";
-import { at, checkPercent, columns, type Located, optional, single } from "./pdf-report.ts";
-import { lineText, type PdfLine, type PdfPage } from "./pdf-text.ts";
+import {
+  at,
+  checkPercent,
+  columns,
+  type Located,
+  optional,
+  single,
+  splitByTitle,
+} from "./pdf-report.ts";
+import type { PdfPage } from "./pdf-text.ts";
 
 const TITLES = {
   parties: "LIST OF PARTICIPATING POLITICAL PARTIES",
@@ -37,38 +45,7 @@ const RUNNING_TITLE =
   /^Election Commission of India- State Election, 2011 to the Legislative Assembly Of Tamil Nadu$/;
 const PAGE_FOOTER = /^Page \d+ of \d+$/;
 
-const sectionOf = (page: PdfPage): Section | null => {
-  const found = new Set<Section>();
-  for (const line of page.lines) {
-    const text = lineText(line).toUpperCase();
-    for (const title of ALL_TITLES) if (text.endsWith(title)) found.add(title);
-  }
-  if (found.size > 1) {
-    ingestFail(`page ${page.page}: more than one section title (${[...found].join(", ")})`);
-  }
-  return [...found][0] ?? null;
-};
-
-export const splitSections = (pages: readonly PdfPage[]): ReadonlyMap<Section, Located[]> => {
-  const sections = new Map<Section, Located[]>();
-  let current: Section | null = null;
-  for (const page of pages) {
-    const started = sectionOf(page);
-    if (started !== null) {
-      if (sections.has(started) && started !== current) {
-        ingestFail(`page ${page.page}: section ${started} starts a second time`);
-      }
-      current = started;
-    }
-    if (current === null) continue;
-    const lines = sections.get(current) ?? [];
-    page.lines.forEach((line: PdfLine, index) =>
-      lines.push({ page: page.page, line: index + 1, cells: line.cells, text: lineText(line) }),
-    );
-    sections.set(current, lines);
-  }
-  return sections;
-};
+export const splitSections = (pages: readonly PdfPage[]) => splitByTitle(pages, ALL_TITLES);
 
 const sectionLines = (sections: ReadonlyMap<Section, Located[]>, title: Section) => {
   const lines = sections.get(title);

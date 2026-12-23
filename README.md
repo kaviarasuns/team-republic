@@ -76,6 +76,7 @@ The configuration is `apps/api/src/ingest/elections.ts`. Every file is cross-che
 | Election | Id | ECI files | Stored |
 | --- | --- | --- | --- |
 | General 1967, 1971, 1977, 1980, 1984, 1989, 1991, 1996, 2001 | `tn-ae-<year>` | One text PDF each, `<year>.pdf` (old-site docids 3325–3338): its Detailed Results, Constituency Data Summary, Successful Candidates, Performance of Political Parties and Parties sections. Each figure cites its PDF page and line. One vote total per candidate (no postal split), no age or category, no NOTA, no district; reservation only from a printed "(SC)"/"(ST)" | 234 ACs each; 778, 748, 1,390, 1,029, 1,499, 3,046, 2,834, 5,017 and 1,860 candidates. ECI's own misprints are listed in `misprints` |
+| General 2006 | `tn-ae-2006` | One text PDF, `2006.pdf` (old-site docid 3339): the same five sections as the older reports. General, postal and total votes, sex, age and category per candidate; electors from the seat's summary page. No NOTA, no district; reservation only from a printed "(SC)"/"(ST)" | 234 ACs, 2,586 candidates. ECI's own misprints are listed in `misprints` |
 | General 2011 | `tn-ae-2011` | One text PDF, `2011.pdf` (old-site docid 3340): its Detailed Results, Successful Candidates and Parties sections, read with pdfjs-dist. Each figure cites its PDF page and line. No NOTA existed; no district, and reservation only from a printed "(SC)"/"(ST)" | 234 ACs, 2,748 candidates. Every candidate % and turnout % is recomputed and must match to 2 decimals |
 | General 2016 | `tn-ae-2016` | Detailed Results, Successful Candidates, Parties (XLSX). The constituency summary is PDF only, so no district, and reservation only where the name prints "(SC)"/"(ST)" | 232 ACs, 3,728 candidates. 134 Aravakurichi and 174 Thanjavur were adjourned and polled in Nov 2016; the successful-candidates file leaves out 7 ACs (listed in `knownGaps`) |
 | General 2021 | `tn-ae-2021` | Detailed Results, Successful Candidates, Parties, Constituency Summary (XLSX) | 234 ACs, 3,998 candidates |
@@ -96,7 +97,7 @@ The configuration is `apps/api/src/ingest/elections.ts`. Every file is cross-che
 - one party under two abbreviations, with the same full name in both lists: `AIADMK`→`ADMK`, `CPM`→`CPI(M)`, `AIPMK`→`AINPMK`, `APEP`→`APNP`, `VTK`→`VATAK`. Each is stored and shown under the later form. Case differences (`MKat`/`MKAT`) are one party.
 - one abbreviation for two parties: `MMKA` is Makkal Manadu Katchi in 2011 and 2016 and Tamizhaga Murpokku Makkal Katchi from 2021. They are separate rows.
 
-The 1967–2001 reports add more of both, including `ADK`, which is AIADMK until 1991 and Anna Dravidar Kazhagam from 2011; ADR 0004 lists them.
+The 1967–2006 reports add more of both, including `ADK`, which is AIADMK until 1991 and Anna Dravidar Kazhagam from 2011; ADR 0004 lists them.
 
 When a stored party and a new file share a key but the full names differ (beyond case, punctuation and two known spelling variants), the import stops and names the file to add to the lists. Nothing is joined by guesswork.
 
@@ -106,7 +107,6 @@ When a stored party and a new file share a key but the full names differ (beyond
 
 **Not loaded yet.**
 
-- General election 2006. ECI publishes it as one text PDF (old-site docid 3339) with no XLSX, in a layout the importer does not read yet (one constituency per page, general/postal/total). The PDF text layer (`pdf-text.ts`) and column helpers (`pdf-report.ts`) are shared; it needs its own section parser like `parse-pdf-1967-2001.ts`.
 - Bye-elections before 2021. ECI's bye-election index covers 1996 onward (plus a 1952–1995 Excel file); only the TN index cards from 2023 on are configured.
 
 ## Candidate photos

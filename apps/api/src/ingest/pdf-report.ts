@@ -1,5 +1,5 @@
 import { ingestFail } from "./errors.ts";
-import type { PdfCell } from "./pdf-text.ts";
+import { lineText, type PdfCell, type PdfLine, type PdfPage } from "./pdf-text.ts";
 
 export interface Located {
   readonly page: number;
@@ -50,4 +50,62 @@ export const checkPercent = (printed: string, part: number, whole: number, where
   if (Math.abs(computed - Number(printed)) > 0.005 + 1e-9) {
     ingestFail(`${where}: prints ${printed}%, ${part} / ${whole} is ${computed.toFixed(4)}%`);
   }
+};
+
+export const unrecognised = (line: Located): never =>
+  ingestFail(`${at(line)}: unrecognised line ${JSON.stringify(line.text)}`);
+
+export const expectNext = (printed: string | undefined, count: number, line: Located) => {
+  if (Number(printed) !== count + 1) {
+    ingestFail(`${at(line)}: serial ${printed}, expected ${count + 1}`);
+  }
+};
+
+export const same = (found: unknown, expected: unknown, what: string) => {
+  if (found !== expected) {
+    ingestFail(
+      `${what}: Detailed Results gives ${JSON.stringify(found)}, printed as ${JSON.stringify(expected)}`,
+    );
+  }
+};
+
+export const checkMisprint = (agrees: boolean, listed: boolean, where: string, what: string) => {
+  if (!agrees && !listed) ingestFail(`${where}: ${what}`);
+  if (agrees && listed) ingestFail(`${where}: listed as a misprint, but the figures agree`);
+};
+
+const sectionOf = <S extends string>(page: PdfPage, titles: readonly S[]): S | null => {
+  const found = new Set<S>();
+  for (const line of page.lines) {
+    const text = lineText(line).toUpperCase();
+    for (const title of titles) if (text.endsWith(title)) found.add(title);
+  }
+  if (found.size > 1) {
+    ingestFail(`page ${page.page}: more than one section title (${[...found].join(", ")})`);
+  }
+  return [...found][0] ?? null;
+};
+
+export const splitByTitle = <S extends string>(
+  pages: readonly PdfPage[],
+  titles: readonly S[],
+): ReadonlyMap<S, Located[]> => {
+  const sections = new Map<S, Located[]>();
+  let current: S | null = null;
+  for (const page of pages) {
+    const started = sectionOf(page, titles);
+    if (started !== null) {
+      if (sections.has(started) && started !== current) {
+        ingestFail(`page ${page.page}: section ${started} starts a second time`);
+      }
+      current = started;
+    }
+    if (current === null) continue;
+    const lines = sections.get(current) ?? [];
+    page.lines.forEach((line: PdfLine, index) =>
+      lines.push({ page: page.page, line: index + 1, cells: line.cells, text: lineText(line) }),
+    );
+    sections.set(current, lines);
+  }
+  return sections;
 };
