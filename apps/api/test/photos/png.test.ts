@@ -4,20 +4,33 @@ import { prepareImage } from "../../src/photos/store-photo.ts";
 
 const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
-const chunk = (type: string, data: number[]) => [
-  (data.length >>> 24) & 0xff,
-  (data.length >>> 16) & 0xff,
-  (data.length >>> 8) & 0xff,
-  data.length & 0xff,
-  ...[...type].map((c) => c.charCodeAt(0)),
-  ...data,
-  0,
-  0,
-  0,
-  0,
+const uint32 = (value: number) => [
+  (value >>> 24) & 0xff,
+  (value >>> 16) & 0xff,
+  (value >>> 8) & 0xff,
+  value & 0xff,
 ];
 
-const ihdr = chunk("IHDR", [0, 0, 0, 212, 0, 0, 0, 238, 8, 2, 0, 0, 0]);
+const UNCHECKED_CRC = [0, 0, 0, 0];
+
+const chunk = (type: string, data: number[]) => [
+  ...uint32(data.length),
+  ...[...type].map((c) => c.charCodeAt(0)),
+  ...data,
+  ...UNCHECKED_CRC,
+];
+
+const BIT_DEPTH_8 = 8;
+const COLOUR_RGB = 2;
+const DEFAULT_COMPRESSION_FILTER_INTERLACE = [0, 0, 0];
+
+const ihdr = chunk("IHDR", [
+  ...uint32(212),
+  ...uint32(238),
+  BIT_DEPTH_8,
+  COLOUR_RGB,
+  ...DEFAULT_COMPRESSION_FILTER_INTERLACE,
+]);
 const idat = chunk("IDAT", [0x78, 0x9c, 0x01, 0x02]);
 const iend = chunk("IEND", []);
 const text = chunk("tEXt", [...Buffer.from("Author\0Somebody")]);

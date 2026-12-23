@@ -12,6 +12,11 @@ const EOI = 0xd9;
 const SOS = 0xda;
 const COM = 0xfe;
 
+const MARKER_BYTES = 2;
+const LENGTH_BYTES = 2;
+const PRECISION_BYTES = 1;
+const SOF_HEIGHT_OFFSET = MARKER_BYTES + LENGTH_BYTES + PRECISION_BYTES;
+
 const isStartOfFrame = (marker: number): boolean =>
   marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
 
@@ -62,7 +67,7 @@ const readHeaderSegments = (bytes: Uint8Array): Segment[] => {
 export const inspectJpeg = (bytes: Uint8Array): JpegInfo => {
   const frame = readHeaderSegments(bytes).find((segment) => isStartOfFrame(segment.marker));
   if (frame === undefined) throw new JpegError("no start-of-frame segment");
-  const at = frame.start + 2 + 2 + 1;
+  const at = frame.start + SOF_HEIGHT_OFFSET;
   if (at + 4 > frame.end) throw new JpegError("start-of-frame segment is too short");
   const height = (bytes[at]! << 8) | bytes[at + 1]!;
   const width = (bytes[at + 2]! << 8) | bytes[at + 3]!;

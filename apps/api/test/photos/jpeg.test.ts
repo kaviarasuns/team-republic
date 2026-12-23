@@ -1,36 +1,60 @@
 import { describe, expect, it } from "vitest";
 import { inspectJpeg, JpegError, stripJpegMetadata } from "../../src/photos/jpeg.ts";
 
+const MARKER_SOI = 0xd8;
+const MARKER_EOI = 0xd9;
+const MARKER_SOF0 = 0xc0;
+const MARKER_SOS = 0xda;
+const MARKER_DQT = 0xdb;
+const MARKER_APP0 = 0xe0;
+const MARKER_APP1 = 0xe1;
+const MARKER_APP2 = 0xe2;
+const MARKER_APP13 = 0xed;
+const MARKER_COM = 0xfe;
+
+const ascii = (text: string) => [...Buffer.from(text, "latin1")];
+const uint16 = (value: number) => [value >> 8, value & 0xff];
+
 const segment = (marker: number, payload: number[]) => [
   0xff,
   marker,
-  (payload.length + 2) >> 8,
-  (payload.length + 2) & 0xff,
+  ...uint16(payload.length + 2),
   ...payload,
 ];
+
+const app0Jfif = () => segment(MARKER_APP0, ascii("JFIF\0"));
+
+const quantisationTable = () => segment(MARKER_DQT, [0, ...Array(64).fill(1)]);
+
+const sof0 = ({ width, height }: { readonly width: number; readonly height: number }) => {
+  const precision = 8;
+  const oneComponent = [1, 1, 0x11, 0];
+  return segment(MARKER_SOF0, [precision, ...uint16(height), ...uint16(width), ...oneComponent]);
+};
+
+const startOfScan = () => segment(MARKER_SOS, [1, 1, 0, 0, 63, 0]);
+
+const STUFFED_FF = [0xff, 0x00];
+const scanData = () => [0x12, 0x34, ...STUFFED_FF, 0x56];
 
 const fakeJpeg = (extra: number[][] = []) =>
   new Uint8Array([
     0xff,
-    0xd8,
-    ...segment(0xe0, [0x4a, 0x46, 0x49, 0x46, 0x00]),
+    MARKER_SOI,
+    ...app0Jfif(),
     ...extra.flat(),
-    ...segment(0xdb, [0x00, ...Array(64).fill(1)]),
-    ...segment(0xc0, [0x08, 0x01, 0xc8, 0x01, 0x57, 0x01, 0x01, 0x11, 0x00]),
-    ...segment(0xda, [0x01, 0x01, 0x00, 0x00, 0x3f, 0x00]),
-    0x12,
-    0x34,
+    ...quantisationTable(),
+    ...sof0({ width: 343, height: 456 }),
+    ...startOfScan(),
+    ...scanData(),
     0xff,
-    0x00,
-    0x56,
-    0xff,
-    0xd9,
+    MARKER_EOI,
   ]);
 
-const exif = segment(0xe1, [0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x47, 0x50, 0x53]);
-const icc = segment(0xe2, [0x49, 0x43, 0x43]);
-const comment = segment(0xfe, [0x68, 0x69]);
-const iptc = segment(0xed, [0x50, 0x68]);
+const exif = segment(MARKER_APP1, ascii("Exif\0\0GPS"));
+const icc = segment(MARKER_APP2, ascii("ICC"));
+const comment = segment(MARKER_COM, ascii("hi"));
+const iptc = segment(MARKER_APP13, ascii("Ph"));
 
 describe("inspectJpeg", () => {
   it("reads width and height from the frame header", () => {
