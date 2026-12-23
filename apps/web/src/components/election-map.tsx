@@ -1,4 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
+import { HIGHLIGHT_COLOR, NO_RESULT_COLOR, SURFACE_COLOR } from "@team-republic/client";
 import {
   AttributionControl,
   type GeoJSONSourceSpecification,
@@ -16,7 +17,6 @@ import {
   type SeatCollection,
   TAMIL_NADU_BOUNDS,
 } from "../lib/boundaries.ts";
-import { HIGHLIGHT_COLOR, NO_RESULT_COLOR, SURFACE_COLOR } from "../lib/map-colors.ts";
 
 setWorkerUrl(workerUrl);
 

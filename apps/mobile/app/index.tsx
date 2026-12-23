@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { LegendList } from "@legendapp/list/react-native";
-import { constituenciesAtom, labels, localizedName, type Locale } from "@team-republic/client";
-import type { ConstituencySummary, ElectionId } from "@team-republic/contracts";
+import { constituenciesAtom, labels } from "@team-republic/client";
+import type { ElectionId } from "@team-republic/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -11,25 +11,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AsyncResultView } from "../src/async-result";
 import { displayName, reservationLabel } from "../src/display-name";
 import { useLocale } from "../src/locale-context";
+import { matchesQuery } from "../src/matches-query";
 import { YearPicker } from "../src/year-picker";
-
-const matchesQuery = (item: ConstituencySummary, query: string, locale: Locale): boolean => {
-  const normalized = query.trim().toLowerCase();
-  if (normalized.length === 0) {
-    return true;
-  }
-  const numberText = String(item.number);
-  if (numberText.includes(normalized)) {
-    return true;
-  }
-  const en = item.name.en?.toLowerCase() ?? "";
-  const ta = item.name.ta ?? "";
-  if (en.includes(normalized) || ta.includes(normalized)) {
-    return true;
-  }
-  const shown = localizedName(item.name, locale)?.toLowerCase() ?? "";
-  return shown.includes(normalized);
-};
 
 export default function ConstituenciesScreen() {
   const { locale } = useLocale();
@@ -52,6 +35,20 @@ export default function ConstituenciesScreen() {
           onSelect={(next) => router.setParams({ election: next })}
           locale={locale}
         />
+        <Link
+          asChild
+          href={{ pathname: "/map", params: shown === null ? {} : { election: shown } }}
+        >
+          <Pressable
+            accessibilityRole="link"
+            className="mb-3 min-h-11 flex-row items-center justify-between rounded-xl border border-neutral-300 px-4 active:bg-neutral-100 dark:border-neutral-700 dark:active:bg-neutral-800"
+          >
+            <Text className="text-base font-medium text-neutral-900 dark:text-neutral-100">
+              {labels[locale].map}
+            </Text>
+            <Text className="text-base text-neutral-500 dark:text-neutral-400">→</Text>
+          </Pressable>
+        </Link>
       </View>
       <AsyncResultView locale={locale} result={result}>
         {(data) => {
@@ -68,6 +65,7 @@ export default function ConstituenciesScreen() {
                 className="mb-3 min-h-12 rounded-xl border border-neutral-300 bg-neutral-50 px-4 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
                 onChangeText={setQuery}
                 placeholder={labels[locale].search}
+                placeholderTextColorClassName="accent-neutral-500 dark:accent-neutral-400"
                 value={query}
               />
               {filtered.length === 0 ? (
@@ -80,6 +78,7 @@ export default function ConstituenciesScreen() {
                 <LegendList
                   data={filtered}
                   estimatedItemSize={72}
+                  keyboardShouldPersistTaps="handled"
                   keyExtractor={(item) => item.id}
                   renderItem={({ item }) => {
                     const reservation = reservationLabel(item.reservation, locale);

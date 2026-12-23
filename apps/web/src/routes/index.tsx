@@ -1,9 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   electionMapAtom,
+  featuredParties,
   formatNumber,
   labels,
   type Locale,
+  partyColor,
   partyText,
 } from "@team-republic/client";
 import type {
@@ -36,7 +38,6 @@ import {
   stepSeat,
 } from "../lib/directory.ts";
 import { useLocale } from "../lib/locale.tsx";
-import { featuredParties, partyColor } from "../lib/map-colors.ts";
 import { displayName } from "../lib/names.ts";
 import { symbolImageUrl } from "../lib/party-symbols.ts";
 

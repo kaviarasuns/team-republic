@@ -2,53 +2,42 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   electionMapAtom,
   electionsAtom,
+  featuredParties,
   formatNumber,
   formatPercent,
+  isOnMap,
   labels,
+  type LegendRow,
   type Locale,
   localizedName,
-  partyText,
+  type MapLayer,
+  marginColor,
+  marginLegend,
+  marginPercent,
+  OTHER_COLOR,
+  partyColor,
+  partyLegend,
+  winnerPartyLabel,
 } from "@team-republic/client";
-import type {
-  ConstituencyOutcome,
-  ElectionId,
-  ElectionMap as ElectionMapData,
-  PartyId,
-} from "@team-republic/contracts";
+import type { ConstituencyOutcome, ElectionId } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ElectionMap, type SeatHover } from "../components/election-map.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
-import {
-  BOUNDARIES_CREDIT,
-  FIRST_MAP_YEAR,
-  loadBoundaries,
-  type SeatCollection,
-} from "../lib/boundaries.ts";
+import { BOUNDARIES_CREDIT, loadBoundaries, type SeatCollection } from "../lib/boundaries.ts";
 import { useLocale } from "../lib/locale.tsx";
-import {
-  featuredParties,
-  MARGIN_BINS,
-  marginBinLabel,
-  marginColor,
-  NO_RESULT_COLOR,
-  OTHER_COLOR,
-  partyColor,
-} from "../lib/map-colors.ts";
 import { displayName } from "../lib/names.ts";
-
-type Layer = "party" | "margin";
 
 export interface MapSearch {
   readonly election?: ElectionId | undefined;
-  readonly layer?: Layer | undefined;
+  readonly layer?: MapLayer | undefined;
   readonly seat?: number | undefined;
 }
 
 export const Route = createFileRoute("/map")({
   validateSearch: (search: Record<string, unknown>): MapSearch => {
-    const result: { election?: ElectionId; layer?: Layer; seat?: number } = {};
+    const result: { election?: ElectionId; layer?: MapLayer; seat?: number } = {};
     if (typeof search.election === "string" && search.election !== "") {
       result.election = search.election as ElectionId;
     }
@@ -66,7 +55,7 @@ function MapPage() {
   const { locale } = useLocale();
   const L = labels[locale];
   const search = Route.useSearch();
-  const layer: Layer = search.layer ?? "party";
+  const layer: MapLayer = search.layer ?? "party";
   const navigate = useNavigate({ from: Route.fullPath });
   const update = (next: Partial<MapSearch>, replace = false) =>
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace });
@@ -74,8 +63,7 @@ function MapPage() {
   const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
   const result = useAtomValue(mapAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
-  const onMap =
-    data !== null && data.election.kind === "general" && data.election.year >= FIRST_MAP_YEAR;
+  const onMap = data !== null && isOnMap(data.election);
 
   const [boundaries, setBoundaries] = useState<SeatCollection | null>(null);
   const [boundaryError, setBoundaryError] = useState(false);
@@ -174,11 +162,15 @@ function MapPage() {
                 locale={locale}
               />
               <SeatCard outcome={selectedOutcome} locale={locale} />
-              {layer === "party" ? (
-                <PartyLegend data={value} featured={featured} locale={locale} />
-              ) : (
-                <MarginLegend data={value} locale={locale} />
-              )}
+              <Legend
+                rows={
+                  layer === "party"
+                    ? partyLegend(value.constituencies, featured, locale)
+                    : marginLegend(value.constituencies, locale)
+                }
+                layer={layer}
+                locale={locale}
+              />
               <SeatSearch
                 outcomes={value.constituencies}
                 onPick={(ac) => selectSeat(ac, true)}
@@ -203,9 +195,7 @@ function YearBar({
 }) {
   const result = useAtomValue(electionsAtom);
   if (!AsyncResult.isSuccess(result)) return null;
-  const years = result.value.elections
-    .filter((election) => election.kind === "general" && election.year >= FIRST_MAP_YEAR)
-    .sort((a, b) => a.year - b.year);
+  const years = result.value.elections.filter(isOnMap).sort((a, b) => a.year - b.year);
   if (years.length === 0) return null;
 
   return (
@@ -244,12 +234,12 @@ function LayerSwitch({
   onChange,
   locale,
 }: {
-  layer: Layer;
-  onChange: (layer: Layer) => void;
+  layer: MapLayer;
+  onChange: (layer: MapLayer) => void;
   locale: Locale;
 }) {
   const L = labels[locale];
-  const options: ReadonlyArray<{ value: Layer; label: string }> = [
+  const options: ReadonlyArray<{ value: MapLayer; label: string }> = [
     { value: "party", label: L.layerParty },
     { value: "margin", label: L.layerMargin },
   ];
@@ -292,43 +282,25 @@ function Swatch({ color }: { color: string }) {
   );
 }
 
-function PartyLegend({
-  data,
-  featured,
+function Legend({
+  rows,
+  layer,
   locale,
 }: {
-  data: ElectionMapData;
-  featured: ReadonlyMap<PartyId, string>;
+  rows: ReadonlyArray<LegendRow>;
+  layer: MapLayer;
   locale: Locale;
 }) {
   const L = labels[locale];
-  const rows = useMemo(() => {
-    const seats = new Map<string, { label: string; color: string; seats: number }>();
-    for (const outcome of data.constituencies) {
-      const party = outcome.winner?.party ?? null;
-      const key = outcome.winner === null ? "none" : (party?.id ?? "independent");
-      const label =
-        outcome.winner === null
-          ? L.noResult
-          : party === null
-            ? L.independent
-            : partyText(party, locale);
-      const color = partyColor(outcome, featured);
-      const entry = seats.get(key) ?? { label, color, seats: 0 };
-      seats.set(key, { ...entry, seats: entry.seats + 1 });
-    }
-    return [...seats.values()].sort((a, b) => b.seats - a.seats || a.label.localeCompare(b.label));
-  }, [data, featured, locale, L]);
-
   return (
     <section className="mb-5">
       <h2 className="mb-2 flex justify-between text-sm font-medium text-neutral-700">
-        <span>{L.layerParty}</span>
+        <span>{layer === "party" ? L.layerParty : L.layerMargin}</span>
         <span>{L.seatsWon}</span>
       </h2>
       <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
         {rows.map((row) => (
-          <li key={row.label} className="flex items-center gap-2 px-3 py-1.5 text-sm">
+          <li key={row.key} className="flex items-center gap-2 px-3 py-1.5 text-sm">
             <Swatch color={row.color} />
             <span className="min-w-0 flex-1 truncate text-neutral-800" title={row.label}>
               {row.label}
@@ -339,70 +311,14 @@ function PartyLegend({
           </li>
         ))}
       </ul>
-      <p className="mt-2 flex items-center gap-2 text-xs text-neutral-600">
-        <Swatch color={OTHER_COLOR} />
-        {L.otherParties}
-      </p>
+      {layer === "party" ? (
+        <p className="mt-2 flex items-center gap-2 text-xs text-neutral-600">
+          <Swatch color={OTHER_COLOR} />
+          {L.otherParties}
+        </p>
+      ) : null}
     </section>
   );
-}
-
-function MarginLegend({ data, locale }: { data: ElectionMapData; locale: Locale }) {
-  const L = labels[locale];
-  const counts = MARGIN_BINS.map(() => 0);
-  let missing = 0;
-  for (const outcome of data.constituencies) {
-    const share = outcome.marginShare;
-    if (share === null) {
-      missing += 1;
-      continue;
-    }
-    const index = MARGIN_BINS.findIndex((bin) => share < bin.below);
-    counts[index === -1 ? MARGIN_BINS.length - 1 : index]! += 1;
-  }
-  return (
-    <section className="mb-5">
-      <h2 className="mb-2 flex justify-between text-sm font-medium text-neutral-700">
-        <span>{L.layerMargin}</span>
-        <span>{L.seatsWon}</span>
-      </h2>
-      <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
-        {MARGIN_BINS.map((bin, index) => (
-          <li key={bin.color} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-            <Swatch color={bin.color} />
-            <span className="flex-1 text-neutral-800">{marginBinLabel(index)}</span>
-            <span className="font-mono tabular-nums text-neutral-900">
-              {formatNumber(counts[index] ?? 0, locale)}
-            </span>
-          </li>
-        ))}
-        {missing > 0 ? (
-          <li className="flex items-center gap-2 px-3 py-1.5 text-sm">
-            <Swatch color={NO_RESULT_COLOR} />
-            <span className="flex-1 text-neutral-800">{L.noResult}</span>
-            <span className="font-mono tabular-nums text-neutral-900">
-              {formatNumber(missing, locale)}
-            </span>
-          </li>
-        ) : null}
-      </ul>
-    </section>
-  );
-}
-
-function marginPercent(outcome: ConstituencyOutcome, locale: Locale): string {
-  const share = outcome.marginShare ?? 0;
-  if (share === 0 && outcome.margin !== null && outcome.margin > 0) {
-    return `< ${formatPercent(0.01, locale)}`;
-  }
-  return formatPercent(share, locale);
-}
-
-function partyLabel(outcome: ConstituencyOutcome, locale: Locale): string {
-  const L = labels[locale];
-  if (outcome.winner === null) return L.noResult;
-  const party = outcome.winner.party;
-  return party === null ? L.independent : partyText(party, locale);
 }
 
 function SeatCard({ outcome, locale }: { outcome: ConstituencyOutcome | null; locale: Locale }) {
@@ -435,7 +351,7 @@ function SeatCard({ outcome, locale }: { outcome: ConstituencyOutcome | null; lo
           <dt className="text-neutral-600">{L.winner}</dt>
           <dd className="font-medium text-neutral-900">{displayName(winner.name, locale)}</dd>
           <dt className="text-neutral-600">{L.party}</dt>
-          <dd className="text-neutral-900">{partyLabel(outcome, locale)}</dd>
+          <dd className="text-neutral-900">{winnerPartyLabel(outcome, locale)}</dd>
           <dt className="text-neutral-600">{L.votes}</dt>
           <dd className="tabular-nums text-neutral-900">
             {formatNumber(winner.totalVotes, locale)} ({formatPercent(winner.voteShare, locale)})
@@ -556,7 +472,7 @@ function SeatTooltip({
         {formatNumber(outcome.constituency.number, locale)} ·{" "}
         {displayName(outcome.constituency.name, locale)}
       </p>
-      <p className="text-neutral-700">{partyLabel(outcome, locale)}</p>
+      <p className="text-neutral-700">{winnerPartyLabel(outcome, locale)}</p>
       {outcome.marginShare !== null ? (
         <p className="tabular-nums text-neutral-600">
           {L.margin}: {marginPercent(outcome, locale)}

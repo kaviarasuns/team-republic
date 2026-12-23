@@ -49,7 +49,12 @@ The `.localhost` URLs come from [portless](https://github.com/vercel-labs/portle
 
 `pnpm db:reset` deletes the Docker volumes, then migrates and seeds again.
 
-On a physical phone `localhost` is the phone itself: set `EXPO_PUBLIC_API_URL=http://<your-mac-LAN-IP>:4000` in `apps/mobile/.env.local`. The Android emulator uses `http://10.0.2.2:4000`.
+On a physical phone `localhost` is the phone itself. Install Expo Go, then use one of these:
+
+- **USB (Android):** `adb reverse tcp:4000 tcp:4000 && adb reverse tcp:8081 tcp:8081`, then `pnpm dev:mobile --localhost` and press `a`.
+- **Same Wi-Fi or Tailscale:** set `EXPO_PUBLIC_API_URL=http://<your-computer-IP>:4000` in `apps/mobile/.env.local`, then run `REACT_NATIVE_PACKAGER_HOSTNAME=<your-computer-IP> npx expo start` in `apps/mobile` and scan the QR code. The computer's firewall must allow ports 4000 and 8081.
+
+The Android emulator uses `http://10.0.2.2:4000`.
 
 Checks: `pnpm exec vp fmt --check`, `pnpm exec vp lint`, `pnpm -r typecheck`, `pnpm -r test`.
 

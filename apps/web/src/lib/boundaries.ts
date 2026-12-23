@@ -1,7 +1,5 @@
 export const BOUNDARIES_URL = "/maps/tn-ac-2008.geojson";
 
-export const FIRST_MAP_YEAR = 2011;
-
 export const BOUNDARIES_CREDIT =
   '<a href="https://github.com/datameet/maps/tree/master/assembly-constituencies" target="_blank" rel="noopener noreferrer">DataMeet</a> (CC BY 2.5 IN)';
 
