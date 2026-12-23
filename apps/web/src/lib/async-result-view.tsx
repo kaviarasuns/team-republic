@@ -54,11 +54,14 @@ export function AsyncResultView<A, E>({ result, locale, onSuccess }: AsyncResult
   const L = labels[locale];
 
   return AsyncResult.matchWithWaiting(result, {
-    onWaiting: () => (
-      <p className="py-8 text-center text-neutral-600" role="status">
-        {L.loading}
-      </p>
-    ),
+    onWaiting: (waiting) =>
+      AsyncResult.isSuccess(waiting) ? (
+        onSuccess(waiting.value)
+      ) : (
+        <p className="py-8 text-center text-neutral-600" role="status">
+          {L.loading}
+        </p>
+      ),
     onSuccess: (success) => onSuccess(success.value),
     onError: (error) => errorMessage(error, locale),
     onDefect: () => (

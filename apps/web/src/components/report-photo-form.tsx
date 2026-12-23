@@ -51,7 +51,7 @@ export function ReportPhotoForm({
       <button
         type="button"
         onClick={() => setStatus("open")}
-        className="mt-2 text-xs text-neutral-600 underline decoration-neutral-400 underline-offset-2 hover:text-neutral-900"
+        className="mt-2 justify-self-start text-xs text-neutral-600 underline decoration-neutral-400 underline-offset-2 hover:text-neutral-900"
       >
         {L.reportPhoto}
       </button>
@@ -78,7 +78,7 @@ export function ReportPhotoForm({
   return (
     <form
       onSubmit={submit}
-      className="mt-3 space-y-3 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm"
+      className="mt-3 space-y-3 self-start rounded-md sm:col-span-2 sm:row-start-3 border border-neutral-200 bg-neutral-50 p-3 text-sm"
       aria-labelledby={`${id}-title`}
     >
       <p id={`${id}-title`} className="font-medium text-neutral-900">

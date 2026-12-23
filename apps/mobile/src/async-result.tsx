@@ -66,14 +66,17 @@ export const AsyncResultView = <A, E>({
     </Message>
   );
   return AsyncResult.matchWithWaiting(result, {
-    onWaiting: () => (
-      <View className="flex-1 items-center justify-center p-6">
-        <ActivityIndicator accessibilityLabel={labels[locale].loading} />
-        <Text className="mt-3 text-base text-neutral-600 dark:text-neutral-400">
-          {labels[locale].loading}
-        </Text>
-      </View>
-    ),
+    onWaiting: (waiting) =>
+      AsyncResult.isSuccess(waiting) ? (
+        <>{children(waiting.value)}</>
+      ) : (
+        <View className="flex-1 items-center justify-center p-6">
+          <ActivityIndicator accessibilityLabel={labels[locale].loading} />
+          <Text className="mt-3 text-base text-neutral-600 dark:text-neutral-400">
+            {labels[locale].loading}
+          </Text>
+        </View>
+      ),
     onSuccess: ({ value }) => <>{children(value)}</>,
     onError: (error) => {
       const answer = messageForAnswer(error, locale);
