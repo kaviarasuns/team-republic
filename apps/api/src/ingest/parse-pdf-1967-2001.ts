@@ -620,6 +620,12 @@ export const parseReport1967To2001 = (
   const seats = parseSeats(reportLines(reports, REPORTS.detailed));
   checkPerformance(seats, parties, parsePerformance(reportLines(reports, REPORTS.performance)));
   same(seats.length, summaries.size, "summary pages");
+  if (
+    misprints.summaryValidVotes === true &&
+    seats.every((seat) => summaries.get(seat.number)?.valid === seat.valid)
+  ) {
+    ingestFail("summary valid votes are listed as misprinted, but every seat agrees");
+  }
 
   const winnerByNumber = new Map(winners.map((winner) => [winner.number, winner]));
   const constituencies = seats.map((seat) => {

@@ -35,7 +35,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
 - The web app shows the 234 constituencies on a map, for one election at a time. The voter can colour it by the winning party or by the winning margin, and can pick a seat to see its result. The mobile map comes after the web map.
 - The map covers elections held on the 2008 boundaries, 2011 onward. It draws the DataMeet assembly boundaries (`India_AC`, CC BY 2.5 India, credited on the map) and joins them to results on the AC number. An election on earlier boundaries stays off the map.
-- On the map, the three parties with the most seats across all stored general elections each get a colour from a neutral set, not a party's own colours. Every other party is grey "Other". A legend and the seat panel name the exact party.
+- On the map, the three parties with the most seats across the stored general elections from 2011 on each get a colour from a neutral set, not a party's own colours. Every other party is grey "Other". A legend and the seat panel name the exact party.
 
 #### Candidate photos
 Decided 2026-11-30 (option G in `eci-photos-legal.md`). Sources and licences are in `candidate-photos.md`.

@@ -340,5 +340,6 @@ describe("parseReport1967To2001", () => {
   it("checks the summary's valid votes unless the report is listed as misprinting them", () => {
     expect(() => parse({ summaryValid: 990 })).toThrow(/valid votes/);
     expect(() => parse({ summaryValid: 990 }, { summaryValidVotes: true })).not.toThrow();
+    expect(() => parse({}, { summaryValidVotes: true })).toThrow(/but every seat agrees/);
   });
 });
