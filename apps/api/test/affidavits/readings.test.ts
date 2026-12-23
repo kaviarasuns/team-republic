@@ -103,6 +103,15 @@ describe("agreeReadings", () => {
     expect(agreeReadings([contradicts, contradicts]).entry.criminalCases.status).toBe("unread");
   });
 
+  it("leaves a conviction to a person, who can add how the appeal ended", () => {
+    const convicted: Reading = {
+      ...reading,
+      caseCounts: { pending: 0, convicted: 1, page: 17 },
+      cases: [{ ...reading.cases[0]!, status: "convicted" }],
+    };
+    expect(agreeReadings([convicted, convicted]).open).toEqual(["criminalCases"]);
+  });
+
   it("leaves cases unread when a number, a status or the list length differs", () => {
     const item = reading.cases[0]!;
     const variants: Reading[] = [

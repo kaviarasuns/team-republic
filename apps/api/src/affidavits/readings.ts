@@ -135,7 +135,7 @@ const educationOf = ({ education }: Reading): DeskEntry["education"] =>
 const UNREAD: DeskEntry["criminalCases"] = { status: "unread" };
 
 const casesOf = ({ caseCounts, cases }: Reading): DeskEntry["criminalCases"] => {
-  if (caseCounts === null) return UNREAD;
+  if (caseCounts === null || caseCounts.convicted > 0) return UNREAD;
   const listed = (status: "pending" | "convicted") =>
     cases.filter((item) => item.status === status).length;
   if (listed("pending") !== caseCounts.pending || listed("convicted") !== caseCounts.convicted) {

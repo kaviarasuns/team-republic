@@ -60,7 +60,7 @@ export const labels = {
     criminalCases: "Criminal cases (as declared)",
     notReadYet: "Not read from the affidavit yet. Open the PDF to see it.",
     noCasesDeclared: "None declared",
-    caseStatus: { pending: "Pending, not decided", convicted: "Convicted" },
+    caseStatus: { pending: "Declared as pending", convicted: "Convicted" },
     affidavitUnreviewed:
       "Read automatically from the affidavit and not yet checked by our staff. The affidavit PDF is the authority.",
     affidavitPdf: "Affidavit PDF (ECI)",
@@ -180,7 +180,7 @@ export const labels = {
     criminalCases: "குற்ற வழக்குகள் (அறிவித்தபடி)",
     notReadYet: "பிரமாணப் பத்திரத்திலிருந்து இன்னும் படிக்கப்படவில்லை. PDF-ஐத் திறந்து பார்க்கவும்.",
     noCasesDeclared: "எதுவும் அறிவிக்கப்படவில்லை",
-    caseStatus: { pending: "நிலுவையில் உள்ளது, தீர்ப்பு வரவில்லை", convicted: "தண்டிக்கப்பட்டது" },
+    caseStatus: { pending: "நிலுவையில் உள்ளதாக அறிவிக்கப்பட்டது", convicted: "தண்டிக்கப்பட்டது" },
     affidavitUnreviewed:
       "பிரமாணப் பத்திரத்திலிருந்து தானாகப் படிக்கப்பட்டது; எங்கள் குழு இன்னும் சரிபார்க்கவில்லை. பிரமாணப் பத்திர PDF-தான் இறுதியானது.",
     affidavitPdf: "பிரமாணப் பத்திர PDF (தேர்தல் ஆணையம்)",
