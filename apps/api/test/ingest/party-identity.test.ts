@@ -33,6 +33,9 @@ describe("party keys", () => {
     expect(newer).toBe("abbr:MMKA");
     expect(older).not.toBe(newer);
     expect(storedAbbreviation("MMKA", "Makkal Manadu Katchi")).toBe("MMKA");
+    expect(abbreviationKey("IJP", "Indian Justice Party")).not.toBe(
+      abbreviationKey("IJP", "ALL INDIA JUSTICE PARTY"),
+    );
   });
 });
 
@@ -79,6 +82,9 @@ describe("checkSameParty", () => {
     ).not.toThrow();
     expect(() => checkSameParty("abbr:X", null, "Anything")).not.toThrow();
     expect(() => checkSameParty("abbr:X", "Anything", null)).not.toThrow();
+    expect(() =>
+      checkSameParty("abbr:VCK", "Viduthalai Chiruthaigal Katch", "Viduthalai Chiruthaigal Katchi"),
+    ).not.toThrow();
     expect(() =>
       checkSameParty("abbr:BJP", "BHARTIYA JANTA PARTY", "BHARATIYA JANTA PARTY"),
     ).not.toThrow();
