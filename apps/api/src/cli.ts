@@ -49,8 +49,9 @@ export const pickElections = <T extends { readonly electionId: string }>(
 export const parseElectionArgs = <T extends { readonly electionId: string }>(
   args: ReadonlyArray<string>,
   known: ReadonlyArray<T>,
+  extraFlags: ReadonlyArray<string> = [],
 ) => {
-  rejectUnknownFlags(args, ["--refresh"]);
+  rejectUnknownFlags(args, ["--refresh", ...extraFlags]);
   return {
     elections: pickElections(
       args.filter((arg) => !arg.startsWith("-")),

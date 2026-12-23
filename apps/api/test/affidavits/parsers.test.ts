@@ -153,12 +153,18 @@ describe("PDF helpers", () => {
 describe("parseImportArgs", () => {
   it("defaults to every election and no limits", () => {
     const { elections, options } = parseImportArgs([]);
-    expect(elections.map((election) => election.electionId)).toEqual(["tn-ae-2021", "tn-ae-2026"]);
+    expect(elections.map((election) => election.electionId)).toEqual([
+      "tn-ae-2021",
+      "tn-ae-2026",
+      "tn-be-2026-10-ac035",
+      "tn-be-2026-10-ac101",
+    ]);
     expect(options).toEqual({
       refresh: false,
       reparse: false,
       limit: null,
       sample: null,
+      winners: false,
       candidacyIds: [],
     });
   });
@@ -173,6 +179,7 @@ describe("parseImportArgs", () => {
       "10",
       "--candidacy",
       id,
+      "--winners",
       "--reparse",
     ]);
     expect(elections.map((election) => election.electionId)).toEqual(["tn-ae-2026"]);
@@ -181,6 +188,7 @@ describe("parseImportArgs", () => {
       reparse: true,
       limit: 10,
       sample: 50,
+      winners: true,
       candidacyIds: [id],
     });
   });
