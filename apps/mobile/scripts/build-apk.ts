@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const BUILD_TOOLS = "37.0.0";
@@ -14,8 +14,10 @@ const required = (name: string): string => {
 const apiUrl = new URL(required("EXPO_PUBLIC_API_URL"));
 if (apiUrl.protocol !== "https:") throw new Error("EXPO_PUBLIC_API_URL must be an https address");
 const sdk = required("ANDROID_HOME");
-const keystore = required("ANDROID_KEYSTORE");
-if (!existsSync(keystore)) throw new Error(`no keystore at ${keystore}`);
+const keystore = realpathSync(required("ANDROID_KEYSTORE"));
+if (keystore.startsWith(`${realpathSync(root)}/android/`)) {
+  throw new Error("move ANDROID_KEYSTORE out of android/, which every build deletes");
+}
 required("ANDROID_KEYSTORE_PASSWORD");
 const alias = required("ANDROID_KEY_ALIAS");
 
