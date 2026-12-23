@@ -32,7 +32,11 @@ export const DeskEntry = Schema.Struct({
 });
 export type DeskEntry = typeof DeskEntry.Type;
 
-export const DeskCheck = Schema.Struct({ assets: Rupees, liabilities: Rupees });
+export const DeskCheck = Schema.Struct({
+  version: Schema.String,
+  assets: Rupees,
+  liabilities: Rupees,
+});
 
 type AffidavitRow = typeof t.affidavit.$inferSelect;
 type Stored = Pick<
@@ -113,6 +117,7 @@ export const loadDesk = (candidacyId: string) =>
       .orderBy(t.affidavitCriminalCase.page, t.affidavitCriminalCase.createdAt);
     return {
       state: deskState(a),
+      version: a.updatedAt.toISOString(),
       portalUrl,
       assets: a.assetsRupees === null ? null : { rupees: a.assetsRupees, page: a.assetsPage },
       liabilities:
@@ -188,6 +193,8 @@ export const checkDesk = (candidacyId: string, typed: typeof DeskCheck.Type) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const { affidavit: row } = yield* findRow(candidacyId);
+    const changed = new ReviewError({ message: "this affidavit changed meanwhile; reload it" });
+    if (row.updatedAt.toISOString() !== typed.version) return yield* changed;
     if (deskState(row) === "fill") {
       return yield* new ReviewError({ message: "fill in all four parts before the second check" });
     }
@@ -201,8 +208,6 @@ export const checkDesk = (candidacyId: string, typed: typeof DeskCheck.Type) =>
       .set({ reviewStatus: "verified", updatedAt: new Date() })
       .where(and(eq(t.affidavit.id, row.id), eq(t.affidavit.updatedAt, row.updatedAt)))
       .returning({ id: t.affidavit.id });
-    if (updated.length === 0) {
-      return yield* new ReviewError({ message: "this affidavit changed meanwhile; reload it" });
-    }
+    if (updated.length === 0) return yield* changed;
     return { verified: true, differs };
   });
