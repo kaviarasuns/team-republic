@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import { LegendList } from "@legendapp/list/react-native";
 import { constituenciesAtom, labels } from "@team-republic/client";
 import type { ElectionId } from "@team-republic/contracts";
@@ -8,7 +7,7 @@ import { useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AsyncResultView } from "../src/async-result";
+import { AsyncResultView, useAsyncResult } from "../src/async-result";
 import { displayName, reservationLabel } from "../src/display-name";
 import { useLocale } from "../src/locale-context";
 import { matchesQuery } from "../src/matches-query";
@@ -23,7 +22,7 @@ export default function ConstituenciesScreen() {
       ? (params.election as ElectionId)
       : undefined;
   const listAtom = useMemo(() => constituenciesAtom(election), [election]);
-  const result = useAtomValue(listAtom);
+  const { result, retry } = useAsyncResult(listAtom);
   const [query, setQuery] = useState("");
   const shown = AsyncResult.isSuccess(result) ? result.value.election.id : (election ?? null);
 
@@ -50,7 +49,7 @@ export default function ConstituenciesScreen() {
           </Pressable>
         </Link>
       </View>
-      <AsyncResultView locale={locale} result={result}>
+      <AsyncResultView locale={locale} result={result} retry={retry}>
         {(data) => {
           const filtered = data.constituencies.filter((item) => matchesQuery(item, query, locale));
           const electionTitle = displayName(data.election.name, locale);
