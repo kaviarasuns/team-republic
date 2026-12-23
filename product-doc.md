@@ -79,8 +79,8 @@ Decided 2026-12-23. No stage has a date yet.
 1. **Cleanup (done 2026-12-23).** All 14 general elections from 1967 to 2026, districts, the map on web and phone, and the open cleanup issues.
 2. **Private beta (now).** A real installable phone app, tried by a few Tamil voters.
 3. **Affidavits.** Decide how to fill in assets, education and cases, perhaps sitting MLAs first. This is the biggest gap in v1: in a sample of 214 affidavits for 2026, every one was a scan the reader cannot use, so someone has to type the figures in.
-4. **Public launch.** The lawyer's answers (open questions 5, 8 and 13), then the app stores.
-5. **Before the next election.** Candidate lists before results exist, and screens that update by themselves when a result arrives.
+4. **Public launch.** The lawyer's answers (open questions 5, 8 and 13, and the favicon, which is also the app icon), then the app stores.
+5. **Before the next election.** Candidate lists before results exist, and screens that update by themselves when a result arrives. Both are on the v1 list above; they come after the public launch because they matter only when an election is near.
 6. **Paid tools.** Exports, an API and booth-level data for journalists and researchers.
 7. **Later.** Lok Sabha, candidate comparison and alerts.
 
