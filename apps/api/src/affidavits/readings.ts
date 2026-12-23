@@ -3,6 +3,10 @@ import type { DeskEntry } from "./desk-store.ts";
 
 const MAX_RUPEES = 1e12;
 const SAME_TEXT = 0.8;
+const MAX_REFERENCE_CHARS = 140;
+const MAX_SECTIONS_CHARS = 400;
+const LOWERCASE_IN_SECTIONS =
+  /^(?:act|and|by|for|in|of|on|or|read|rule|sec|section|sections|the|to|under|with|r|w|u|s|[a-z])$/;
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }));
 const Page = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 }));
@@ -38,6 +42,26 @@ const sum = (amounts: ReadonlyArray<number>) => amounts.reduce((total, n) => tot
 const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim();
 
 const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).join(" ");
+
+const caseNumbers = (text: string) => {
+  const upper = text.normalize("NFKC").toUpperCase();
+  const numbers = [...upper.matchAll(/(\d+)(?:[-()]*([A-Z])(?![A-Z/]))?/g)].map(
+    ([, number, letter]) => `${Number(number)}${letter ?? ""}`,
+  );
+  const codes = ["IPC", "BNS", "CRPC", "BNSS"].filter((code) =>
+    new RegExp(`\\b${code}\\b`).test(upper.replace(/\./g, "")),
+  );
+  return [...codes, ...numbers].join(" ");
+};
+
+const isBareCase = ({ reference, sections }: Reading["cases"][number]): boolean =>
+  /\d/.test(reference + sections) &&
+  reference.length <= MAX_REFERENCE_CHARS &&
+  sections.length <= MAX_SECTIONS_CHARS &&
+  !/[^\p{Script=Latin}\p{Script=Common}]/u.test(sections) &&
+  (sections.match(/[A-Za-z]+/g) ?? []).every(
+    (word) => word !== word.toLowerCase() || LOWERCASE_IN_SECTIONS.test(word),
+  );
 
 export const textSimilarity = (left: string, right: string): number => {
   const letters = (text: string) => [
@@ -88,15 +112,14 @@ const casesOf = ({ caseCounts, cases }: Reading): DeskEntry["criminalCases"] => 
   if (listed("pending") !== caseCounts.pending || listed("convicted") !== caseCounts.convicted) {
     return UNREAD;
   }
+  if (!cases.every(isBareCase)) return UNREAD;
   const [first, ...rest] = cases.map((item) => ({
     status: item.status,
     page: item.page,
     description: [item.reference, item.sections].map(tidy).filter(Boolean).join("; "),
   }));
   if (first === undefined) return { status: "none_declared", page: caseCounts.page };
-  return [first, ...rest].every((item) => /\d/.test(item.description))
-    ? { status: "declared", cases: [first, ...rest] }
-    : UNREAD;
+  return { status: "declared", cases: [first, ...rest] };
 };
 
 const sameFigure = (a: DeskEntry["assets"], b: DeskEntry["assets"]) =>
@@ -114,7 +137,7 @@ const sameCases = (a: DeskEntry["criminalCases"], b: DeskEntry["criminalCases"])
       const other = b.cases[i]!;
       return (
         item.status === other.status &&
-        digitGroups(item.description) === digitGroups(other.description)
+        caseNumbers(item.description) === caseNumbers(other.description)
       );
     })
   );

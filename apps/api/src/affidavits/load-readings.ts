@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
 import { and, inArray, isNotNull, ne } from "drizzle-orm";
 import { Data, Effect, Schema } from "effect";
@@ -35,37 +36,42 @@ export const loadReadings = (files: ReadonlyArray<string>, dryRun: boolean) =>
     const db = yield* Database;
     const sets = yield* Effect.forEach(files, readFileOfReadings);
     const ids = [...new Set(sets.flatMap((set) => [...set.keys()]))];
-    const rows = yield* db
-      .select({ id: t.affidavit.id, portalId: t.affidavit.portalAffidavitId })
-      .from(t.affidavit)
-      .where(
-        and(
-          isNotNull(t.affidavit.portalAffidavitId),
-          inArray(t.affidavit.portalAffidavitId, ids),
-          ne(t.affidavit.origin, "staff"),
-          ne(t.affidavit.reviewStatus, "verified"),
-        ),
-      );
     const open = { assets: 0, liabilities: 0, education: 0, criminalCases: 0 };
     let saved = 0;
+    let matched = 0;
     yield* db.transaction((tx) =>
-      Effect.forEach(
-        rows,
-        (row) =>
-          Effect.gen(function* () {
-            const result = agreeReadings(sets.flatMap((set) => set.get(row.portalId!) ?? []));
-            for (const field of result.open) open[field] += 1;
-            if (result.open.length === 4) return;
-            saved += 1;
-            if (!dryRun) yield* writeEntry(tx, row.id, result.entry, "model");
-          }),
-        { discard: true },
-      ),
+      Effect.gen(function* () {
+        const rows = yield* tx
+          .select({
+            id: t.affidavit.id,
+            portalId: t.affidavit.portalAffidavitId,
+            origin: t.affidavit.origin,
+          })
+          .from(t.affidavit)
+          .where(
+            and(
+              isNotNull(t.affidavit.portalAffidavitId),
+              inArray(t.affidavit.portalAffidavitId, ids),
+              ne(t.affidavit.origin, "staff"),
+              ne(t.affidavit.reviewStatus, "verified"),
+            ),
+          )
+          .for("update");
+        matched = rows.length;
+        for (const row of rows) {
+          const result = agreeReadings(sets.flatMap((set) => set.get(row.portalId!) ?? []));
+          for (const field of result.open) open[field] += 1;
+          const nothingAgreed = result.open.length === 4;
+          if (!nothingAgreed) saved += 1;
+          if (dryRun || (nothingAgreed && row.origin !== "model")) continue;
+          yield* writeEntry(tx, row.id, result.entry, "model");
+        }
+      }),
     );
     const summary = {
       dryRun,
       affidavitsRead: ids.length,
-      notStoredOrKeptForStaff: ids.length - rows.length,
+      notStoredOrKeptForStaff: ids.length - matched,
       saved,
       leftUnread: open,
     };
@@ -76,7 +82,9 @@ export const loadReadings = (files: ReadonlyArray<string>, dryRun: boolean) =>
 export const parseReadingsArgs = (args: ReadonlyArray<string>) => {
   rejectUnknownFlags(args, ["--dry-run"]);
   const files = args.filter((arg) => !arg.startsWith("-"));
-  if (new Set(files).size < 2) throw new Error("give at least two different files of readings");
+  if (files.length < 2 || new Set(files.map((file) => path.resolve(file))).size < files.length) {
+    throw new Error("give at least two different files of readings, each only once");
+  }
   return { files, dryRun: args.includes("--dry-run") };
 };
 

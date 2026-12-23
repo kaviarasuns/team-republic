@@ -97,6 +97,8 @@ describe("agreeReadings", () => {
     const item = reading.cases[0]!;
     const variants: Reading[] = [
       { ...reading, cases: [{ ...item, sections: "IPC 143, 189" }] },
+      { ...reading, cases: [{ ...item, sections: "IPC 143, 188A" }] },
+      { ...reading, cases: [{ ...item, sections: "BNS 143, 188" }] },
       { ...reading, cases: [{ ...item, reference: "FIR 13/2020" }] },
       { ...reading, cases: [{ ...item, status: "convicted" }] },
       { ...reading, caseCounts: { pending: 2, convicted: 0, page: 17 } },
@@ -104,6 +106,27 @@ describe("agreeReadings", () => {
     for (const variant of variants) {
       expect(agreeReadings([reading, variant]).entry.criminalCases.status).toBe("unread");
     }
+  });
+});
+
+describe("case text", () => {
+  const withSections = (sections: string): Reading => ({
+    ...reading,
+    cases: [{ ...reading.cases[0]!, sections }],
+  });
+  const status = (left: string, right = left) =>
+    agreeReadings([withSections(left), withSections(right)]).entry.criminalCases.status;
+
+  it("reads the same section written two ways as one", () => {
+    expect(status("BNS 296(b), 115(2)", "115(2) BNS 296(b)")).toBe("unread");
+    expect(status("BNS 296(b), 115(2)", "BNS 296(B) and 115 (2)")).toBe("declared");
+    expect(status("IPC 153-A r/w 34", "IPC 153A r/w 34")).toBe("declared");
+  });
+
+  it("refuses an account of the offence", () => {
+    expect(status("IPC 143, blocked the road during a protest")).toBe("unread");
+    expect(status("IPC 143, சாலை மறியல்")).toBe("unread");
+    expect(status("Representation of the People Act 1951, section 123")).toBe("declared");
   });
 });
 
@@ -123,5 +146,6 @@ describe("parseReadingsArgs", () => {
     });
     expect(() => parseReadingsArgs(["a.json"])).toThrow(/two different files/);
     expect(() => parseReadingsArgs(["a.json", "a.json"])).toThrow(/two different files/);
+    expect(() => parseReadingsArgs(["a.json", "b.json", "./a.json"])).toThrow(/only once/);
   });
 });
