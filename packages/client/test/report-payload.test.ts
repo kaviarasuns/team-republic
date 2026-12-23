@@ -1,13 +1,13 @@
-import { PhotoReportReason, PhotoReporterRole, type PhotoId } from "@team-republic/contracts";
-import { describe, expect, it } from "vitest";
-
 import {
-  buildReportPayload,
+  type PhotoId,
+  PhotoReporterRole,
+  PhotoReportReason,
   REPORT_CONTACT_MAX,
   REPORT_DETAILS_MAX,
-  REPORT_REASONS,
-  REPORTER_ROLES,
-} from "../src/report-payload";
+} from "@team-republic/contracts";
+import { describe, expect, it } from "vitest";
+
+import { buildReportPayload, REPORT_REASONS, REPORTER_ROLES } from "../src/report-payload.ts";
 
 const photoId = "photo-1" as PhotoId;
 
