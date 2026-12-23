@@ -4,7 +4,7 @@
 // 01.04.2019), https://old.eci.gov.in/files/file/10381-political-parties-and-election-symbols/
 // sha256 9815d05c04aef9b82b619f67e49de3dd8ccb474788fc4669f4b23ab34dee1f62
 
-/** Symbol name key (see symbolKey in ../lib/party-symbols.ts) → file in /symbols. */
+/** Symbol name key (see symbolKey in packages/contracts) → file in /symbols. */
 export const SYMBOL_FILES: Readonly<Record<string, string>> = {
   airconditioner: "air-conditioner.png",
   aladyfarmercarryingpaddyonherhead: "a-lady-farmer-carrying-paddy-on-her-head.png",
