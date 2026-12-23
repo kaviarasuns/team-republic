@@ -16,7 +16,7 @@ pnpm dlx mapshaper@0.7.101 "${work}/India_AC.shp" \
   -filter 'ST_NAME === "TAMIL NADU"' \
   -each 'ac = AC_NO' \
   -filter-fields ac \
-  -simplify 12% keep-shapes \
+  -simplify variable interval='Math.sqrt(this.area) * 0.05' keep-shapes \
   -o "$OUT" format=geojson precision=0.0001
 
 count="$(grep -o '"ac":' "$OUT" | wc -l)"
