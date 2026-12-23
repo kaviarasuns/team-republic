@@ -15,6 +15,7 @@ import { cachedFetch, repoRoot } from "../photos/fetch.ts";
 import { sha256Of } from "../photos/store-photo.ts";
 import { ObjectStorage, ObjectStorageLive } from "../storage/object-storage.ts";
 import { type AcDistrictEntry, combineAcLists, parseAcList } from "./parse-ac-list.ts";
+import { correctTamilPage } from "./tamil-page-misprints.ts";
 
 const PAGES = {
   en: "https://elections.tn.gov.in/ACwise_Gendercount_06012025.aspx",
@@ -105,7 +106,7 @@ export const importDistricts = (refresh: boolean) =>
     const english = yield* fetchPage("en", refresh);
     const tamil = yield* fetchPage("ta", refresh);
     const entries = yield* Effect.try({
-      try: () => combineAcLists(english.rows, tamil.rows, CONSTITUENCY_COUNT),
+      try: () => combineAcLists(english.rows, correctTamilPage(tamil.rows), CONSTITUENCY_COUNT),
       catch: toIngestError,
     });
 
