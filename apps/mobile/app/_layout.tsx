@@ -2,9 +2,9 @@ import "../global.css";
 
 import { RegistryProvider } from "@effect/atom-react";
 import { configureApiBaseUrl, labels } from "@team-republic/client";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Pressable, Text } from "react-native";
+import { Pressable, Text, useColorScheme } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LocaleProvider, useLocale } from "../src/locale-context";
@@ -30,7 +30,7 @@ const HeaderLocaleToggle = () => {
 const RootNavigator = () => {
   const { locale } = useLocale();
   return (
-    <>
+    <ThemeProvider value={useColorScheme() === "dark" ? DarkTheme : DefaultTheme}>
       <StatusBar style="auto" />
       <Stack
         screenOptions={{
@@ -44,7 +44,7 @@ const RootNavigator = () => {
         <Stack.Screen name="constituency/[id]" options={{ title: labels[locale].results }} />
         <Stack.Screen name="candidate/[id]" options={{ title: labels[locale].candidate }} />
       </Stack>
-    </>
+    </ThemeProvider>
   );
 };
 
