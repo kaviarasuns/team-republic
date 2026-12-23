@@ -1,6 +1,6 @@
 # Team Republic — Product Doc (working name)
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-23_
 
 ## Vision
 A politically neutral app for Indian election history and candidate information, starting with Tamil Nadu and India.
@@ -69,9 +69,20 @@ v1 leaves these out.
 - Candidate comparison, vote-swing maps, alliance history, a manifesto tracker, assembly attendance and questions, alerts, and shareable cards.
 
 ### V2
-_TBD._
+See Stages.
 ### Later
 Ideas still to discuss: candidate comparison, vote-swing maps, alliance history, a manifesto tracker, assembly and parliament attendance and questions, alerts, and shareable cards.
+
+## Stages
+Decided 2026-12-23. No stage has a date yet.
+
+1. **Cleanup (done 2026-12-23).** All 14 general elections from 1967 to 2026, districts, the map on web and phone, and the open cleanup issues.
+2. **Private beta (now).** A real installable phone app, tried by a few Tamil voters.
+3. **Affidavits.** Decide how to fill in assets, education and cases, perhaps sitting MLAs first. This is the biggest gap in v1: in a sample of 214 affidavits for 2026, every one was a scan the reader cannot use, so someone has to type the figures in.
+4. **Public launch.** The lawyer's answers (open questions 5, 8 and 13), then the app stores.
+5. **Before the next election.** Candidate lists before results exist, and screens that update by themselves when a result arrives.
+6. **Paid tools.** Exports, an API and booth-level data for journalists and researchers.
+7. **Later.** Lok Sabha, candidate comparison and alerts.
 
 ## Data sources
 See `data-sources.md`. Key finding: MyNeta/ADR and TCPD Lok Dhaba are non-commercial only; PRS terms are contradictory. Commercial-safe core: ECI XLSX statistical reports, data.gov.in (GODL), TN Form 20 PDFs, own affidavit parsing from ECI portal, DataMeet maps (CC BY 4.0).
@@ -157,3 +168,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-23: Results for the nine general elections from 1967 to 2001 come from ECI's own statistical-report PDFs, read by our importer and checked against the other sections of the same report. Where ECI's report contradicts itself, the seat is listed by hand and the doubtful figure is not shown. Old elections appear in the directory and constituency screens, never on the map. 2006 has another layout and follows separately.
 - 2026-12-23: The 2006 results come from ECI's report the same way, so every general election from 1967 to 2026 is loaded. Like the older ones, 2006 used the boundaries before 2008 and is not on the map.
 - 2026-12-22: The deployment stays private for now, so the lawyer questions (5, 8, 13 and the favicon) do not block building the MVP. They still block a public launch.
+- 2026-12-23: The build order is the seven stages under Stages: cleanup, private beta, affidavits, public launch, pre-election features, paid tools, then Lok Sabha and the rest.
