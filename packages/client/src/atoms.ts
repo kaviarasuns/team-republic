@@ -1,4 +1,5 @@
 import type { CandidateId, ConstituencyId, ElectionId } from "@team-republic/contracts";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { ElectionClient } from "./rpc-client.ts";
 
 export const electionsAtom = ElectionClient.query("ListElections", {});
@@ -8,6 +9,12 @@ export const constituenciesAtom = (electionId?: ElectionId) =>
 
 export const electionMapAtom = (electionId?: ElectionId) =>
   ElectionClient.query("GetElectionMap", electionId === undefined ? {} : { electionId });
+
+export const latestElectionMapAtom = Atom.make((get) =>
+  AsyncResult.flatMap(get(electionsAtom), ({ elections }) =>
+    get(electionMapAtom(elections.find((election) => election.kind === "general")?.id)),
+  ),
+);
 
 export const PHOTO_REACTIVITY_KEYS = ["photos"] as const;
 

@@ -10,7 +10,7 @@ import {
   setWorkerUrl,
 } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   type Bounds,
   seatBounds,
@@ -42,17 +42,16 @@ export function ElectionMap({
   readonly boundaries: SeatCollection;
   readonly fills: ReadonlyMap<number, string>;
   readonly selected: number | null;
-  readonly focus: { readonly ac: number; readonly key: number } | null;
+  readonly focus: { readonly ac: number } | null;
   readonly onSelect: (ac: number | null) => void;
   readonly onHover: (hover: SeatHover | null) => void;
   readonly attribution: string;
   readonly label: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MapLibreMap | null>(null);
-  const [ready, setReady] = useState(false);
-  const callbacks = useRef({ onSelect, onHover });
-  callbacks.current = { onSelect, onHover };
+  const [loadedMap, setLoadedMap] = useState<MapLibreMap | null>(null);
+  const select = useEffectEvent(onSelect);
+  const hover = useEffectEvent(onHover);
 
   useEffect(() => {
     const element = container.current;
@@ -81,8 +80,6 @@ export function ElectionMap({
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(new AttributionControl({ compact: true, customAttribution: attribution }));
-    mapRef.current = map;
 
     let hovered: number | null = null;
     const setHover = (ac: number | null) => {
@@ -125,7 +122,7 @@ export function ElectionMap({
           ],
         },
       });
-      setReady(true);
+      setLoadedMap(map);
     });
 
     map.on("mousemove", FILL_LAYER, (event: MapLayerMouseEvent) => {
@@ -133,64 +130,69 @@ export function ElectionMap({
       if (typeof id !== "number") return;
       if (id !== hovered) setHover(id);
       map.getCanvas().style.cursor = "pointer";
-      callbacks.current.onHover({ ac: id, x: event.point.x, y: event.point.y });
+      hover({ ac: id, x: event.point.x, y: event.point.y });
     });
     map.on("mouseleave", FILL_LAYER, () => {
       setHover(null);
       map.getCanvas().style.cursor = "";
-      callbacks.current.onHover(null);
+      hover(null);
     });
     map.on("click", (event: MapMouseEvent) => {
       const id = map.queryRenderedFeatures(event.point, { layers: [FILL_LAYER] })[0]?.id;
-      callbacks.current.onSelect(typeof id === "number" ? id : null);
+      select(typeof id === "number" ? id : null);
     });
 
     return () => {
-      mapRef.current = null;
-      setReady(false);
+      setLoadedMap(null);
       map.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [boundaries]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || map === null) return;
+    if (loadedMap === null) return;
+    const credit = new AttributionControl({ compact: true, customAttribution: attribution });
+    loadedMap.addControl(credit);
+    return () => {
+      if (loadedMap.hasControl(credit)) loadedMap.removeControl(credit);
+    };
+  }, [loadedMap, attribution]);
+
+  useEffect(() => {
+    if (loadedMap === null) return;
     for (const feature of boundaries.features) {
       const ac = feature.properties.ac;
-      map.setFeatureState({ source: SOURCE, id: ac }, { fill: fills.get(ac) ?? NO_RESULT_COLOR });
+      loadedMap.setFeatureState(
+        { source: SOURCE, id: ac },
+        { fill: fills.get(ac) ?? NO_RESULT_COLOR },
+      );
     }
-  }, [ready, fills, boundaries]);
+  }, [loadedMap, fills, boundaries]);
 
   const previousSelected = useRef<number | null>(null);
   useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || map === null) return;
+    if (loadedMap === null) return;
     const previous = previousSelected.current;
     if (previous !== null && previous !== selected) {
-      map.setFeatureState({ source: SOURCE, id: previous }, { selected: false });
+      loadedMap.setFeatureState({ source: SOURCE, id: previous }, { selected: false });
     }
     if (selected !== null)
-      map.setFeatureState({ source: SOURCE, id: selected }, { selected: true });
+      loadedMap.setFeatureState({ source: SOURCE, id: selected }, { selected: true });
     previousSelected.current = selected;
-  }, [ready, selected]);
+  }, [loadedMap, selected]);
 
-  const focusKey = focus?.key;
   useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || map === null || focus === null) return;
+    if (loadedMap === null || focus === null) return;
     const bounds: Bounds | null = seatBounds(boundaries, focus.ac);
     if (bounds === null) return;
-    map.fitBounds(bounds as unknown as [[number, number], [number, number]], {
+    loadedMap.fitBounds(bounds as unknown as [[number, number], [number, number]], {
       padding: 48,
       maxZoom: 10,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, focusKey]);
+  }, [loadedMap, focus, boundaries]);
 
   return (
     <div className="absolute inset-0">
-      <div ref={container} role="region" aria-label={label} className="h-full w-full" />
+      <div ref={container} role="region" aria-label={label} className="h-full w-full font-sans!" />
     </div>
   );
 }

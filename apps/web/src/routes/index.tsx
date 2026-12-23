@@ -4,6 +4,7 @@ import {
   featuredParties,
   formatNumber,
   labels,
+  latestElectionMapAtom,
   type Locale,
   partyColor,
   partyText,
@@ -65,18 +66,13 @@ function ConstituenciesPage() {
   const L = labels[locale];
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
+  const mapAtom = useMemo(
+    () =>
+      search.election === undefined ? latestElectionMapAtom : electionMapAtom(search.election),
+    [search.election],
+  );
   const result = useAtomValue(mapAtom);
-  const fresh = AsyncResult.isSuccess(result) ? result.value : null;
-
-  const [lastShown, setLastShown] = useState<ElectionMap | null>(null);
-  useEffect(() => {
-    if (fresh !== null) setLastShown(fresh);
-  }, [fresh]);
-  const sameElection =
-    lastShown !== null &&
-    (search.election === undefined || search.election === lastShown.election.id);
-  const data = fresh ?? (sameElection && !AsyncResult.isFailure(result) ? lastShown : null);
+  const data = AsyncResult.isSuccess(result) ? result.value : null;
 
   return (
     <div>
@@ -225,6 +221,18 @@ function Directory({
     return () => observer.disconnect();
   }, [groups, narrow]);
 
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const rememberFold = (key: string, open: boolean) => {
+    if (open && filtering) return;
+    setUnfolded((previous) => {
+      if (previous.has(key) === open) return previous;
+      const next = new Set(previous);
+      if (open) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
+
   const jump = (key: string) => {
     const element = document.getElementById(groupId(key));
     if (element === null) return;
@@ -344,10 +352,11 @@ function Directory({
           <div className="gap-4 sm:columns-2 lg:columns-3">
             {groups.map((group) => (
               <GroupCard
-                key={`${group.key}-${filtering}`}
+                key={group.key}
                 group={group}
                 collapsible={narrow}
-                open={filtering}
+                open={filtering || unfolded.has(group.key)}
+                onToggle={(open) => rememberFold(group.key, open)}
                 query={q}
                 selected={seat}
                 electionId={data.election.id}
@@ -416,6 +425,7 @@ function GroupCard({
   group,
   collapsible,
   open,
+  onToggle,
   query,
   selected,
   electionId,
@@ -425,6 +435,7 @@ function GroupCard({
   group: SeatGroup;
   collapsible: boolean;
   open: boolean;
+  onToggle: (open: boolean) => void;
   query: string;
   selected: ConstituencyId | null;
   electionId: ElectionId;
@@ -461,6 +472,7 @@ function GroupCard({
         id={groupId(group.key)}
         data-group={group.key}
         open={open}
+        onToggle={(event) => onToggle(event.currentTarget.open)}
         className={`group ${card}`}
       >
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 [&::-webkit-details-marker]:hidden">

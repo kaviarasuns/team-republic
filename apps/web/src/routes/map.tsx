@@ -98,12 +98,12 @@ function MapPage() {
   }, [byAc, featured, layer, onMap]);
 
   const [hover, setHover] = useState<SeatHover | null>(null);
-  const [focus, setFocus] = useState<{ ac: number; key: number } | null>(null);
+  const [focus, setFocus] = useState<{ ac: number } | null>(null);
   const selected = search.seat !== undefined && byAc.has(search.seat) ? search.seat : null;
   const selectedOutcome = selected === null ? null : (byAc.get(selected) ?? null);
   const selectSeat = (ac: number | null, zoom = false) => {
     update({ seat: ac ?? undefined }, true);
-    if (zoom && ac !== null) setFocus((previous) => ({ ac, key: (previous?.key ?? 0) + 1 }));
+    if (zoom && ac !== null) setFocus({ ac });
   };
 
   const hovered = hover === null ? null : (byAc.get(hover.ac) ?? null);
