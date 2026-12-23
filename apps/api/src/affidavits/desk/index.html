@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Affidavit desk</title>
+    <link rel="stylesheet" href="/desk.css" />
+    <script type="module" src="/desk.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Affidavit desk</strong>
+      <select id="seats" aria-label="Affidavit"></select>
+      <button type="button" id="next">Next one to do</button>
+      <span id="progress"></span>
+    </header>
+    <main>
+      <section id="viewer" aria-label="Affidavit PDF">
+        <div class="bar">
+          <button type="button" id="prev-page" aria-label="Previous page">‹</button>
+          <span
+            >Page <input id="page" inputmode="numeric" aria-label="Page" /> of
+            <span id="pages">–</span></span
+          >
+          <button type="button" id="next-page" aria-label="Next page">›</button>
+          <button type="button" id="to-summary">Go to summary (Part B)</button>
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="rotate">Rotate</button>
+          <a id="portal" target="_blank" rel="noreferrer">ECI profile</a>
+        </div>
+        <div id="paper">
+          <p id="pdf-status"></p>
+          <canvas id="canvas"></canvas>
+        </div>
+      </section>
+      <section id="side" aria-label="Figures">
+        <h1 id="title"></h1>
+        <p id="message" role="status"></p>
+        <form id="entry" autocomplete="off">
+          <fieldset>
+            <legend>Assets</legend>
+            <p class="hint">
+              Summary 8A (movable) + 8B (iii), current market price (a) and (b), for everyone
+              listed. Not the purchase price. Join amounts with +, or type nil.
+            </p>
+            <div class="row">
+              <input id="assets" placeholder="12,34,567 + 45,00,000" aria-label="Assets" />
+              <label>page <input id="assets-page" class="page" inputmode="numeric" /></label>
+            </div>
+            <output id="assets-sum"></output>
+          </fieldset>
+          <fieldset>
+            <legend>Liabilities</legend>
+            <p class="hint">
+              Summary 9 (ii), loans, for everyone listed. Leave out government dues (9 i) and
+              amounts under dispute (10).
+            </p>
+            <div class="row">
+              <input id="liabilities" placeholder="5,00,000 + nil" aria-label="Liabilities" />
+              <label>page <input id="liabilities-page" class="page" inputmode="numeric" /></label>
+            </div>
+            <output id="liabilities-sum"></output>
+          </fieldset>
+          <fieldset>
+            <legend>Education</legend>
+            <p class="hint">Summary 11, the highest qualification as the affidavit writes it.</p>
+            <div class="row">
+              <textarea id="education" rows="2" aria-label="Education"></textarea>
+              <label>page <input id="education-page" class="page" inputmode="numeric" /></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Criminal cases</legend>
+            <p class="hint">
+              Summary 5 (pending) and 6 (convicted). The details are in the first pages.
+            </p>
+            <div class="row">
+              <select id="cases-status" aria-label="Criminal cases">
+                <option value="unread">Not read yet</option>
+                <option value="none_declared">None declared</option>
+                <option value="declared">Cases declared</option>
+              </select>
+              <label id="cases-page-label" hidden
+                >page <input id="cases-page" class="page" inputmode="numeric"
+              /></label>
+            </div>
+            <div id="cases"></div>
+            <button type="button" id="add-case" hidden>Add a case</button>
+          </fieldset>
+          <button type="submit" class="main">Save</button>
+        </form>
+        <form id="check" autocomplete="off" hidden>
+          <p>
+            Second check. Find the amounts in the PDF again and type them without looking at the
+            first entry. If both match, the affidavit is marked verified.
+          </p>
+          <label>Assets <input id="again-assets" /></label>
+          <output id="again-assets-sum"></output>
+          <label>Liabilities <input id="again-liabilities" /></label>
+          <output id="again-liabilities-sum"></output>
+          <div id="read-through"></div>
+          <label class="tick"
+            ><input type="checkbox" id="read-ok" /> Education and criminal cases match the
+            PDF</label
+          >
+          <div class="row">
+            <button type="submit" class="main">Check and verify</button>
+            <button type="button" id="edit">Edit instead</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <template id="case">
+      <div class="case">
+        <textarea rows="3" placeholder="As the affidavit writes it" aria-label="Case"></textarea>
+        <div class="row">
+          <select aria-label="Status">
+            <option value="pending">Pending</option>
+            <option value="convicted">Convicted</option>
+          </select>
+          <label>page <input class="page" inputmode="numeric" /></label>
+          <button type="button">Remove</button>
+        </div>
+      </div>
+    </template>
+  </body>
+</html>
