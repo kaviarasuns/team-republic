@@ -156,6 +156,22 @@ describe("combineAcLists", () => {
     ).toThrow(/row 4 \(AC 4\): the Tamil page prints a different row/);
   });
 
+  it("rejects an English name on the Tamil page", () => {
+    const rows = parseAcList(page(englishDistricts));
+    expect(() => combineAcLists(rows, rows, 4)).toThrow(
+      /AC 1: the Tamil page prints "Alpha Nagar"/,
+    );
+  });
+
+  it("rejects a district whose Tamil name differs from the AC with the same English name", () => {
+    const english = englishDistricts.map((district, index) =>
+      index === 1 ? { ...district, name: "Delta" } : district,
+    );
+    expect(() =>
+      combineAcLists(parseAcList(page(english)), parseAcList(page(tamilDistricts)), 4),
+    ).toThrow(/Delta is "தென்மலை" as a district and "டெல்டா" as AC 4/);
+  });
+
   it("rejects a list that does not cover every AC once", () => {
     const rows = parseAcList(page(englishDistricts));
     expect(() => combineAcLists(rows, rows, 5)).toThrow(/ACs 1 to 5 once each/);

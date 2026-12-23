@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
+import { tamilSeatName } from "../districts/tamil-seat-name.ts";
 import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
 import { type CandidacyRow, type ConstituencyRow, ElectionRepository } from "./repository.ts";
 
@@ -93,6 +94,7 @@ const constituencyColumns = {
   reservation: t.constituency.reservation,
   districtEn: t.constituency.districtEn,
   districtTa: t.constituency.districtTa,
+  currentNameTa: t.acDistrict.acNameTa,
   currentDistrictEn: t.acDistrict.districtEn,
   currentDistrictTa: t.acDistrict.districtTa,
   notaVotes: t.constituency.notaVotes,
@@ -114,7 +116,7 @@ const toConstituencyRow = (r: ConstituencySelect): ConstituencyRow => ({
   electionId: r.electionId!,
   number: r.number!,
   nameEn: r.nameEn,
-  nameTa: r.nameTa,
+  nameTa: r.nameTa ?? (r.currentNameTa && tamilSeatName(r.currentNameTa)),
   reservation: r.reservation,
   ...(r.currentDistrictEn === null
     ? { districtEn: r.districtEn, districtTa: r.districtTa }

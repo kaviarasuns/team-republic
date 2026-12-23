@@ -77,6 +77,7 @@ export default function ConstituenciesScreen() {
                 <LegendList
                   data={filtered}
                   estimatedItemSize={72}
+                  extraData={locale}
                   keyboardShouldPersistTaps="handled"
                   keyExtractor={(item) => item.id}
                   renderItem={({ item }) => {

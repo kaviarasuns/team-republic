@@ -139,6 +139,7 @@ export default function ConstituencyResultScreen() {
 
           return (
             <LegendList
+              extraData={locale}
               ListFooterComponent={
                 aggregateSource ? (
                   <View className="mt-2 gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">

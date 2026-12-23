@@ -169,3 +169,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-23: The 2006 results come from ECI's report the same way, so every general election from 1967 to 2026 is loaded. Like the older ones, 2006 used the boundaries before 2008 and is not on the map.
 - 2026-12-22: The deployment stays private for now, so the lawyer questions (5, 8, 13 and the favicon) do not block building the MVP. They still block a public launch.
 - 2026-12-23: The build order is the seven stages under Stages: cleanup, private beta, affidavits, public launch, pre-election features, paid tools, then Lok Sabha and the rest.
+- 2026-12-23: Seat names in Tamil come from the CEO's Tamil page that already gives the districts, for elections from 2011 on. The spelling is the CEO's, with two misprints corrected (ADR 0013). Seats in older elections, candidates and parties stay in English until a government source gives their Tamil names.

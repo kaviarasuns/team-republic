@@ -235,5 +235,18 @@ export const combineAcLists = (
   if (numbers.join(",") !== expected.join(",")) {
     ingestFail(`the pages do not list ACs 1 to ${expectedAcs} once each`);
   }
+  for (const entry of entries) {
+    for (const name of [entry.acNameTa, entry.districtTa]) {
+      if (!/\p{Script=Tamil}/u.test(name)) {
+        ingestFail(`AC ${entry.acNumber}: the Tamil page prints "${name}"`);
+      }
+    }
+    const namesake = entries.find((other) => other.acNameEn === entry.districtEn);
+    if (namesake !== undefined && namesake.acNameTa !== entry.districtTa) {
+      ingestFail(
+        `${entry.districtEn} is "${entry.districtTa}" as a district and "${namesake.acNameTa}" as AC ${namesake.acNumber}`,
+      );
+    }
+  }
   return entries;
 };
