@@ -1,0 +1,349 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "49f1c8eb-e4e0-4d42-978c-2fd8b6525434",
+  "prevIds": [
+    "1cb8934e-ee0b-457d-bfb6-da3f111aff4d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ac_district"
+      ],
+      "writes": [
+        "s|tbl|public.ac_district",
+        "n|tbl|public.ac_district",
+        "e|tbl|public.ac_district",
+        "n|rel|public.ac_district",
+        "n|type|public.ac_district",
+        "n|rel|public.ac_district_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ac_district"
+      ],
+      "writes": [
+        "s|fk|public.ac_district.ac_district_source_document_en_id_source_document_id_fkey",
+        "n|fk|public.ac_district.ac_district_source_document_en_id_source_document_id_fkey",
+        "e|fk|public.ac_district.ac_district_source_document_en_id_source_document_id_fkey",
+        "n|con|public.ac_district.ac_district_source_document_en_id_source_document_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ac_district",
+        "n|sch|public",
+        "n|tbl|public.source_document",
+        "n|sch|public",
+        "n|col|public.ac_district.source_document_en_id",
+        "n|col|public.source_document.id",
+        "e|uniqueness|public.source_document.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ac_district"
+      ],
+      "writes": [
+        "s|fk|public.ac_district.ac_district_source_document_ta_id_source_document_id_fkey",
+        "n|fk|public.ac_district.ac_district_source_document_ta_id_source_document_id_fkey",
+        "e|fk|public.ac_district.ac_district_source_document_ta_id_source_document_id_fkey",
+        "n|con|public.ac_district.ac_district_source_document_ta_id_source_document_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ac_district",
+        "n|sch|public",
+        "n|tbl|public.source_document",
+        "n|sch|public",
+        "n|col|public.ac_district.source_document_ta_id",
+        "n|col|public.source_document.id",
+        "e|uniqueness|public.source_document.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ac_district",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "state_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "ac_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "from_election_year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "ac_name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "ac_name_ta",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "reservation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "district_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "district_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "district_ta",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "source_document_en_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "source_document_ta_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "source_row",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "ac_district_source_document_en_id_source_document_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_document_en_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "source_document",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "ac_district_source_document_ta_id_source_document_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_document_ta_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "source_document",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ac_district",
+        "name": "ac_district_pkey",
+        "columns": [
+          "state_code",
+          "ac_number"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

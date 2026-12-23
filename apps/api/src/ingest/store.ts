@@ -1,10 +1,11 @@
-import { and, eq, inArray, notExists, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, eq, inArray, max, notExists, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { enqueue } from "../outbox/outbox.ts";
 import type { AssembledElection, AssembledParty } from "./assemble.ts";
-import { LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
+import { LAST_OLD_REPORT_YEAR, LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
 import { IngestError } from "./errors.ts";
 import { checkSameParty } from "./party-identity.ts";
 
@@ -183,6 +184,14 @@ export const storeElection = (input: StoreInput) =>
 
         const upsertParty = (party: AssembledParty, sourceDocumentId: string) =>
           Effect.gen(function* () {
+            const printed = {
+              abbreviation: party.abbreviation,
+              nameEn: party.nameEn,
+              sourceDocumentId,
+              sourceSheet: party.sourceSheet,
+              sourceRow: party.sourceRow,
+              sourcePage: party.sourcePage,
+            };
             const [existing] = yield* tx
               .select({ id: t.party.id, nameEn: t.party.nameEn })
               .from(t.party)
@@ -195,20 +204,22 @@ export const storeElection = (input: StoreInput) =>
                     ? cause
                     : new IngestError({ message: String(cause) }),
               });
+              if (election.kind === "general") {
+                const [used] = yield* tx
+                  .select({ latestYear: max(t.election.year) })
+                  .from(t.candidacy)
+                  .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
+                  .where(eq(t.candidacy.partyId, existing.id));
+                const latestYear = used?.latestYear ?? 0;
+                if (latestYear <= LAST_OLD_REPORT_YEAR && latestYear < election.year) {
+                  yield* tx.update(t.party).set(printed).where(eq(t.party.id, existing.id));
+                }
+              }
               return existing.id;
             }
             const [row] = yield* tx
               .insert(t.party)
-              .values({
-                key: party.key,
-                abbreviation: party.abbreviation,
-                nameEn: party.nameEn,
-                nameTa: null,
-                sourceDocumentId,
-                sourceSheet: party.sourceSheet,
-                sourceRow: party.sourceRow,
-                sourcePage: party.sourcePage,
-              })
+              .values({ key: party.key, nameTa: null, ...printed })
               .returning({ id: t.party.id });
             return row?.id ?? null;
           });
@@ -254,28 +265,11 @@ export const storeElection = (input: StoreInput) =>
               message: `constituency ${constituency.number} insert returned no id`,
             });
           }
-          const people = yield* tx
-            .insert(t.candidate)
-            .values(
-              constituency.candidates.map((candidate) => ({
-                nameEn: candidate.nameEn,
-                nameTa: null,
-              })),
-            )
-            .returning({ id: t.candidate.id });
-          if (people.length !== constituency.candidates.length) {
-            return yield* new IngestError({
-              message: `AC ${constituency.number}: inserted ${people.length} candidates, expected ${constituency.candidates.length}`,
-            });
-          }
+          const candidateRows: (typeof t.candidate.$inferInsert)[] = [];
           const candidacyRows: (typeof t.candidacy.$inferInsert)[] = [];
-          for (const [index, candidate] of constituency.candidates.entries()) {
-            const person = people[index];
-            if (person === undefined) {
-              return yield* new IngestError({
-                message: `AC ${constituency.number}: missing candidate id at index ${index}`,
-              });
-            }
+          for (const candidate of constituency.candidates) {
+            const candidateId = randomUUID();
+            candidateRows.push({ id: candidateId, nameEn: candidate.nameEn, nameTa: null });
             let partyId: string | null = null;
             if (candidate.partyKey !== null) {
               const found = partyIds.get(candidate.partyKey);
@@ -289,7 +283,7 @@ export const storeElection = (input: StoreInput) =>
             candidacyRows.push({
               electionId: election.id,
               constituencyId,
-              candidateId: person.id,
+              candidateId,
               partyId,
               status: "result",
               sex: candidate.sex,
@@ -307,6 +301,7 @@ export const storeElection = (input: StoreInput) =>
               sourcePage: candidate.sourcePage,
             });
           }
+          yield* tx.insert(t.candidate).values(candidateRows);
           yield* tx.insert(t.candidacy).values(candidacyRows);
           candidates += candidacyRows.length;
         }

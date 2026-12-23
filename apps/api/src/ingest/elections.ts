@@ -1,4 +1,4 @@
-export const USER_AGENT = "TeamRepublicIngest/0.1 (+https://github.com/kaviarasus/team-republic)";
+export const USER_AGENT = "TeamRepublicIngest/0.1";
 
 export const PUBLISHER = "Election Commission of India";
 
@@ -10,6 +10,10 @@ export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsh
 export const PDF_MIME = "application/pdf";
 
 export const CONSTITUENCY_COUNT = 234;
+
+export const FIRST_ELECTION_ON_2008_BOUNDARIES = 2011;
+
+export const LAST_OLD_REPORT_YEAR = 2001;
 
 export const STATE_NAME = "Tamil Nadu";
 export const STATE_CODE = "S22";
@@ -30,9 +34,24 @@ export interface KnownGaps {
   readonly winnersListOmits?: readonly number[];
 }
 
+export interface ReportMisprints {
+  readonly electorsBelowVoters?: readonly number[];
+  readonly votesDoNotBalance?: readonly number[];
+  readonly summaryValidVotes?: true;
+}
+
+export type PdfSource =
+  | { readonly format: "pdf"; readonly layout: "2011"; readonly fileName: string }
+  | {
+      readonly format: "pdf";
+      readonly layout: "1967-2001";
+      readonly fileName: string;
+      readonly misprints?: ReportMisprints;
+    };
+
 export type ElectionSource =
   | { readonly format: "xlsx"; readonly reports: ReportTitles }
-  | { readonly format: "pdf"; readonly layout: "2011"; readonly fileName: string };
+  | PdfSource;
 
 export interface TnAssemblyElection {
   readonly id: string;
@@ -43,7 +62,36 @@ export interface TnAssemblyElection {
   readonly knownGaps?: KnownGaps;
 }
 
+const report1967To2001 = (
+  year: number,
+  docId: number,
+  misprints?: ReportMisprints,
+): TnAssemblyElection => ({
+  id: `tn-ae-${year}`,
+  year,
+  landingUrl: `https://www.eci.gov.in/statistical-report/ae/${year}/doc/${docId}`,
+  listing: {
+    kind: "old-site",
+    url: `https://www.eci.gov.in/eci-backend/public/api/old-site-statistical-report-data?docid=${docId}`,
+  },
+  source: {
+    format: "pdf",
+    layout: "1967-2001",
+    fileName: `${year}.pdf`,
+    ...(misprints === undefined ? {} : { misprints }),
+  },
+});
+
 export const TN_ASSEMBLY_ELECTIONS: readonly TnAssemblyElection[] = [
+  report1967To2001(1967, 3325),
+  report1967To2001(1971, 3326, { electorsBelowVoters: [152, 195] }),
+  report1967To2001(1977, 3327),
+  report1967To2001(1980, 3328),
+  report1967To2001(1984, 3331),
+  report1967To2001(1989, 3333, { electorsBelowVoters: [103] }),
+  report1967To2001(1991, 3335, { votesDoNotBalance: [172] }),
+  report1967To2001(1996, 3336, { summaryValidVotes: true }),
+  report1967To2001(2001, 3338),
   {
     id: "tn-ae-2011",
     year: 2011,
