@@ -77,10 +77,28 @@ function CandidacyBlock({
   name: CandidateProfile["name"];
   locale: keyof typeof labels;
 }) {
+  const [reported, setReported] = useState(false);
+
   return (
-    <li className="flex flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4 sm:flex-row">
-      <PhotoBlock candidacy={candidacy} name={name} locale={locale} />
-      <div className="min-w-0 flex-1">
+    <li className="grid gap-x-4 rounded-lg border border-neutral-200 bg-white p-4 sm:grid-cols-[8rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr]">
+      <PhotoBlock
+        candidacy={candidacy}
+        photo={reported ? null : candidacy.photo}
+        name={name}
+        locale={locale}
+      />
+      {reported ? (
+        <p className="mt-3 text-sm text-neutral-700 sm:col-span-2 sm:row-start-3" role="status">
+          {labels[locale].reportThanks}
+        </p>
+      ) : candidacy.photo !== null ? (
+        <ReportPhotoForm
+          photoId={candidacy.photo.id}
+          locale={locale}
+          onReported={() => setReported(true)}
+        />
+      ) : null}
+      <div className="mt-4 min-w-0 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0">
         <CandidacyDetails candidacy={candidacy} locale={locale} />
       </div>
     </li>
@@ -89,21 +107,21 @@ function CandidacyBlock({
 
 function PhotoBlock({
   candidacy,
+  photo,
   name,
   locale,
 }: {
   candidacy: Candidacy;
+  photo: Candidacy["photo"];
   name: CandidateProfile["name"];
   locale: keyof typeof labels;
 }) {
   const L = labels[locale];
-  const [hidden, setHidden] = useState(false);
-  const photo = hidden ? null : candidacy.photo;
   const linkClass =
     "underline decoration-neutral-400 underline-offset-2 hover:text-neutral-900 hover:decoration-neutral-800";
 
   return (
-    <div className="w-32 shrink-0 text-xs text-neutral-600">
+    <div className="w-32 text-xs text-neutral-600">
       <CandidateAvatar name={name} photo={photo} locale={locale} size="lg" />
       {photo !== null ? (
         <p className="mt-2">
@@ -148,17 +166,6 @@ function PhotoBlock({
             {L.viewOnEci}
           </a>
         </p>
-      ) : null}
-      {hidden ? (
-        <p className="mt-2 text-sm text-neutral-700" role="status">
-          {L.reportThanks}
-        </p>
-      ) : candidacy.photo !== null ? (
-        <ReportPhotoForm
-          photoId={candidacy.photo.id}
-          locale={locale}
-          onReported={() => setHidden(true)}
-        />
       ) : null}
     </div>
   );
