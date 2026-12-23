@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -95,6 +96,30 @@ export const constituency = pgTable(
     createdAt: createdAt(),
   },
   (t) => [unique("constituency_election_number_unique").on(t.electionId, t.number)],
+);
+
+export const acDistrict = pgTable(
+  "ac_district",
+  {
+    stateCode: text("state_code").notNull(),
+    acNumber: integer("ac_number").notNull(),
+    fromElectionYear: integer("from_election_year").notNull(),
+    acNameEn: text("ac_name_en").notNull(),
+    acNameTa: text("ac_name_ta").notNull(),
+    reservation: text("reservation", { enum: ["GEN", "SC", "ST"] }).notNull(),
+    districtNumber: integer("district_number").notNull(),
+    districtEn: text("district_en").notNull(),
+    districtTa: text("district_ta").notNull(),
+    sourceDocumentEnId: uuid("source_document_en_id")
+      .notNull()
+      .references(() => sourceDocument.id),
+    sourceDocumentTaId: uuid("source_document_ta_id")
+      .notNull()
+      .references(() => sourceDocument.id),
+    sourceRow: integer("source_row").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.stateCode, t.acNumber] })],
 );
 
 export const constituencyLineage = pgTable(
