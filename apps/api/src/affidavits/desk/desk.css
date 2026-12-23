@@ -1,0 +1,173 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+  color: #171717;
+  background: #fafafa;
+}
+header,
+.bar,
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header,
+.bar {
+  padding: 8px 14px;
+  background: #fff;
+  border-bottom: 1px solid #e5e5e5;
+}
+#seats {
+  max-width: 460px;
+}
+#progress {
+  margin-left: auto;
+  color: #525252;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+}
+#viewer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid #e5e5e5;
+}
+#paper {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+  background: #e5e5e5;
+}
+#canvas {
+  display: block;
+  margin: 0 auto;
+  background: #fff;
+}
+#pdf-status {
+  margin: 0;
+  text-align: center;
+}
+#side {
+  overflow: auto;
+  padding: 14px;
+}
+h1 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+#message {
+  min-height: 22px;
+  margin: 0 0 8px;
+  color: #525252;
+}
+#message.bad {
+  color: #b91c1c;
+  font-weight: 600;
+}
+fieldset {
+  border: 1px solid #d4d4d4;
+  border-radius: 8px;
+  background: #fff;
+  margin: 0 0 12px;
+  padding: 8px 12px 12px;
+}
+legend {
+  font-weight: 600;
+}
+.hint {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #525252;
+}
+.row > input,
+.row > textarea {
+  flex: 1;
+  min-width: 0;
+}
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid #a3a3a3;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+}
+textarea {
+  resize: vertical;
+  width: 100%;
+}
+input.page,
+#page {
+  width: 58px;
+}
+output {
+  display: block;
+  min-height: 22px;
+  font-size: 13px;
+}
+output.bad {
+  color: #b91c1c;
+}
+button {
+  cursor: pointer;
+}
+button.main {
+  background: #171717;
+  color: #fff;
+  border-color: #171717;
+}
+.case {
+  border-top: 1px solid #e5e5e5;
+  padding: 10px 0;
+}
+#check > label:not(.tick) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+#check > label input:not([type="checkbox"]) {
+  width: 300px;
+}
+#read-through {
+  background: #fff;
+  border: 1px solid #d4d4d4;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  white-space: pre-wrap;
+}
+.tick {
+  display: block;
+  margin: 10px 0;
+}
+@media (max-width: 800px) {
+  body {
+    height: auto;
+  }
+  main {
+    display: block;
+  }
+  #paper {
+    height: 60vh;
+  }
+}
