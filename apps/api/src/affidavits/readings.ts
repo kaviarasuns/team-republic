@@ -131,7 +131,7 @@ const sameText = (a: string, b: string) =>
 
 const sameCases = (a: Reading, b: Reading): boolean => {
   const [left, right] = [casesOf(a).status, casesOf(b).status];
-  if (left === "unread" || left !== right) return false;
+  if (left === "unread" || left !== right || a.cases.length !== b.cases.length) return false;
   return a.cases.every((item, i) => {
     const other = b.cases[i];
     return (
@@ -144,10 +144,19 @@ const sameCases = (a: Reading, b: Reading): boolean => {
   });
 };
 
-const agreed = <A>(values: ReadonlyArray<A>, same: (a: A, b: A) => boolean): A | null => {
+const caseTextLength = ({ cases }: Reading) =>
+  sum(cases.map((item) => item.reference.length + item.sections.length));
+
+const shorterCases = (a: Reading, b: Reading) => (caseTextLength(b) < caseTextLength(a) ? b : a);
+
+const agreed = <A>(
+  values: ReadonlyArray<A>,
+  same: (a: A, b: A) => boolean,
+  keep: (a: A, b: A) => A = (a) => a,
+): A | null => {
   for (let i = 0; i < values.length; i += 1) {
     for (let j = i + 1; j < values.length; j += 1) {
-      if (same(values[i]!, values[j]!)) return values[i]!;
+      if (same(values[i]!, values[j]!)) return keep(values[i]!, values[j]!);
     }
   }
   return null;
@@ -156,7 +165,7 @@ const agreed = <A>(values: ReadonlyArray<A>, same: (a: A, b: A) => boolean): A |
 export const agreeReadings = (
   readings: ReadonlyArray<Reading>,
 ): { readonly entry: DeskEntry; readonly open: ReadonlyArray<Field> } => {
-  const casesFrom = agreed(readings, sameCases);
+  const casesFrom = agreed(readings, sameCases, shorterCases);
   const entry: DeskEntry = {
     assets: agreed(readings.map(assetsOf), sameFigure),
     liabilities: agreed(readings.map(liabilitiesOf), sameFigure),

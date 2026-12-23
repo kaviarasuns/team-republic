@@ -137,6 +137,28 @@ describe("case text", () => {
     );
   });
 
+  it("needs the same number of cases, whichever reading comes first", () => {
+    const item = reading.cases[0]!;
+    const two = {
+      ...reading,
+      caseCounts: { pending: 2, convicted: 0, page: 17 },
+      cases: [item, { ...item, reference: "FIR 40/2021, Example police station" }],
+    };
+    expect(agreeReadings([reading, two]).entry.criminalCases.status).toBe("unread");
+    expect(agreeReadings([two, reading]).entry.criminalCases.status).toBe("unread");
+  });
+
+  it("keeps the shorter text when one reading adds a few words", () => {
+    const item = reading.cases[0]!;
+    const longer = {
+      ...reading,
+      cases: [{ ...item, reference: `${item.reference} blocked road` }],
+    };
+    const kept = agreeReadings([reading, reading]).entry.criminalCases;
+    expect(agreeReadings([longer, reading]).entry.criminalCases).toEqual(kept);
+    expect(agreeReadings([reading, longer]).entry.criminalCases).toEqual(kept);
+  });
+
   it("refuses a reference that only one reading adds a story to", () => {
     const told = {
       ...reading,
