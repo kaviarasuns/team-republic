@@ -26,7 +26,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - A bye-election in an ECI bye-election report replaces the sitting winner for that constituency.
 - Each election keeps the constituency name and number printed in that election's report. v1 does not join one constituency across the 1976 delimitation or the 2008 delimitation. `data-sources.md` has no commercial-safe lineage table.
 - Before that election's statistical report exists, the constituency lists candidates marked Contesting on the ECI affidavit portal.
-- A candidate profile shows assets, liabilities, education, and criminal cases from that candidate's affidavit PDF. It does not show an address, a phone number, a family PAN, or a signature.
+- A candidate profile shows family assets, family loans, education, and criminal cases from that candidate's affidavit PDF. The two amounts add up the candidate, the spouse, the Hindu undivided family and the dependants, so the labels say "family". It does not show an address, a phone number, a family PAN, or a signature.
 - Affidavit profiles cover elections on the ECI affidavit portal, which opened on 10 March 2019. An earlier election is included only where old.eci.gov.in still links the affidavit. v1 does not add an affidavit profile when neither site has the file.
 - Whether a card shows a plain case count or only the declared list is open question 6.
 - The constituency shows the sitting MLA. That person is the latest general-election winner, or the winner of a later bye-election in the ECI reports. v1 does not show the MP.
