@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import { LegendList } from "@legendapp/list/react-native";
 import {
   constituencyResultAtom,
@@ -13,7 +12,7 @@ import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AsyncResultView } from "../../src/async-result";
+import { AsyncResultView, useAsyncResult } from "../../src/async-result";
 import { CandidateAvatar } from "../../src/candidate-avatar";
 import { displayName, reservationLabel } from "../../src/display-name";
 import { useLocale } from "../../src/locale-context";
@@ -129,11 +128,11 @@ export default function ConstituencyResultScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const constituencyId = id as ConstituencyId;
   const resultAtom = useMemo(() => constituencyResultAtom(constituencyId), [constituencyId]);
-  const result = useAtomValue(resultAtom);
+  const { result, retry } = useAsyncResult(resultAtom);
 
   return (
     <View className="flex-1 bg-white dark:bg-neutral-950">
-      <AsyncResultView locale={locale} result={result}>
+      <AsyncResultView locale={locale} result={result} retry={retry}>
         {(data) => {
           const aggregateSource = data.source;
           const reservation = reservationLabel(data.constituency.reservation, locale);

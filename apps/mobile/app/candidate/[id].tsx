@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import {
   candidateProfileAtom,
   formatNumber,
@@ -19,7 +18,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AsyncResultView } from "../../src/async-result";
+import { AsyncResultView, useAsyncResult } from "../../src/async-result";
 import { CandidateAvatar } from "../../src/candidate-avatar";
 import { displayName } from "../../src/display-name";
 import { ExternalLink } from "../../src/external-link";
@@ -274,11 +273,11 @@ export default function CandidateProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const candidateId = id as CandidateId;
   const profileAtom = useMemo(() => candidateProfileAtom(candidateId), [candidateId]);
-  const result = useAtomValue(profileAtom);
+  const { result, retry } = useAsyncResult(profileAtom);
 
   return (
     <View className="flex-1 bg-white dark:bg-neutral-950">
-      <AsyncResultView locale={locale} result={result}>
+      <AsyncResultView locale={locale} result={result} retry={retry}>
         {(profile) => (
           <ScrollView
             automaticallyAdjustKeyboardInsets

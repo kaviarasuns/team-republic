@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import {
   electionMapAtom,
   featuredParties,
@@ -37,7 +36,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AsyncResultView } from "../src/async-result";
+import { AsyncResultView, useAsyncResult } from "../src/async-result";
 import { displayName, reservationLabel } from "../src/display-name";
 import { ExternalLink } from "../src/external-link";
 import { useLocale } from "../src/locale-context";
@@ -327,7 +326,7 @@ export default function MapScreen() {
       ? (params.election as ElectionId)
       : undefined;
   const mapAtom = useMemo(() => electionMapAtom(election), [election]);
-  const result = useAtomValue(mapAtom);
+  const { result, retry } = useAsyncResult(mapAtom);
   const data = AsyncResult.isSuccess(result) && !result.waiting ? result.value : null;
 
   const { width, height } = useWindowDimensions();
@@ -401,7 +400,7 @@ export default function MapScreen() {
           style={{ flex: 4 }}
           className={`border-neutral-200 dark:border-neutral-800 ${isLandscape ? "border-l" : "border-t"}`}
         >
-          <AsyncResultView locale={locale} result={result}>
+          <AsyncResultView locale={locale} result={result} retry={retry}>
             {(value) => (
               <ResultPanel
                 data={value}
