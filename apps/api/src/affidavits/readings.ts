@@ -44,43 +44,69 @@ const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim()
 
 const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).join(" ");
 
-const STATION_CODE = /(?<![\p{L}\p{M}\d])\p{L}[\p{L}\p{M}]{0,2}-?\d{1,2}(?![\d/])[,\s]*/gu;
-const SECTION = /\d+(?:(?:[-/]?[A-Z]+| [A-Z])(?![A-Z/]))?(?:\s*\([0-9A-Z]{1,4}\))*/g;
+const STATION_CODE = /(?<=,\s*)\p{L}[\p{L}\p{M}]{0,2}[-.]?\d{1,2}(?![\p{L}\p{M}\d/])[,\s]*/gu;
+const ACT_YEAR = /\bACT,?\s*((?:18|19|20)\d\d)\b/g;
+const LAW_OR_SECTION =
+  /(?<section>\d+(?:(?:[-/]?[A-Z]+| [A-Z])(?![A-Z/]))?(?:\s*\/?\([0-9A-Z]{1,4}\))*)|(?<word>[A-Z]+)/g;
+const NOT_A_LAW = /^(?:R|W|U|S|READ|WITH|AND|OF|SEC|SECTIONS?|[IVX]+|[A-Z])$/;
+const CASE_KINDS = new Set(
+  ["FIR", "CC", "STC", "SC", "SCC", "PRC", "PCR", "CNR", "CRNO", "CRIME", "ECIR"].flatMap(
+    (kind) => [kind, `${kind}NO`],
+  ),
+);
 
-const withoutActYears = (text: string) =>
-  text
-    .normalize("NFKC")
-    .toUpperCase()
-    .replace(/\bACT,?\s*(?:18|19|20)\d\d\b/g, "ACT");
+const capitals = (text: string) => text.normalize("NFKC").toUpperCase();
 
-const lawCodes = (upper: string) =>
-  ["IPC", "BNS", "CRPC", "BNSS"].filter((code) =>
-    new RegExp(`\\b${code}\\b`).test(upper.replace(/\./g, "")),
-  );
+const actYears = (text: string) => [...capitals(text).matchAll(ACT_YEAR)].map(([, year]) => year);
 
-const caseNumbers = (text: string) => {
-  const upper = withoutActYears(text);
-  const numbers = [...upper.matchAll(/(\d+)(?:[-()/]*([A-Z]{1,2})(?![A-Z/]))?/g)].map(
-    ([, number, letter]) => `${Number(number)}${letter ?? ""}`,
-  );
-  return [...lawCodes(upper), ...numbers].join(" ");
-};
+const caseNumbers = (text: string) =>
+  [...capitals(text).matchAll(/(\d+)(?:[-()/]*([A-Z]{1,2}|[IVX]+)(?![A-Z/]))?/g)]
+    .map(([, number, letter]) => `${Number(number)}${letter ?? ""}`)
+    .join(" ");
 
 const distinctSections = (text: string) => {
-  const upper = withoutActYears(text);
-  const sections = (upper.match(SECTION) ?? []).map((section) =>
-    (section.match(/\d+|[A-Z]+/g) ?? []).join("."),
-  );
-  return [...lawCodes(upper), ...new Set(sections)].join(" ");
+  const upper = capitals(text)
+    .replace(ACT_YEAR, "ACT")
+    .replace(/\b(?:[A-Z]\.){2,}/g, (dotted) => dotted.replace(/\./g, ""));
+  const found = new Set<string>();
+  let law = "none";
+  for (const { groups } of upper.matchAll(LAW_OR_SECTION)) {
+    if (groups?.word !== undefined) {
+      if (/^(?:IPC|BNS|CRPC|BNSS)$/.test(groups.word)) law = groups.word;
+      else if (!NOT_A_LAW.test(groups.word)) law = "other";
+      continue;
+    }
+    found.add(`${law}:${(groups?.section?.match(/\d+|[A-Z]+/g) ?? []).join(".")}`);
+  }
+  return [...found].join(" ");
 };
 
-const sameSections = (a: string, b: string) =>
-  caseNumbers(a) === caseNumbers(b) || distinctSections(a) === distinctSections(b);
+const sameSections = (a: string, b: string) => {
+  const [left, right] = [actYears(a).join(" "), actYears(b).join(" ")];
+  const yearsAgree = left === right || left === "" || right === "";
+  return yearsAgree && distinctSections(a) === distinctSections(b);
+};
+
+const stationCodes = (text: string) =>
+  (capitals(text).match(STATION_CODE) ?? []).map((code) => code.replace(/[^\p{L}\p{M}\d]/gu, ""));
 
 const sameReferenceNumbers = (a: string, b: string): boolean => {
+  const [left, right] = [stationCodes(a), stationCodes(b)];
+  if (left.length > 0 && right.length > 0) {
+    const comparable = isTamil(left.join("")) === isTamil(right.join(""));
+    return caseNumbers(a) === caseNumbers(b) && (!comparable || left.join() === right.join());
+  }
   const bare = (text: string) => caseNumbers(text.replace(STATION_CODE, ""));
-  const oneHasNoCode = caseNumbers(a) === bare(a) || caseNumbers(b) === bare(b);
-  return caseNumbers(a) === caseNumbers(b) || (oneHasNoCode && bare(a) === bare(b));
+  return caseNumbers(a) === caseNumbers(b) || bare(a) === bare(b);
+};
+
+const isTamil = (text: string) => /\p{Script=Tamil}/u.test(text);
+
+const caseNumberOnly = (reference: string): string | null => {
+  const [lead = ""] = reference.split(",");
+  const [, kind = "", number = ""] =
+    /^([A-Za-z.\s:]+?)[\s.:]*(\d[\dA-Za-z()/-]*(?:\s+of\s+\d{4})?)$/.exec(tidy(lead)) ?? [];
+  return CASE_KINDS.has(kind.toUpperCase().replace(/[^A-Z]/g, "")) ? `${kind} ${number}` : null;
 };
 
 const isBareCase = ({ reference, sections }: Reading["cases"][number]): boolean =>
@@ -135,7 +161,7 @@ const educationOf = ({ education }: Reading): DeskEntry["education"] =>
 const UNREAD: DeskEntry["criminalCases"] = { status: "unread" };
 
 const casesOf = ({ caseCounts, cases }: Reading): DeskEntry["criminalCases"] => {
-  if (caseCounts === null || caseCounts.convicted > 0) return UNREAD;
+  if (caseCounts === null) return UNREAD;
   const listed = (status: "pending" | "convicted") =>
     cases.filter((item) => item.status === status).length;
   if (listed("pending") !== caseCounts.pending || listed("convicted") !== caseCounts.convicted) {
@@ -157,10 +183,11 @@ const sameFigure = (a: DeskEntry["assets"], b: DeskEntry["assets"]) =>
 const sameText = (a: string, b: string) =>
   digitGroups(a) === digitGroups(b) && textSimilarity(a, b) >= SAME_TEXT;
 
-const isTamil = (text: string) => /\p{Script=Tamil}/u.test(text);
-
-const samePlace = (a: string, b: string) =>
-  isTamil(a) !== isTamil(b) || textSimilarity(a, b) >= SAME_REFERENCE;
+const samePlace = (a: string, b: string) => {
+  if (isTamil(a) === isTamil(b)) return textSimilarity(a, b) >= SAME_REFERENCE;
+  const [left, right] = [caseNumberOnly(a), caseNumberOnly(b)];
+  return left !== null && right !== null && caseNumbers(left) === caseNumbers(right);
+};
 
 const sameCases = (a: Reading, b: Reading): boolean => {
   const [left, right] = [casesOf(a).status, casesOf(b).status];
@@ -170,6 +197,7 @@ const sameCases = (a: Reading, b: Reading): boolean => {
     return (
       other !== undefined &&
       item.status === other.status &&
+      item.page === other.page &&
       sameReferenceNumbers(item.reference, other.reference) &&
       sameSections(item.sections, other.sections) &&
       samePlace(item.reference, other.reference)
@@ -185,7 +213,10 @@ const shorterCases = (a: Reading, b: Reading): Reading => ({
     const other = b.cases[i] ?? item;
     return {
       ...item,
-      reference: shorter(item.reference, other.reference),
+      reference:
+        isTamil(item.reference) === isTamil(other.reference)
+          ? shorter(item.reference, other.reference)
+          : (caseNumberOnly(item.reference) ?? item.reference),
       sections: shorter(item.sections, other.sections),
     };
   }),
@@ -207,7 +238,11 @@ const agreed = <A>(
 export const agreeReadings = (
   readings: ReadonlyArray<Reading>,
 ): { readonly entry: DeskEntry; readonly open: ReadonlyArray<Field> } => {
-  const casesFrom = agreed(readings, sameCases, shorterCases);
+  const convictionSeen = readings.some(
+    ({ caseCounts, cases }) =>
+      (caseCounts?.convicted ?? 0) > 0 || cases.some((item) => item.status === "convicted"),
+  );
+  const casesFrom = convictionSeen ? null : agreed(readings, sameCases, shorterCases);
   const assets = agreed(readings.map(assetsOf), sameFigure);
   const liabilities = agreed(readings.map(liabilitiesOf), sameFigure);
   const summaryLeftNil = assets?.rupees === 0;

@@ -110,6 +110,7 @@ describe("agreeReadings", () => {
       cases: [{ ...reading.cases[0]!, status: "convicted" }],
     };
     expect(agreeReadings([convicted, convicted]).open).toEqual(["criminalCases"]);
+    expect(agreeReadings([reading, reading, convicted]).open).toEqual(["criminalCases"]);
   });
 
   it("leaves cases unread when a number, a status or the list length differs", () => {
@@ -144,6 +145,9 @@ describe("case text", () => {
     expect(status("IPC 506(ii), TNCP Act 41(vi)(A)")).toBe("declared");
     expect(status("BNS 74, TNPHW Act 1988 section 4", "BNS 74, TNPHW Act 4")).toBe("declared");
     expect(status("BNS 74, TNPHW Act 4", "BNS 74, TNPHW Act 5")).toBe("unread");
+    expect(status("TNPHW Act 1988 section 4", "TNPHW Act 1989 section 4")).toBe("unread");
+    expect(status("IPC 506(1)", "IPC 506/(1)")).toBe("declared");
+    expect(status("IPC 375(iii)", "IPC 375(vii)")).toBe("unread");
   });
 
   it("ignores a repeated section, but not a different one", () => {
@@ -151,6 +155,13 @@ describe("case text", () => {
     expect(status(repeated, "PC Act 13(2), 13(1)(e), 13(1)(b)")).toBe("declared");
     expect(status(repeated, "PC Act 13(2), 13(1)(e), 13(1)(c)")).toBe("unread");
     expect(status("BNS 13(2), 7(1)", "BNS 13(1), 7(2)")).toBe("unread");
+  });
+
+  it("keeps each section with its law", () => {
+    expect(status("IPC 143, BNS 143", "IPC 143, BNS 189")).toBe("unread");
+    expect(status("IPC 143, BNS 188", "BNS 143, IPC 188")).toBe("unread");
+    expect(status("IPC 143, 188, BNS 188", "IPC 143, BNS 188")).toBe("unread");
+    expect(status("I.P.C. 143, 188", "IPC 143 r/w 188")).toBe("declared");
   });
 
   it("tells lettered sections apart, however many letters", () => {
@@ -198,6 +209,12 @@ describe("case text", () => {
     expect(agreeReadings([withCode, tamil]).entry.criminalCases.status).toBe("declared");
     const otherCode = withReference("FIR 12/2020, மா3, மாதிரி காவல் நிலையம்");
     expect(agreeReadings([withCode, otherCode]).entry.criminalCases.status).toBe("unread");
+    const codeB = withReference("FIR 12/2020, B2, மாதிரி காவல் நிலையம்");
+    const codeC = withReference("FIR 12/2020, C2, Example police station");
+    expect(agreeReadings([codeB, codeC]).entry.criminalCases.status).toBe("unread");
+    const joined = withReference("CC12 of 2020, Example police station");
+    const cut = withReference("CC 2020, Example police station");
+    expect(agreeReadings([joined, cut]).entry.criminalCases.status).toBe("unread");
     const otherNumber = withReference("FIR 13/2020, மாதிரி காவல் நிலையம்");
     expect(agreeReadings([otherNumber, reading]).entry.criminalCases.status).toBe("unread");
     const otherPlace = withReference("FIR 12/2020, Riverside station");
@@ -210,6 +227,26 @@ describe("case text", () => {
       cases: [{ ...reading.cases[0]!, reference: "FIR 12/2020, blocked the road in a protest" }],
     };
     expect(agreeReadings([told, reading]).entry.criminalCases.status).toBe("unread");
+  });
+
+  it("keeps only the case number when the names are in two scripts", () => {
+    const withReference = (reference: string) => ({
+      ...reading,
+      cases: [{ ...reading.cases[0]!, reference }],
+    });
+    const tamil = withReference("FIR 12/2020, மாதிரி காவல் நிலையம்");
+    for (const other of ["FIR 12/2020, Example police station", "FIR 12/2020, blocked the road"]) {
+      expect(agreeReadings([tamil, withReference(other)]).entry.criminalCases).toMatchObject({
+        cases: [{ description: "FIR 12/2020; IPC 143, 188" }],
+      });
+    }
+    const story = withReference("Blocked the road 12/2020");
+    expect(agreeReadings([tamil, story]).entry.criminalCases.status).toBe("unread");
+  });
+
+  it("needs both readings to cite the same page for a case", () => {
+    const moved = { ...reading, cases: [{ ...reading.cases[0]!, page: 4 }] };
+    expect(agreeReadings([reading, moved]).entry.criminalCases.status).toBe("unread");
   });
 
   it("refuses an account of the offence", () => {

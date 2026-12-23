@@ -10,6 +10,7 @@ const rupeeText = (rupees) => `₹${rupees.toLocaleString("en-IN")}`;
 
 let queue = [];
 let current = null;
+let version = "";
 let pdf = null;
 let pdfTask = null;
 let pageNumber = 1;
@@ -237,6 +238,7 @@ const open = async (id) => {
   void openPdf(id);
   const row = await api(`/api/affidavits/${id}`);
   if (current !== id) return;
+  version = row.version;
   $("portal").href = row.portalUrl;
   fillForm(row);
   if (row.state === "check") showCheck(row);
@@ -309,6 +311,7 @@ const check = async () => {
   if (!$("read-ok").checked) throw new Error("tick the box once education and cases match the PDF");
   const id = current;
   const typed = {
+    version,
     assets: await readAmount($("again-assets"), $("again-assets-sum")),
     liabilities: await readAmount($("again-liabilities"), $("again-liabilities-sum")),
   };
