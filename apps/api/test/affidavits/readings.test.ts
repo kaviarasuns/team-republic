@@ -1,0 +1,127 @@
+import { describe, expect, it } from "@effect/vitest";
+import { parseReadingsArgs } from "../../src/affidavits/load-readings.ts";
+import { agreeReadings, type Reading, textSimilarity } from "../../src/affidavits/readings.ts";
+
+const reading: Reading = {
+  affidavitId: "1",
+  assets: { movable: [100_000, 50_000], immovable: [900_000, 0], page: 18 },
+  liabilities: { loans: [25_000, 0], page: 18 },
+  education: { text: "B.A. (History), Example College, 1999", page: 19 },
+  caseCounts: { pending: 1, convicted: 0, page: 17 },
+  cases: [
+    {
+      status: "pending",
+      page: 3,
+      reference: "FIR 12/2020, Example police station",
+      sections: "IPC 143, 188",
+    },
+  ],
+};
+const ALL_OPEN = ["assets", "liabilities", "education", "criminalCases"];
+
+describe("agreeReadings", () => {
+  it("saves what two readings agree on, adding the amounts itself", () => {
+    const split = { ...reading, assets: { movable: [150_000], immovable: [900_000], page: 18 } };
+    expect(agreeReadings([reading, split])).toEqual({
+      entry: {
+        assets: { rupees: 1_050_000, page: 18 },
+        liabilities: { rupees: 25_000, page: 18 },
+        education: { text: "B.A. (History), Example College, 1999", page: 19 },
+        criminalCases: {
+          status: "declared",
+          cases: [
+            {
+              status: "pending",
+              page: 3,
+              description: "FIR 12/2020, Example police station; IPC 143, 188",
+            },
+          ],
+        },
+      },
+      open: [],
+    });
+  });
+
+  it("saves nothing from a single reading", () => {
+    expect(agreeReadings([reading]).open).toEqual(ALL_OPEN);
+  });
+
+  it("leaves a figure unread when the readings differ, until a third settles it", () => {
+    const other: Reading = {
+      ...reading,
+      liabilities: { loans: [26_000], page: 18 },
+      education: { text: "B.A. (History), Example College, 1998", page: 19 },
+    };
+    expect(agreeReadings([reading, other]).open).toEqual(["liabilities", "education"]);
+    const settled = agreeReadings([reading, other, other]);
+    expect(settled.open).toEqual([]);
+    expect(settled.entry.liabilities?.rupees).toBe(26_000);
+  });
+
+  it("never turns an unread part into a zero", () => {
+    const blank: Reading = {
+      ...reading,
+      assets: { movable: [100_000], immovable: [], page: 18 },
+      liabilities: null,
+      education: null,
+      caseCounts: null,
+      cases: [],
+    };
+    expect(agreeReadings([blank, blank])).toEqual({
+      entry: {
+        assets: null,
+        liabilities: null,
+        education: null,
+        criminalCases: { status: "unread" },
+      },
+      open: ALL_OPEN,
+    });
+  });
+
+  it("says none declared only when both readings saw a zero count and list no case", () => {
+    const none: Reading = {
+      ...reading,
+      caseCounts: { pending: 0, convicted: 0, page: 17 },
+      cases: [],
+    };
+    expect(agreeReadings([none, none]).entry.criminalCases).toEqual({
+      status: "none_declared",
+      page: 17,
+    });
+    expect(agreeReadings([none, reading]).entry.criminalCases).toEqual({ status: "unread" });
+    const contradicts = { ...none, cases: reading.cases };
+    expect(agreeReadings([contradicts, contradicts]).entry.criminalCases.status).toBe("unread");
+  });
+
+  it("leaves cases unread when a number, a status or the list length differs", () => {
+    const item = reading.cases[0]!;
+    const variants: Reading[] = [
+      { ...reading, cases: [{ ...item, sections: "IPC 143, 189" }] },
+      { ...reading, cases: [{ ...item, reference: "FIR 13/2020" }] },
+      { ...reading, cases: [{ ...item, status: "convicted" }] },
+      { ...reading, caseCounts: { pending: 2, convicted: 0, page: 17 } },
+    ];
+    for (const variant of variants) {
+      expect(agreeReadings([reading, variant]).entry.criminalCases.status).toBe("unread");
+    }
+  });
+});
+
+describe("textSimilarity", () => {
+  it("compares Tamil as well as English", () => {
+    expect(textSimilarity("இளங்கலை பட்டம்", "இளங்கலை  பட்டம்.")).toBe(1);
+    expect(textSimilarity("இளங்கலை பட்டம்", "பத்தாம் வகுப்பு")).toBeLessThan(0.5);
+    expect(textSimilarity("", "B.A.")).toBe(0);
+  });
+});
+
+describe("parseReadingsArgs", () => {
+  it("needs two different files", () => {
+    expect(parseReadingsArgs(["a.json", "b.json", "--dry-run"])).toEqual({
+      files: ["a.json", "b.json"],
+      dryRun: true,
+    });
+    expect(() => parseReadingsArgs(["a.json"])).toThrow(/two different files/);
+    expect(() => parseReadingsArgs(["a.json", "a.json"])).toThrow(/two different files/);
+  });
+});

@@ -239,7 +239,7 @@ export const affidavit = pgTable(
       .notNull()
       .default("unread"),
     criminalCasesPage: integer("criminal_cases_page"),
-    origin: text("origin", { enum: ["parser", "staff"] })
+    origin: text("origin", { enum: ["parser", "staff", "model"] })
       .notNull()
       .default("parser"),
     reviewStatus: text("review_status", { enum: ["unreviewed", "verified"] })

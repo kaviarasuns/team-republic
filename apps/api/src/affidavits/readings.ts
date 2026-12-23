@@ -1,0 +1,150 @@
+import { Schema } from "effect";
+import type { DeskEntry } from "./desk-store.ts";
+
+const MAX_RUPEES = 1e12;
+const SAME_TEXT = 0.8;
+
+const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }));
+const Page = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 }));
+const Rupees = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: MAX_RUPEES }));
+
+export const Reading = Schema.Struct({
+  affidavitId: Schema.String.check(Schema.isPattern(/^\d+$/)),
+  assets: Schema.NullOr(
+    Schema.Struct({
+      movable: Schema.Array(Rupees),
+      immovable: Schema.Array(Rupees),
+      page: Page,
+    }),
+  ),
+  liabilities: Schema.NullOr(Schema.Struct({ loans: Schema.Array(Rupees), page: Page })),
+  education: Schema.NullOr(Schema.Struct({ text: Schema.String, page: Page })),
+  caseCounts: Schema.NullOr(Schema.Struct({ pending: Count, convicted: Count, page: Page })),
+  cases: Schema.Array(
+    Schema.Struct({
+      status: Schema.Literals(["pending", "convicted"]),
+      page: Page,
+      reference: Schema.String,
+      sections: Schema.String,
+    }),
+  ),
+});
+export type Reading = typeof Reading.Type;
+
+type Field = "assets" | "liabilities" | "education" | "criminalCases";
+
+const sum = (amounts: ReadonlyArray<number>) => amounts.reduce((total, n) => total + n, 0);
+
+const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim();
+
+const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).join(" ");
+
+export const textSimilarity = (left: string, right: string): number => {
+  const letters = (text: string) => [
+    ...tidy(text)
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\d]/gu, ""),
+  ];
+  const pairs = (text: string) => {
+    const chars = letters(text);
+    const counts = new Map<string, number>();
+    for (let i = 0; i < chars.length - 1; i += 1) {
+      const pair = `${chars[i]}${chars[i + 1]}`;
+      counts.set(pair, (counts.get(pair) ?? 0) + 1);
+    }
+    return counts;
+  };
+  const [a, b] = [pairs(left), pairs(right)];
+  const size = (counts: Map<string, number>) => sum([...counts.values()]);
+  if (size(a) + size(b) === 0) return letters(left).join("") === letters(right).join("") ? 1 : 0;
+  let shared = 0;
+  for (const [pair, count] of a) shared += Math.min(count, b.get(pair) ?? 0);
+  return (2 * shared) / (size(a) + size(b));
+};
+
+const assetsOf = ({ assets }: Reading): DeskEntry["assets"] => {
+  if (assets === null || assets.movable.length === 0 || assets.immovable.length === 0) return null;
+  const rupees = sum(assets.movable) + sum(assets.immovable);
+  return rupees > MAX_RUPEES ? null : { rupees, page: assets.page };
+};
+
+const liabilitiesOf = ({ liabilities }: Reading): DeskEntry["liabilities"] => {
+  if (liabilities === null || liabilities.loans.length === 0) return null;
+  const rupees = sum(liabilities.loans);
+  return rupees > MAX_RUPEES ? null : { rupees, page: liabilities.page };
+};
+
+const educationOf = ({ education }: Reading): DeskEntry["education"] =>
+  education === null || tidy(education.text) === ""
+    ? null
+    : { text: tidy(education.text), page: education.page };
+
+const UNREAD: DeskEntry["criminalCases"] = { status: "unread" };
+
+const casesOf = ({ caseCounts, cases }: Reading): DeskEntry["criminalCases"] => {
+  if (caseCounts === null) return UNREAD;
+  const listed = (status: "pending" | "convicted") =>
+    cases.filter((item) => item.status === status).length;
+  if (listed("pending") !== caseCounts.pending || listed("convicted") !== caseCounts.convicted) {
+    return UNREAD;
+  }
+  const [first, ...rest] = cases.map((item) => ({
+    status: item.status,
+    page: item.page,
+    description: [item.reference, item.sections].map(tidy).filter(Boolean).join("; "),
+  }));
+  if (first === undefined) return { status: "none_declared", page: caseCounts.page };
+  return [first, ...rest].every((item) => /\d/.test(item.description))
+    ? { status: "declared", cases: [first, ...rest] }
+    : UNREAD;
+};
+
+const sameFigure = (a: DeskEntry["assets"], b: DeskEntry["assets"]) =>
+  a !== null && b !== null && a.rupees === b.rupees;
+
+const sameText = (a: string, b: string) =>
+  digitGroups(a) === digitGroups(b) && textSimilarity(a, b) >= SAME_TEXT;
+
+const sameCases = (a: DeskEntry["criminalCases"], b: DeskEntry["criminalCases"]): boolean => {
+  if (a.status === "none_declared" && b.status === "none_declared") return true;
+  if (a.status !== "declared" || b.status !== "declared") return false;
+  return (
+    a.cases.length === b.cases.length &&
+    a.cases.every((item, i) => {
+      const other = b.cases[i]!;
+      return (
+        item.status === other.status &&
+        digitGroups(item.description) === digitGroups(other.description)
+      );
+    })
+  );
+};
+
+const agreed = <A>(values: ReadonlyArray<A>, same: (a: A, b: A) => boolean): A | null => {
+  for (let i = 0; i < values.length; i += 1) {
+    for (let j = i + 1; j < values.length; j += 1) {
+      if (same(values[i]!, values[j]!)) return values[i]!;
+    }
+  }
+  return null;
+};
+
+export const agreeReadings = (
+  readings: ReadonlyArray<Reading>,
+): { readonly entry: DeskEntry; readonly open: ReadonlyArray<Field> } => {
+  const entry: DeskEntry = {
+    assets: agreed(readings.map(assetsOf), sameFigure),
+    liabilities: agreed(readings.map(liabilitiesOf), sameFigure),
+    education: agreed(
+      readings.map(educationOf),
+      (a, b) => a !== null && b !== null && sameText(a.text, b.text),
+    ),
+    criminalCases: agreed(readings.map(casesOf), sameCases) ?? UNREAD,
+  };
+  const open: Field[] = [];
+  if (entry.assets === null) open.push("assets");
+  if (entry.liabilities === null) open.push("liabilities");
+  if (entry.education === null) open.push("education");
+  if (entry.criminalCases.status === "unread") open.push("criminalCases");
+  return { entry, open };
+};

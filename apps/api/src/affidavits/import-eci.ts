@@ -299,9 +299,11 @@ export const importElection = (
       });
     }
     const all = options.winners ? linked.filter((row) => row.isWinner) : linked;
-    const staffKept = all.filter(
-      (row) => row.existingOrigin === "staff" || row.existingReview === "verified",
-    ).length;
+    const isKept = (row: (typeof all)[number]) =>
+      row.existingOrigin === "staff" ||
+      row.existingOrigin === "model" ||
+      row.existingReview === "verified";
+    const filledRowsKept = all.filter(isKept).length;
     const sampled =
       options.sample === null
         ? null
@@ -317,7 +319,7 @@ export const importElection = (
         return false;
       }
       if (row.existingOrigin === null) return true;
-      if (row.existingOrigin === "staff" || row.existingReview === "verified") return false;
+      if (isKept(row)) return false;
       return options.reparse;
     });
     const batch = options.limit === null ? todo : todo.slice(0, options.limit);
@@ -326,7 +328,7 @@ export const importElection = (
       profiles: all.length,
       toImport: todo.length,
       thisRun: batch.length,
-      keptStaffRows: staffKept,
+      keptFilledRows: filledRowsKept,
     });
 
     let done = 0;
@@ -460,7 +462,7 @@ Options:
                       of their id, so a rerun picks the same ones)
   --winners           import only the candidates who won
   --candidacy <uuid>  import only this candidacy (repeatable)
-  --reparse           read the cached PDFs again (staff and verified rows are kept)
+  --reparse           read the cached PDFs again (staff, model and verified rows are kept)
   --refresh           download the PDFs again
   -h, --help          show this help`;
 

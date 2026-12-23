@@ -136,44 +136,52 @@ export const readDeskPdf = (candidacyId: string) =>
     return trimPdfPadding(bytes);
   });
 
+type Transaction = Parameters<Parameters<Database["Service"]["transaction"]>[0]>[0];
+
+export const writeEntry = (
+  tx: Transaction,
+  affidavitId: string,
+  entry: DeskEntry,
+  origin: "staff" | "model",
+) =>
+  Effect.gen(function* () {
+    const cases = entry.criminalCases;
+    yield* tx
+      .delete(t.affidavitCriminalCase)
+      .where(eq(t.affidavitCriminalCase.affidavitId, affidavitId));
+    if (cases.status === "declared") {
+      yield* tx.insert(t.affidavitCriminalCase).values(
+        cases.cases.map((item) => ({
+          affidavitId,
+          status: item.status,
+          page: item.page,
+          description: tidy(item.description),
+        })),
+      );
+    }
+    yield* tx
+      .update(t.affidavit)
+      .set({
+        assetsRupees: entry.assets?.rupees ?? null,
+        assetsPage: entry.assets?.page ?? null,
+        liabilitiesRupees: entry.liabilities?.rupees ?? null,
+        liabilitiesPage: entry.liabilities?.page ?? null,
+        education: entry.education === null ? null : tidy(entry.education.text),
+        educationPage: entry.education?.page ?? null,
+        criminalCasesStatus: cases.status,
+        criminalCasesPage: cases.status === "none_declared" ? cases.page : null,
+        origin,
+        reviewStatus: "unreviewed",
+        updatedAt: new Date(),
+      })
+      .where(eq(t.affidavit.id, affidavitId));
+  });
+
 export const saveDesk = (candidacyId: string, entry: DeskEntry) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const { affidavit: row } = yield* findRow(candidacyId);
-    const cases = entry.criminalCases;
-    yield* db.transaction((tx) =>
-      Effect.gen(function* () {
-        yield* tx
-          .delete(t.affidavitCriminalCase)
-          .where(eq(t.affidavitCriminalCase.affidavitId, row.id));
-        if (cases.status === "declared") {
-          yield* tx.insert(t.affidavitCriminalCase).values(
-            cases.cases.map((item) => ({
-              affidavitId: row.id,
-              status: item.status,
-              page: item.page,
-              description: tidy(item.description),
-            })),
-          );
-        }
-        yield* tx
-          .update(t.affidavit)
-          .set({
-            assetsRupees: entry.assets?.rupees ?? null,
-            assetsPage: entry.assets?.page ?? null,
-            liabilitiesRupees: entry.liabilities?.rupees ?? null,
-            liabilitiesPage: entry.liabilities?.page ?? null,
-            education: entry.education === null ? null : tidy(entry.education.text),
-            educationPage: entry.education?.page ?? null,
-            criminalCasesStatus: cases.status,
-            criminalCasesPage: cases.status === "none_declared" ? cases.page : null,
-            origin: "staff",
-            reviewStatus: "unreviewed",
-            updatedAt: new Date(),
-          })
-          .where(eq(t.affidavit.id, row.id));
-      }),
-    );
+    yield* db.transaction((tx) => writeEntry(tx, row.id, entry, "staff"));
   });
 
 export const checkDesk = (candidacyId: string, typed: typeof DeskCheck.Type) =>

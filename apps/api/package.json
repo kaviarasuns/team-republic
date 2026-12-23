@@ -17,6 +17,7 @@
     "photos:reports": "node --env-file-if-exists=../../.env src/photos/reports-cli.ts",
     "affidavits:eci": "node --env-file-if-exists=../../.env src/affidavits/import-eci.ts",
     "affidavits:review": "node --env-file-if-exists=../../.env src/affidavits/review-cli.ts",
+    "affidavits:readings": "node --env-file-if-exists=../../.env src/affidavits/load-readings.ts",
     "affidavits:desk": "node --env-file-if-exists=../../.env src/affidavits/desk.ts",
     "symbols:eci": "node src/symbols/import-eci.ts",
     "districts:tn": "node --env-file-if-exists=../../.env src/districts/import-ceo.ts"
