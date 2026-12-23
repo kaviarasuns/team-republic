@@ -78,6 +78,16 @@ describe("agreeReadings", () => {
     });
   });
 
+  it("does not call an all-nil summary zero wealth, but keeps a nil loan beside real assets", () => {
+    const noLoans: Reading = { ...reading, liabilities: { loans: [0, 0], page: 18 } };
+    expect(agreeReadings([noLoans, noLoans]).entry.liabilities?.rupees).toBe(0);
+    const allNil: Reading = {
+      ...noLoans,
+      assets: { movable: [0, 0], immovable: [0, 0], page: 18 },
+    };
+    expect(agreeReadings([allNil, allNil]).open).toEqual(["assets", "liabilities"]);
+  });
+
   it("says none declared only when both readings saw a zero count and list no case", () => {
     const none: Reading = {
       ...reading,
@@ -127,6 +137,13 @@ describe("case text", () => {
     expect(status("BNS 74, TNPHW Act 4", "BNS 74, TNPHW Act 5")).toBe("unread");
   });
 
+  it("ignores a repeated section, but not a different one", () => {
+    const repeated = "PC Act 13(2) r/w 13(1)(e), 13(2) r/w 13(1)(b)";
+    expect(status(repeated, "PC Act 13(2), 13(1)(e), 13(1)(b)")).toBe("declared");
+    expect(status(repeated, "PC Act 13(2), 13(1)(e), 13(1)(c)")).toBe("unread");
+    expect(status("BNS 13(2), 7(1)", "BNS 13(1), 7(2)")).toBe("unread");
+  });
+
   it("tells lettered sections apart, however many letters", () => {
     expect(status("IPC 153AA", "IPC 153")).toBe("unread");
     expect(status("IPC 376AB", "IPC 376A")).toBe("unread");
@@ -163,11 +180,15 @@ describe("case text", () => {
     expect(agreeReadings([reading, longer]).entry.criminalCases).toEqual(kept);
   });
 
-  it("accepts a police station written in Tamil by one reading and English by the other", () => {
+  it("accepts a station in another script or without its code, but no other number", () => {
     const item = reading.cases[0]!;
     const withReference = (reference: string) => ({ ...reading, cases: [{ ...item, reference }] });
     const tamil = withReference("FIR 12/2020, மாதிரி காவல் நிலையம்");
     expect(agreeReadings([tamil, reading]).entry.criminalCases.status).toBe("declared");
+    const withCode = withReference("FIR 12/2020, மா2, மாதிரி காவல் நிலையம்");
+    expect(agreeReadings([withCode, tamil]).entry.criminalCases.status).toBe("declared");
+    const otherCode = withReference("FIR 12/2020, மா3, மாதிரி காவல் நிலையம்");
+    expect(agreeReadings([withCode, otherCode]).entry.criminalCases.status).toBe("unread");
     const otherNumber = withReference("FIR 13/2020, மாதிரி காவல் நிலையம்");
     expect(agreeReadings([otherNumber, reading]).entry.criminalCases.status).toBe("unread");
     const otherPlace = withReference("FIR 12/2020, Riverside station");

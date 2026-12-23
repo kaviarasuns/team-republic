@@ -44,18 +44,43 @@ const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim()
 
 const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).join(" ");
 
-const caseNumbers = (text: string) => {
-  const upper = text
+const STATION_CODE = /(?<![\p{L}\p{M}\d])\p{L}[\p{L}\p{M}]{0,2}-?\d{1,2}(?![\d/])[,\s]*/gu;
+const SECTION = /\d+(?:(?:[-/]?[A-Z]+| [A-Z])(?![A-Z/]))?(?:\s*\([0-9A-Z]{1,4}\))*/g;
+
+const withoutActYears = (text: string) =>
+  text
     .normalize("NFKC")
     .toUpperCase()
     .replace(/\bACT,?\s*(?:18|19|20)\d\d\b/g, "ACT");
+
+const lawCodes = (upper: string) =>
+  ["IPC", "BNS", "CRPC", "BNSS"].filter((code) =>
+    new RegExp(`\\b${code}\\b`).test(upper.replace(/\./g, "")),
+  );
+
+const caseNumbers = (text: string) => {
+  const upper = withoutActYears(text);
   const numbers = [...upper.matchAll(/(\d+)(?:[-()/]*([A-Z]{1,2})(?![A-Z/]))?/g)].map(
     ([, number, letter]) => `${Number(number)}${letter ?? ""}`,
   );
-  const codes = ["IPC", "BNS", "CRPC", "BNSS"].filter((code) =>
-    new RegExp(`\\b${code}\\b`).test(upper.replace(/\./g, "")),
+  return [...lawCodes(upper), ...numbers].join(" ");
+};
+
+const distinctSections = (text: string) => {
+  const upper = withoutActYears(text);
+  const sections = (upper.match(SECTION) ?? []).map((section) =>
+    (section.match(/\d+|[A-Z]+/g) ?? []).join("."),
   );
-  return [...codes, ...numbers].join(" ");
+  return [...lawCodes(upper), ...new Set(sections)].join(" ");
+};
+
+const sameSections = (a: string, b: string) =>
+  caseNumbers(a) === caseNumbers(b) || distinctSections(a) === distinctSections(b);
+
+const sameReferenceNumbers = (a: string, b: string): boolean => {
+  const bare = (text: string) => caseNumbers(text.replace(STATION_CODE, ""));
+  const oneHasNoCode = caseNumbers(a) === bare(a) || caseNumbers(b) === bare(b);
+  return caseNumbers(a) === caseNumbers(b) || (oneHasNoCode && bare(a) === bare(b));
 };
 
 const isBareCase = ({ reference, sections }: Reading["cases"][number]): boolean =>
@@ -145,8 +170,8 @@ const sameCases = (a: Reading, b: Reading): boolean => {
     return (
       other !== undefined &&
       item.status === other.status &&
-      caseNumbers(item.reference) === caseNumbers(other.reference) &&
-      caseNumbers(item.sections) === caseNumbers(other.sections) &&
+      sameReferenceNumbers(item.reference, other.reference) &&
+      sameSections(item.sections, other.sections) &&
       samePlace(item.reference, other.reference)
     );
   });
@@ -183,9 +208,12 @@ export const agreeReadings = (
   readings: ReadonlyArray<Reading>,
 ): { readonly entry: DeskEntry; readonly open: ReadonlyArray<Field> } => {
   const casesFrom = agreed(readings, sameCases, shorterCases);
+  const assets = agreed(readings.map(assetsOf), sameFigure);
+  const liabilities = agreed(readings.map(liabilitiesOf), sameFigure);
+  const summaryLeftNil = assets?.rupees === 0;
   const entry: DeskEntry = {
-    assets: agreed(readings.map(assetsOf), sameFigure),
-    liabilities: agreed(readings.map(liabilitiesOf), sameFigure),
+    assets: summaryLeftNil ? null : assets,
+    liabilities: summaryLeftNil && liabilities?.rupees === 0 ? null : liabilities,
     education: agreed(
       readings.map(educationOf),
       (a, b) => a !== null && b !== null && sameText(a.text, b.text),
