@@ -1,3 +1,4 @@
+import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../../src/ingest/elections.ts";
 import { Effect, Layer } from "effect";
 import type { EciEntryRow, PhotoReportInput } from "../../src/photos/repository.ts";
 import { PhotoRepository } from "../../src/photos/repository.ts";
@@ -97,7 +98,9 @@ const electionRepository = (data: InMemoryData) =>
         Effect.sync(() => data.candidacies.filter((c) => c.electionId === electionId)),
       partySeatTotals: Effect.sync(() => {
         const general = new Set(
-          data.elections.filter((e) => e.kind === "general").map((e) => e.id),
+          data.elections
+            .filter((e) => e.kind === "general" && e.year >= FIRST_ELECTION_ON_2008_BOUNDARIES)
+            .map((e) => e.id),
         );
         const totals = new Map<
           string,

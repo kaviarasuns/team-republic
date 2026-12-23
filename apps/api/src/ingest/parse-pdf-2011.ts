@@ -9,7 +9,8 @@ import type {
 } from "./parse-detailed-results.ts";
 import type { ParsedParty } from "./parse-parties.ts";
 import type { ParsedWinner } from "./parse-winners.ts";
-import { lineText, type PdfCell, type PdfLine, type PdfPage } from "./pdf-text.ts";
+import { at, checkPercent, columns, type Located, optional, single } from "./pdf-report.ts";
+import { lineText, type PdfLine, type PdfPage } from "./pdf-text.ts";
 
 const TITLES = {
   parties: "LIST OF PARTICIPATING POLITICAL PARTIES",
@@ -35,13 +36,6 @@ type Section = (typeof ALL_TITLES)[number];
 const RUNNING_TITLE =
   /^Election Commission of India- State Election, 2011 to the Legislative Assembly Of Tamil Nadu$/;
 const PAGE_FOOTER = /^Page \d+ of \d+$/;
-
-interface Located {
-  readonly page: number;
-  readonly line: number;
-  readonly cells: readonly PdfCell[];
-  readonly text: string;
-}
 
 const sectionOf = (page: PdfPage): Section | null => {
   const found = new Set<Section>();
@@ -80,50 +74,6 @@ const sectionLines = (sections: ReadonlyMap<Section, Located[]>, title: Section)
   const lines = sections.get(title);
   if (lines === undefined || lines.length === 0) ingestFail(`2011 report: no ${title} section`);
   return lines;
-};
-
-const at = (line: Located) => `page ${line.page} line ${line.line}`;
-
-const columns = <K extends string>(
-  line: Located,
-  names: readonly K[],
-  bounds: readonly number[],
-): Record<K, string[]> => {
-  const result = Object.fromEntries(names.map((name) => [name, [] as string[]])) as Record<
-    K,
-    string[]
-  >;
-  for (const cell of line.cells) {
-    let index = 0;
-    while (index < bounds.length && cell.x >= (bounds[index] ?? Number.POSITIVE_INFINITY)) index++;
-    const name = names[index];
-    if (name === undefined) ingestFail(`${at(line)}: a cell beyond the last column`);
-    result[name].push(cell.text);
-  }
-  return result;
-};
-
-const single = (values: readonly string[], what: string, where: string): string => {
-  const [value] = values;
-  if (value === undefined || values.length !== 1) {
-    ingestFail(
-      `${where}: expected one ${what} cell, found ${values.length} (${values.join(" | ")})`,
-    );
-  }
-  return value;
-};
-
-const optional = (values: readonly string[], what: string, where: string): string =>
-  values.length === 0 ? "" : single(values, what, where);
-
-const checkPercent = (printed: string, part: number, whole: number, where: string) => {
-  if (!/^\d+\.\d{2}$/.test(printed))
-    ingestFail(`${where}: ${JSON.stringify(printed)} is not a percentage`);
-  if (whole === 0) ingestFail(`${where}: a percentage of zero`);
-  const computed = (part / whole) * 100;
-  if (Math.abs(computed - Number(printed)) > 0.005 + 1e-9) {
-    ingestFail(`${where}: prints ${printed}%, ${part} / ${whole} is ${computed.toFixed(4)}%`);
-  }
 };
 
 const PARTY_COLUMNS = ["serial", "abbreviation", "name"] as const;

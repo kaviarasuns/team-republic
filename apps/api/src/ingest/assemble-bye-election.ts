@@ -33,7 +33,9 @@ export const resolvePartyAbbreviation = (
 } | null => {
   const wanted = normalisePartyName(fullName);
   for (const list of lists) {
-    const matches = list.parties.filter((party) => normalisePartyName(party.name) === wanted);
+    const matches = list.parties.filter(
+      (party) => party.name !== null && normalisePartyName(party.name) === wanted,
+    );
     const abbreviations = new Set(matches.map((party) => party.abbreviation));
     if (abbreviations.size > 1) {
       ingestFail(
@@ -42,7 +44,11 @@ export const resolvePartyAbbreviation = (
     }
     const [abbreviation] = abbreviations;
     if (abbreviation !== undefined && abbreviation !== "IND" && abbreviation !== "NOTA") {
-      return { abbreviation, listedName: matches[0]!.name, electionId: list.electionId };
+      return {
+        abbreviation,
+        listedName: matches[0]?.name ?? fullName,
+        electionId: list.electionId,
+      };
     }
   }
   return null;
@@ -148,7 +154,8 @@ export const assembleByeElection = (
     } else {
       parties.set(key, {
         key,
-        abbreviation: resolved === null ? null : storedAbbreviation(resolved.abbreviation),
+        abbreviation:
+          resolved === null ? null : storedAbbreviation(resolved.abbreviation, resolved.listedName),
         nameEn: partyName,
         sourceSheet: parsed.sheet,
         sourceRow,

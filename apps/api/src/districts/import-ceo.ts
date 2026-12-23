@@ -5,14 +5,16 @@ import { Effect, Layer } from "effect";
 import { parseCli, rejectUnknownFlags } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
-import { CONSTITUENCY_COUNT, STATE_CODE } from "../ingest/elections.ts";
+import {
+  CONSTITUENCY_COUNT,
+  FIRST_ELECTION_ON_2008_BOUNDARIES,
+  STATE_CODE,
+} from "../ingest/elections.ts";
 import { IngestError } from "../ingest/errors.ts";
 import { cachedFetch, repoRoot } from "../photos/fetch.ts";
 import { sha256Of } from "../photos/store-photo.ts";
 import { ObjectStorage, ObjectStorageLive } from "../storage/object-storage.ts";
 import { type AcDistrictEntry, combineAcLists, parseAcList } from "./parse-ac-list.ts";
-
-export const FIRST_ELECTION_ON_2008_BOUNDARIES = 2011;
 
 const PAGES = {
   en: "https://elections.tn.gov.in/ACwise_Gendercount_06012025.aspx",

@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, notExists, sql } from "drizzle-orm";
+import { and, eq, inArray, max, notExists, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { enqueue } from "../outbox/outbox.ts";
 import type { AssembledElection, AssembledParty } from "./assemble.ts";
-import { LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
+import { LAST_OLD_REPORT_YEAR, LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
 import { IngestError } from "./errors.ts";
 import { checkSameParty } from "./party-identity.ts";
 
@@ -184,6 +184,14 @@ export const storeElection = (input: StoreInput) =>
 
         const upsertParty = (party: AssembledParty, sourceDocumentId: string) =>
           Effect.gen(function* () {
+            const printed = {
+              abbreviation: party.abbreviation,
+              nameEn: party.nameEn,
+              sourceDocumentId,
+              sourceSheet: party.sourceSheet,
+              sourceRow: party.sourceRow,
+              sourcePage: party.sourcePage,
+            };
             const [existing] = yield* tx
               .select({ id: t.party.id, nameEn: t.party.nameEn })
               .from(t.party)
@@ -196,20 +204,22 @@ export const storeElection = (input: StoreInput) =>
                     ? cause
                     : new IngestError({ message: String(cause) }),
               });
+              if (election.kind === "general") {
+                const [used] = yield* tx
+                  .select({ latestYear: max(t.election.year) })
+                  .from(t.candidacy)
+                  .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
+                  .where(eq(t.candidacy.partyId, existing.id));
+                const latestYear = used?.latestYear ?? 0;
+                if (latestYear <= LAST_OLD_REPORT_YEAR && latestYear < election.year) {
+                  yield* tx.update(t.party).set(printed).where(eq(t.party.id, existing.id));
+                }
+              }
               return existing.id;
             }
             const [row] = yield* tx
               .insert(t.party)
-              .values({
-                key: party.key,
-                abbreviation: party.abbreviation,
-                nameEn: party.nameEn,
-                nameTa: null,
-                sourceDocumentId,
-                sourceSheet: party.sourceSheet,
-                sourceRow: party.sourceRow,
-                sourcePage: party.sourcePage,
-              })
+              .values({ key: party.key, nameTa: null, ...printed })
               .returning({ id: t.party.id });
             return row?.id ?? null;
           });

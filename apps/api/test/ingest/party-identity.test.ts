@@ -22,9 +22,9 @@ describe("party keys", () => {
   it("stores a renamed abbreviation under its later form", () => {
     const name = "All India Anna Dravida Munnetra Kazhagam";
     expect(abbreviationKey("AIADMK", name)).toBe(abbreviationKey("ADMK", name));
-    expect(storedAbbreviation("AIADMK")).toBe("ADMK");
+    expect(storedAbbreviation("AIADMK", name)).toBe("ADMK");
     expect(abbreviationKey("CPM", "Communist Party of India (Marxist)")).toBe("abbr:CPI(M)");
-    expect(storedAbbreviation("DMK")).toBe("DMK");
+    expect(storedAbbreviation("DMK", "Dravida Munnetra Kazhagam")).toBe("DMK");
   });
 
   it("splits an abbreviation ECI gave to two parties", () => {
@@ -32,7 +32,32 @@ describe("party keys", () => {
     const newer = abbreviationKey("MMKA", "Tamizhaga Murpokku Makkal Katchi");
     expect(newer).toBe("abbr:MMKA");
     expect(older).not.toBe(newer);
-    expect(storedAbbreviation("MMKA")).toBe("MMKA");
+    expect(storedAbbreviation("MMKA", "Makkal Manadu Katchi")).toBe("MMKA");
+  });
+});
+
+describe("party keys in the 1967 to 2001 reports", () => {
+  it("joins an old abbreviation to the later one only under the same full name", () => {
+    const name = "ALL INDIA ANNA DRAVIDA MUNNETRA KAZHAGAM";
+    expect(abbreviationKey("ADK", name)).toBe("abbr:ADMK");
+    expect(storedAbbreviation("ADK", name)).toBe("ADMK");
+    expect(abbreviationKey("ADK", "Anna Dravidar Kazhagam")).toBe("abbr:ADK");
+    expect(abbreviationKey("FBL", "FARWARD BLOCK")).toBe("abbr:AIFB");
+  });
+
+  it("keeps the 1989 factions apart", () => {
+    const keys = [
+      abbreviationKey("ADK", "ALL INDIA ANNA DRAVIDA MUNNETRA KAZHAGAM"),
+      abbreviationKey("ADK(JL)", "ALL INDIA ANNA DRAVIDA MUNNETRA KAZHAGAM(JAYALALITA GROUP)"),
+      abbreviationKey("ADK(JR)", "ALL INDIA ANNA DRAVIDA MUNNETRA KAZHAGAM(JANAKI RAMACHANDRAN)"),
+    ];
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it("does not join an unnamed party to a named one", () => {
+    expect(abbreviationKey("APMK", null)).not.toBe(
+      abbreviationKey("APMK", "Ambedkar Puratchikara Makkal Katchi"),
+    );
   });
 });
 
@@ -53,6 +78,10 @@ describe("checkSameParty", () => {
       ),
     ).not.toThrow();
     expect(() => checkSameParty("abbr:X", null, "Anything")).not.toThrow();
+    expect(() => checkSameParty("abbr:X", "Anything", null)).not.toThrow();
+    expect(() =>
+      checkSameParty("abbr:BJP", "BHARTIYA JANTA PARTY", "BHARATIYA JANTA PARTY"),
+    ).not.toThrow();
   });
 
   it("rejects a different party under the same key", () => {

@@ -4,7 +4,7 @@ import { ingestFail } from "./errors.ts";
 
 export interface ParsedParty {
   readonly abbreviation: string;
-  readonly name: string;
+  readonly name: string | null;
   readonly sourceSheet: string;
   readonly sourceRow: number;
   readonly sourcePage?: number;

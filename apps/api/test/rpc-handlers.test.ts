@@ -172,16 +172,11 @@ describe("ElectionRpcs", () => {
       expect(second.winner).toBeNull();
       expect(second.margin).toBeNull();
       expect(second.marginShare).toBeNull();
-      expect(map.partySeatTotals).toEqual([
-        {
-          party: { id: "p-1", abbreviation: "TP", name: { en: "Test Party", ta: null } },
-          seats: 1,
-        },
-      ]);
+      expect(map.partySeatTotals).toEqual([]);
     }),
   );
 
-  it.effect("totals seats across general elections only, leaving out independents", () => {
+  it.effect("totals seats across general elections from 2011 on, leaving out independents", () => {
     const partyA = { id: "p-a", abbreviation: "PA", nameEn: "Party A", nameTa: null };
     const partyB = { id: "p-b", abbreviation: "PB", nameEn: "Party B", nameTa: null };
     const win = (id: string, electionId: string, party: CandidacyRow["party"]) =>
@@ -196,9 +191,17 @@ describe("ElectionRpcs", () => {
     const data: InMemoryData = {
       elections: [
         {
+          id: "g-0",
+          kind: "general",
+          year: 2006,
+          termElectionId: null,
+          nameEn: null,
+          nameTa: null,
+        },
+        {
           id: "g-1",
           kind: "general",
-          year: 2001,
+          year: 2011,
           termElectionId: null,
           nameEn: null,
           nameTa: null,
@@ -206,12 +209,12 @@ describe("ElectionRpcs", () => {
         {
           id: "g-2",
           kind: "general",
-          year: 2006,
+          year: 2016,
           termElectionId: null,
           nameEn: null,
           nameTa: null,
         },
-        { id: "b-1", kind: "bye", year: 2007, termElectionId: "g-2", nameEn: null, nameTa: null },
+        { id: "b-1", kind: "bye", year: 2017, termElectionId: "g-2", nameEn: null, nameTa: null },
       ],
       constituencies: [],
       candidacies: [
@@ -221,15 +224,16 @@ describe("ElectionRpcs", () => {
         win("4", "g-1", partyA),
         win("5", "b-1", partyA),
         win("6", "g-2", null),
+        win("7", "g-0", partyB),
       ],
     };
     return Effect.gen(function* () {
       const client = yield* makeClient();
       const map = yield* client.GetElectionMap({ electionId: "g-1" as ElectionId });
       expect(map.constituencies).toEqual([]);
-      expect(map.partySeatTotals.map((entry) => [entry.party.abbreviation, entry.seats])).toEqual([
-        ["PA", 2],
-        ["PB", 2],
+      expect(map.partySeatTotals).toEqual([
+        { party: { id: "p-a", abbreviation: "PA", name: { en: "Party A", ta: null } }, seats: 2 },
+        { party: { id: "p-b", abbreviation: "PB", name: { en: "Party B", ta: null } }, seats: 2 },
       ]);
     }).pipe(Effect.provide(ElectionRpcsLive.pipe(Layer.provide(inMemoryRepository(data)))));
   });
