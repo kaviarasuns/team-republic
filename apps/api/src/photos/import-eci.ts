@@ -19,6 +19,8 @@ export const ECI_AFFIDAVIT_ELECTIONS: ReadonlyArray<{
 }> = [
   { electionId: "tn-ae-2021", eciElection: "10-AC-GENERAL-3-16" },
   { electionId: "tn-ae-2026", eciElection: "32-AC-GENERAL-3-60" },
+  { electionId: "tn-be-2026-10-ac035", eciElection: "34-AC-BYE-4-63" },
+  { electionId: "tn-be-2026-10-ac101", eciElection: "34-AC-BYE-4-63" },
 ];
 
 export const ECI_PHOTO_CREDIT =
@@ -92,7 +94,7 @@ const loadCandidacies = (electionId: string) =>
 
 export const importEciElection = (
   target: (typeof ECI_AFFIDAVIT_ELECTIONS)[number],
-  refresh: boolean,
+  { refresh, linksOnly }: { readonly refresh: boolean; readonly linksOnly: boolean },
 ) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -197,7 +199,7 @@ export const importEciElection = (
     let hidden = 0;
     const photoFailures: string[] = [];
     yield* Effect.forEach(
-      matches.filter((match) => match.entry.photoUrl !== null),
+      linksOnly ? [] : matches.filter((match) => match.entry.photoUrl !== null),
       ({ candidacyId, entry }, index) =>
         Effect.gen(function* () {
           const { bytes } = yield* cachedFetch("eci-photos", entry.photoUrl!, {
@@ -277,20 +279,24 @@ export const importEciElection = (
     return summary;
   });
 
-export const USAGE = `Usage: pnpm --filter @team-republic/api photos:eci [election-id ...] [--refresh]
+export const USAGE = `Usage: pnpm --filter @team-republic/api photos:eci [election-id ...] [options]
 
 Imports candidate photos and "View on ECI" profile links from the ECI affidavit
 portal. The photos carry no licence and are shown only while
 PHOTOS_ECI_ENABLED is on (docs/adr/0006-candidate-photos.md).
 
 Options:
-  --refresh   fetch the listing pages and photos again
-  -h, --help  show this help`;
+  --links-only  store the profile links and download no photos
+  --refresh     fetch the listing pages and photos again
+  -h, --help    show this help`;
 
 if (import.meta.main) {
-  const parsed = parseCli(USAGE, (args) => parseElectionArgs(args, ECI_AFFIDAVIT_ELECTIONS));
+  const parsed = parseCli(USAGE, (args) => ({
+    ...parseElectionArgs(args, ECI_AFFIDAVIT_ELECTIONS, ["--links-only"]),
+    linksOnly: args.includes("--links-only"),
+  }));
   if (parsed !== null) {
-    Effect.forEach(parsed.elections, (target) => importEciElection(target, parsed.refresh)).pipe(
+    Effect.forEach(parsed.elections, (target) => importEciElection(target, parsed)).pipe(
       Effect.provide(Layer.mergeAll(DatabaseLive, ObjectStorageLive)),
       NodeRuntime.runMain,
     );

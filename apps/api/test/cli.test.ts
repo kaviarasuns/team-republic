@@ -80,6 +80,11 @@ describe("parseElectionArgs", () => {
     expect(() => parseElectionArgs(["tn-ae-1900"], KNOWN)).toThrow(/Unknown election/);
     expect(() => parseElectionArgs(["--refesh"], KNOWN)).toThrow(/unknown option --refesh/);
   });
+
+  it("allows a command's own flags only when it names them", () => {
+    expect(() => parseElectionArgs(["--links-only"], KNOWN)).toThrow(/unknown option --links-only/);
+    expect(parseElectionArgs(["--links-only"], KNOWN, ["--links-only"]).elections).toEqual(KNOWN);
+  });
 });
 
 describe("parseReportsArgs", () => {

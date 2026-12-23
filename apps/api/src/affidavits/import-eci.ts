@@ -43,6 +43,7 @@ export interface ImportOptions {
   readonly reparse: boolean;
   readonly limit: number | null;
   readonly sample: number | null;
+  readonly winners: boolean;
   readonly candidacyIds: ReadonlyArray<string>;
 }
 
@@ -233,6 +234,7 @@ const loadTargets = (electionId: string) =>
         profileUrl: t.eciAffidavitEntry.profileUrl,
         listedName: t.eciAffidavitEntry.listedName,
         listedConstituency: t.eciAffidavitEntry.listedConstituency,
+        isWinner: t.candidacy.isWinner,
         existingOrigin: t.affidavit.origin,
         existingReview: t.affidavit.reviewStatus,
       })
@@ -290,12 +292,13 @@ export const importElection = (
   options: ImportOptions,
 ) =>
   Effect.gen(function* () {
-    const all = yield* loadTargets(election.electionId);
-    if (all.length === 0) {
+    const linked = yield* loadTargets(election.electionId);
+    if (linked.length === 0) {
       return yield* new AffidavitImportError({
         message: `${election.electionId} has no ECI profile links; run photos:eci ${election.electionId} first`,
       });
     }
+    const all = options.winners ? linked.filter((row) => row.isWinner) : linked;
     const staffKept = all.filter(
       (row) => row.existingOrigin === "staff" || row.existingReview === "verified",
     ).length;
@@ -412,7 +415,14 @@ export const parseImportArgs = (args: ReadonlyArray<string>) => {
     }
   }
   const rest = args.filter((_, index) => !valueIndexes.has(index));
-  rejectUnknownFlags(rest, ["--limit", "--sample", "--candidacy", "--reparse", "--refresh"]);
+  rejectUnknownFlags(rest, [
+    "--limit",
+    "--sample",
+    "--candidacy",
+    "--winners",
+    "--reparse",
+    "--refresh",
+  ]);
   const elections = pickElections(
     rest.filter((arg) => !arg.startsWith("-")),
     ECI_AFFIDAVIT_ELECTIONS,
@@ -424,6 +434,7 @@ export const parseImportArgs = (args: ReadonlyArray<string>) => {
       reparse: args.includes("--reparse"),
       limit: limitValue,
       sample: sampleValue,
+      winners: args.includes("--winners"),
       candidacyIds,
     } satisfies ImportOptions,
   };
@@ -447,6 +458,7 @@ Options:
   --limit N           stop after N candidacies
   --sample N          import a fixed spread of N candidacies (ordered by a hash
                       of their id, so a rerun picks the same ones)
+  --winners           import only the candidates who won
   --candidacy <uuid>  import only this candidacy (repeatable)
   --reparse           read the cached PDFs again (staff and verified rows are kept)
   --refresh           download the PDFs again
