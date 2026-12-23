@@ -123,6 +123,28 @@ describe("case text", () => {
     expect(status("IPC 153-A r/w 34", "IPC 153A r/w 34")).toBe("declared");
   });
 
+  it("tells lettered sections apart, however many letters", () => {
+    expect(status("IPC 153AA", "IPC 153")).toBe("unread");
+    expect(status("IPC 376AB", "IPC 376A")).toBe("unread");
+    expect(status("IPC 376AB", "IPC 376-AB")).toBe("declared");
+  });
+
+  it("does not let a number move between the reference and the sections", () => {
+    const moved = withSections("IPC 188");
+    const item = { ...moved.cases[0]!, reference: "FIR 12/2020, Example police station IPC 143" };
+    expect(agreeReadings([reading, { ...moved, cases: [item] }]).entry.criminalCases.status).toBe(
+      "unread",
+    );
+  });
+
+  it("refuses a reference that only one reading adds a story to", () => {
+    const told = {
+      ...reading,
+      cases: [{ ...reading.cases[0]!, reference: "FIR 12/2020, blocked the road in a protest" }],
+    };
+    expect(agreeReadings([told, reading]).entry.criminalCases.status).toBe("unread");
+  });
+
   it("refuses an account of the offence", () => {
     expect(status("IPC 143, blocked the road during a protest")).toBe("unread");
     expect(status("IPC 143, சாலை மறியல்")).toBe("unread");

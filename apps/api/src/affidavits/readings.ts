@@ -3,6 +3,7 @@ import type { DeskEntry } from "./desk-store.ts";
 
 const MAX_RUPEES = 1e12;
 const SAME_TEXT = 0.8;
+const SAME_REFERENCE = 0.6;
 const MAX_REFERENCE_CHARS = 140;
 const MAX_SECTIONS_CHARS = 400;
 const LOWERCASE_IN_SECTIONS =
@@ -45,7 +46,7 @@ const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).joi
 
 const caseNumbers = (text: string) => {
   const upper = text.normalize("NFKC").toUpperCase();
-  const numbers = [...upper.matchAll(/(\d+)(?:[-()]*([A-Z])(?![A-Z/]))?/g)].map(
+  const numbers = [...upper.matchAll(/(\d+)(?:[-()]*([A-Z]{1,2})(?![A-Z/]))?/g)].map(
     ([, number, letter]) => `${Number(number)}${letter ?? ""}`,
   );
   const codes = ["IPC", "BNS", "CRPC", "BNSS"].filter((code) =>
@@ -128,19 +129,19 @@ const sameFigure = (a: DeskEntry["assets"], b: DeskEntry["assets"]) =>
 const sameText = (a: string, b: string) =>
   digitGroups(a) === digitGroups(b) && textSimilarity(a, b) >= SAME_TEXT;
 
-const sameCases = (a: DeskEntry["criminalCases"], b: DeskEntry["criminalCases"]): boolean => {
-  if (a.status === "none_declared" && b.status === "none_declared") return true;
-  if (a.status !== "declared" || b.status !== "declared") return false;
-  return (
-    a.cases.length === b.cases.length &&
-    a.cases.every((item, i) => {
-      const other = b.cases[i]!;
-      return (
-        item.status === other.status &&
-        caseNumbers(item.description) === caseNumbers(other.description)
-      );
-    })
-  );
+const sameCases = (a: Reading, b: Reading): boolean => {
+  const [left, right] = [casesOf(a).status, casesOf(b).status];
+  if (left === "unread" || left !== right) return false;
+  return a.cases.every((item, i) => {
+    const other = b.cases[i];
+    return (
+      other !== undefined &&
+      item.status === other.status &&
+      caseNumbers(item.reference) === caseNumbers(other.reference) &&
+      caseNumbers(item.sections) === caseNumbers(other.sections) &&
+      textSimilarity(item.reference, other.reference) >= SAME_REFERENCE
+    );
+  });
 };
 
 const agreed = <A>(values: ReadonlyArray<A>, same: (a: A, b: A) => boolean): A | null => {
@@ -155,6 +156,7 @@ const agreed = <A>(values: ReadonlyArray<A>, same: (a: A, b: A) => boolean): A |
 export const agreeReadings = (
   readings: ReadonlyArray<Reading>,
 ): { readonly entry: DeskEntry; readonly open: ReadonlyArray<Field> } => {
+  const casesFrom = agreed(readings, sameCases);
   const entry: DeskEntry = {
     assets: agreed(readings.map(assetsOf), sameFigure),
     liabilities: agreed(readings.map(liabilitiesOf), sameFigure),
@@ -162,7 +164,7 @@ export const agreeReadings = (
       readings.map(educationOf),
       (a, b) => a !== null && b !== null && sameText(a.text, b.text),
     ),
-    criminalCases: agreed(readings.map(casesOf), sameCases) ?? UNREAD,
+    criminalCases: casesFrom === null ? UNREAD : casesOf(casesFrom),
   };
   const open: Field[] = [];
   if (entry.assets === null) open.push("assets");
