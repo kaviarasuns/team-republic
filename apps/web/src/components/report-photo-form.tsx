@@ -1,17 +1,22 @@
 import { useAtomSet } from "@effect/atom-react";
-import { labels, type Locale, PHOTO_REACTIVITY_KEYS, reportPhotoAtom } from "@team-republic/client";
-import type { PhotoId, PhotoReportReason, PhotoReporterRole } from "@team-republic/contracts";
+import {
+  buildReportPayload,
+  labels,
+  type Locale,
+  PHOTO_REACTIVITY_KEYS,
+  REPORT_REASONS,
+  REPORTER_ROLES,
+  reportPhotoAtom,
+} from "@team-republic/client";
+import {
+  type PhotoId,
+  type PhotoReporterRole,
+  type PhotoReportReason,
+  REPORT_CONTACT_MAX,
+  REPORT_DETAILS_MAX,
+} from "@team-republic/contracts";
 import * as Exit from "effect/Exit";
 import { type FormEvent, useId, useState } from "react";
-
-const ROLES: readonly PhotoReporterRole[] = ["candidate", "agent", "photographer", "other"];
-const REASONS: readonly PhotoReportReason[] = [
-  "copyright",
-  "wrong_person",
-  "out_of_date",
-  "privacy",
-  "other",
-];
 
 type Status = "closed" | "open" | "sending" | "sent" | "failed";
 
@@ -57,13 +62,7 @@ export function ReportPhotoForm({
     event.preventDefault();
     setStatus("sending");
     const exit = await report({
-      payload: {
-        photoId,
-        reporterRole: role,
-        reason,
-        details: details.slice(0, 2000),
-        ...(contact.trim() === "" ? {} : { contact: contact.slice(0, 200) }),
-      },
+      payload: buildReportPayload({ photoId, reporterRole: role, reason, details, contact }),
       reactivityKeys: PHOTO_REACTIVITY_KEYS,
     });
     if (Exit.isSuccess(exit)) {
@@ -92,7 +91,7 @@ export function ReportPhotoForm({
           value={role}
           onChange={(event) => setRole(event.target.value as PhotoReporterRole)}
         >
-          {ROLES.map((value) => (
+          {REPORTER_ROLES.map((value) => (
             <option key={value} value={value}>
               {L.reporterRole[value]}
             </option>
@@ -106,7 +105,7 @@ export function ReportPhotoForm({
           value={reason}
           onChange={(event) => setReason(event.target.value as PhotoReportReason)}
         >
-          {REASONS.map((value) => (
+          {REPORT_REASONS.map((value) => (
             <option key={value} value={value}>
               {L.reason[value]}
             </option>
@@ -118,7 +117,7 @@ export function ReportPhotoForm({
         <textarea
           className={field}
           rows={3}
-          maxLength={2000}
+          maxLength={REPORT_DETAILS_MAX}
           value={details}
           onChange={(event) => setDetails(event.target.value)}
         />
@@ -127,7 +126,7 @@ export function ReportPhotoForm({
         {L.reportContact}
         <input
           className={field}
-          maxLength={200}
+          maxLength={REPORT_CONTACT_MAX}
           value={contact}
           onChange={(event) => setContact(event.target.value)}
         />

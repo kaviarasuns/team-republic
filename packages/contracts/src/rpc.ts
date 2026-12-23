@@ -22,6 +22,10 @@ import {
   PhotoNotFound,
 } from "./errors.ts";
 
+export const REPORT_DETAILS_MAX = 2000;
+
+export const REPORT_CONTACT_MAX = 200;
+
 export class ElectionRpcs extends RpcGroup.make(
   Rpc.make("ListElections", {
     payload: {},
@@ -52,8 +56,8 @@ export class ElectionRpcs extends RpcGroup.make(
       photoId: PhotoId,
       reporterRole: PhotoReporterRole,
       reason: PhotoReportReason,
-      details: Schema.String.check(Schema.isMaxLength(2000)),
-      contact: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
+      details: Schema.String.check(Schema.isMaxLength(REPORT_DETAILS_MAX)),
+      contact: Schema.optional(Schema.String.check(Schema.isMaxLength(REPORT_CONTACT_MAX))),
     },
     success: Schema.Struct({ status: Schema.Literal("hidden") }),
     error: PhotoNotFound,

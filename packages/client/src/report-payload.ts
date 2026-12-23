@@ -1,4 +1,10 @@
-import type { PhotoId, PhotoReportReason, PhotoReporterRole } from "@team-republic/contracts";
+import {
+  type PhotoId,
+  type PhotoReporterRole,
+  type PhotoReportReason,
+  REPORT_CONTACT_MAX,
+  REPORT_DETAILS_MAX,
+} from "@team-republic/contracts";
 
 export const REPORTER_ROLES: readonly PhotoReporterRole[] = [
   "candidate",
@@ -14,10 +20,6 @@ export const REPORT_REASONS: readonly PhotoReportReason[] = [
   "privacy",
   "other",
 ];
-
-export const REPORT_DETAILS_MAX = 2000;
-
-export const REPORT_CONTACT_MAX = 200;
 
 export type ReportPhotoPayload = {
   readonly photoId: PhotoId;
