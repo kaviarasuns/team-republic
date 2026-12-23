@@ -181,7 +181,7 @@ const AffidavitBlock = ({
               className="mt-2 border-l-2 border-neutral-300 pl-3 dark:border-neutral-700"
             >
               <Text className="text-sm text-neutral-800 dark:text-neutral-200">
-                {criminalCase.description}
+                {L.caseStatus[criminalCase.status]}: {criminalCase.description}
               </Text>
               <SourceLink
                 accessibilityLabel={`${L.source}: ${criminalCase.description}`}

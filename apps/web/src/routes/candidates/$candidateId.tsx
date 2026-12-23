@@ -291,8 +291,8 @@ function AffidavitBlock({
           <ul className="list-disc space-y-1 pl-5">
             {cases.cases.map((c, i) => (
               <li key={i}>
-                {c.description} (<SourceLink source={c.source}>{L.source}</SourceLink>)
-                {pageNote(c.source)}
+                {L.caseStatus[c.status]}: {c.description} (
+                <SourceLink source={c.source}>{L.source}</SourceLink>){pageNote(c.source)}
               </li>
             ))}
           </ul>
