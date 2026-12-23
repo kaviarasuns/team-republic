@@ -9,6 +9,7 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "build": "expo export --platform web --output-dir dist",
+    "build:apk": "node scripts/build-apk.ts",
     "map:shapes": "node scripts/build-seat-shapes.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vp test run --passWithNoTests"

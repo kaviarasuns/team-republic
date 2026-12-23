@@ -56,6 +56,19 @@ On a physical phone `localhost` is the phone itself. Install Expo Go, then use o
 
 The Android emulator uses `http://10.0.2.2:4000`.
 
+### Android beta build
+
+`pnpm --filter @team-republic/mobile build:apk` builds a signed APK in `apps/mobile/dist/` that installs without Expo Go or an app store. It needs JDK 17, the Android SDK (platform 37, build-tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1) and these variables:
+
+| Variable | What |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | The `https` address of the API. It is fixed into the app at build time |
+| `JAVA_HOME`, `ANDROID_HOME` | Where the JDK and the SDK are |
+| `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` | The signing key. Never commit it, and keep a copy: a phone only accepts an update signed with the same key |
+| `ANDROID_ARCHITECTURES` | Optional. Defaults to `armeabi-v7a,arm64-v8a`; add `x86_64` for the emulator |
+
+The app installs as `app.teamrepublic.beta`, so a later store version can have its own id and sit beside it. Raise `expo.android.versionCode` in `apps/mobile/app.json` for every build you hand out. The `android/` folder is generated each time, so change `app.json` instead of editing it.
+
 Checks: `pnpm exec vp fmt --check`, `pnpm exec vp lint`, `pnpm -r typecheck`, `pnpm -r test`.
 
 Schema changes: edit `apps/api/src/db/schema.ts`, then `pnpm --filter @team-republic/api db:generate`.
