@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "app.teamrepublic.beta",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
