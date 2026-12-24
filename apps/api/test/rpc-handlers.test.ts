@@ -332,6 +332,7 @@ describe("ElectionRpcs", () => {
       criminalCasesStatus: "none_declared",
       criminalCasesPage: 2,
       criminalCases: [],
+      details: null,
       reviewStatus: "unreviewed",
       ...overrides,
     });

@@ -15,6 +15,7 @@ import type {
 } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { AffidavitDetails } from "../../components/affidavit-details.tsx";
 import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
 import { ReportPhotoForm } from "../../components/report-photo-form.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
@@ -313,6 +314,17 @@ function AffidavitBlock({
             notRead
           )}
         </p>
+      )}
+      {affidavit.details === null ? null : (
+        <AffidavitDetails
+          details={affidavit.details}
+          summary={{
+            assets: affidavit.assets?.rupees ?? null,
+            loans: affidavit.liabilities?.rupees ?? null,
+          }}
+          document={affidavit.document}
+          locale={locale}
+        />
       )}
       <p>
         <SourceLink source={affidavit.document}>{L.affidavitPdf}</SourceLink>

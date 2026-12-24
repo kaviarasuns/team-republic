@@ -441,6 +441,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
                 educationPage: t.affidavit.educationPage,
                 criminalCasesStatus: t.affidavit.criminalCasesStatus,
                 criminalCasesPage: t.affidavit.criminalCasesPage,
+                details: t.affidavit.details,
                 reviewStatus: t.affidavit.reviewStatus,
                 downloadUrl: affidavitSource.downloadUrl,
                 sourceDocumentId: affidavitSource.id,
@@ -485,6 +486,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             criminalCasesStatus: row.criminalCasesStatus,
             criminalCasesPage: row.criminalCasesPage,
             criminalCases: cases,
+            details: row.details,
             reviewStatus: row.reviewStatus,
           };
         }),

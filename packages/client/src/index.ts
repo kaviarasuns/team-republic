@@ -1,3 +1,4 @@
+export * from "./affidavit-details.ts";
 export * from "./atoms.ts";
 export * from "./election-map.ts";
 export * from "./i18n.ts";

@@ -1,3 +1,4 @@
+import type { AffidavitDetails } from "@team-republic/contracts";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -316,6 +317,7 @@ export const affidavit = pgTable(
       .notNull()
       .default("unread"),
     criminalCasesPage: integer("criminal_cases_page"),
+    details: jsonb("details").$type<AffidavitDetails>(),
     origin: text("origin", { enum: ["parser", "staff", "model"] })
       .notNull()
       .default("parser"),

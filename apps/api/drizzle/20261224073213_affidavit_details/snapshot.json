@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0d7ade45-1e21-4742-a5cc-e7d8ca7d5c29",
+  "prevIds": [
+    "4310fa73-0f1a-45bd-8ae8-781e73edae00"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affidavit",
+        "details"
+      ],
+      "writes": [
+        "s|col|public.affidavit.details",
+        "n|col|public.affidavit.details",
+        "e|col|public.affidavit.details"
+      ],
+      "reads": [
+        "n|tbl|public.affidavit",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affidavit",
+        "name": "details",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

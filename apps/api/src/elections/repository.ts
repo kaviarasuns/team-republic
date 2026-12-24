@@ -1,4 +1,4 @@
-import type { Reservation } from "@team-republic/contracts";
+import type { AffidavitDetails, Reservation } from "@team-republic/contracts";
 import { Context, type Effect } from "effect";
 
 export interface SourceRow {
@@ -77,6 +77,7 @@ export interface AffidavitRow {
     readonly status: "pending" | "convicted";
     readonly page: number;
   }>;
+  readonly details: AffidavitDetails | null;
   readonly reviewStatus: "unreviewed" | "verified";
 }
 
