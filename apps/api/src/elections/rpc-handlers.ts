@@ -21,6 +21,7 @@ import {
   type PhotoId,
   PhotoNotFound,
   type SeatHolder,
+  type SeatVacancy,
   type SourceDocumentId,
   type SourceRef,
 } from "@team-republic/contracts";
@@ -46,6 +47,7 @@ import {
   type PartyRow,
   type SegmentRow,
   type SourceRow,
+  type VacancyRow,
 } from "./repository.ts";
 import { constituencyTotal, margin, voteShare } from "./result-math.ts";
 
@@ -175,6 +177,7 @@ const choosePhotos = (
 const toOutcome = (
   constituency: ConstituencyRow,
   rows: ReadonlyArray<CandidacyRow>,
+  isVacant: boolean,
 ): ConstituencyOutcome => {
   const total = constituencyTotal(rows, constituency.notaVotes);
   const gap = margin(rows);
@@ -195,6 +198,7 @@ const toOutcome = (
     totalVotes: total,
     margin: gap,
     marginShare: gap === null ? null : voteShare(gap, total),
+    isVacant,
   };
 };
 
@@ -223,6 +227,27 @@ const seatHolder = (
         party: sitting.partyAbbreviation,
         electedIn: null,
         candidateId: null,
+      };
+};
+
+const vacancyOf = (
+  election: ElectionRow,
+  constituency: ConstituencyRow,
+  vacancies: ReadonlyArray<VacancyRow>,
+): SeatVacancy | null => {
+  const term = election.termElectionId ?? election.id;
+  const vacancy = vacancies.find(
+    (row) => row.termElectionId === term && row.constituencyNumber === constituency.number,
+  );
+  return vacancy === undefined
+    ? null
+    : {
+        member: vacancy.memberEn,
+        reason: vacancy.reason,
+        check: {
+          checkedAt: vacancy.checkedAt.toISOString(),
+          source: toSourceRef(vacancy.source),
+        },
       };
 };
 
@@ -354,6 +379,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           margin: margin(rows),
           source: toSourceRef(constituency.source),
           laterByeElections: yield* laterByeElections(election, constituency),
+          vacancy: vacancyOf(election, constituency, yield* repo.listVacancies),
         };
       });
 
@@ -382,10 +408,11 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
       GetElectionMap: ({ electionId }) =>
         Effect.gen(function* () {
           const election = yield* resolveElection(electionId);
-          const [constituencies, candidacies, seatTotals] = yield* Effect.all([
+          const [constituencies, candidacies, seatTotals, vacancies] = yield* Effect.all([
             repo.listConstituencies(election.id),
             repo.listElectionCandidacies(election.id),
             repo.partySeatTotals,
+            repo.listVacancies,
           ]);
           const byConstituency = new Map<string, CandidacyRow[]>();
           for (const row of candidacies) {
@@ -398,7 +425,11 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             constituencies: [...constituencies]
               .sort((a, b) => a.number - b.number)
               .map((constituency) =>
-                toOutcome(constituency, byConstituency.get(constituency.id) ?? []),
+                toOutcome(
+                  constituency,
+                  byConstituency.get(constituency.id) ?? [],
+                  vacancyOf(election, constituency, vacancies) !== null,
+                ),
               ),
             partySeatTotals: [...seatTotals]
               .sort(

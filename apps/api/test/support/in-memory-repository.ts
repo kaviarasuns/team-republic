@@ -11,12 +11,14 @@ import {
   ElectionRepository,
   type ParliamentMemberRow,
   type SegmentRow,
+  type VacancyRow,
 } from "../../src/elections/repository.ts";
 
 export interface InMemoryData {
   readonly elections: ReadonlyArray<ElectionRow>;
   readonly constituencies: ReadonlyArray<ConstituencyRow>;
   readonly candidacies: ReadonlyArray<CandidacyRow>;
+  readonly vacancies?: ReadonlyArray<VacancyRow>;
   readonly members?: ReadonlyArray<ParliamentMemberRow>;
   readonly segments?: ReadonlyMap<string, ReadonlyArray<SegmentRow>>;
   readonly affidavits?: ReadonlyMap<string, AffidavitRow>;
@@ -135,6 +137,7 @@ const electionRepository = (data: InMemoryData) =>
         }),
       listCandidaciesForCandidate: (candidateId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.candidateId === candidateId)),
+      listVacancies: Effect.sync(() => data.vacancies ?? []),
       lokSabhaElection: Effect.sync(
         () => data.elections.find((e) => e.house === "lok_sabha") ?? null,
       ),

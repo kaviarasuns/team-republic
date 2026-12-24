@@ -89,6 +89,7 @@
 - Copyright: the Parliament Digital Library policy (https://eparlib.sansad.in/help/copyright-policy.jsp) reportedly allows reproduction without formal permission for non-commercial research, private study, criticism/review and news reporting with attribution, with prior permission needed otherwise. Copyright is held by the LS Secretariat. **[UNVERIFIED]**: the page timed out; this comes from a search summary.
 
 ### 10. Tamil Nadu Legislative Assembly
+- `vacancies:check` reads the vacancy notices on https://assembly.tn.gov.in/17thassembly/members.php (checked 24 Dec 2026: 234 rows, six vacant, all matching our stored winners). The page also prints members' addresses and phone numbers, which are never stored (ADR 0015). https://assembly.tn.gov.in/17thassembly_members.php is out of date and not used. Footer: "Contents owned and updated by Tamil Nadu Legislative Assembly"; reuse terms [UNVERIFIED].
 - Official site: https://assembly.tn.gov.in/ (contact page lists Questions sections: https://assembly.tn.gov.in/office/contact.php)
 - NeVA (National e-Vidhan) portal for TNLA, showing the 17th Assembly first session (11 May–8 Sep 2026): https://tnla.neva.gov.in/
 - Digital repository (DSpace) for historical proceedings/questions/bills: https://www.tnlasdigital.tn.gov.in/jspui/

@@ -11,6 +11,7 @@ import {
   type ConstituencyRow,
   ElectionRepository,
   type SegmentRow,
+  type SourceRow,
 } from "./repository.ts";
 
 const candidacyColumns = {
@@ -80,6 +81,16 @@ const toCandidacyRow = (r: CandidacySelect): CandidacyRow => ({
     row: r.row,
     page: r.page,
   },
+});
+
+const toDocumentSource = (document: typeof t.sourceDocument.$inferSelect): SourceRow => ({
+  sourceDocumentId: document.id,
+  publisher: document.publisher,
+  title: document.title,
+  landingUrl: document.landingUrl,
+  sheet: null,
+  row: null,
+  page: null,
 });
 
 const electionColumns = {
@@ -304,6 +315,24 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             ).pipe(Effect.map((rows) => rows.map(toCandidacyRow)))
           : Effect.succeed([]),
 
+      listVacancies: run(
+        db
+          .select({ vacancy: t.assemblyVacancy, document: t.sourceDocument })
+          .from(t.assemblyVacancy)
+          .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.assemblyVacancy.sourceDocumentId)),
+      ).pipe(
+        Effect.map((rows) =>
+          rows.map(({ vacancy, document }) => ({
+            termElectionId: vacancy.termElectionId,
+            constituencyNumber: vacancy.constituencyNumber,
+            memberEn: vacancy.memberEn,
+            reason: vacancy.reason,
+            checkedAt: vacancy.checkedAt,
+            source: toDocumentSource(document),
+          })),
+        ),
+      ),
+
       lokSabhaElection: run(
         db.select(electionColumns).from(t.election).where(eq(t.election.id, LOK_SABHA_ELECTION.id)),
       ).pipe(Effect.map((rows) => rows[0] ?? null)),
@@ -328,15 +357,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             status: member.status,
             isElectionWinner: member.isElectionWinner,
             checkedAt: member.checkedAt,
-            source: {
-              sourceDocumentId: document.id,
-              publisher: document.publisher,
-              title: document.title,
-              landingUrl: document.landingUrl,
-              sheet: null,
-              row: null,
-              page: null,
-            },
+            source: toDocumentSource(document),
           })),
         ),
       ),

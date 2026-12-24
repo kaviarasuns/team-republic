@@ -13,6 +13,7 @@
     "ingest:tn": "node --env-file-if-exists=../../.env src/ingest/tn-assembly.ts",
     "ingest:lok-sabha": "node --env-file-if-exists=../../.env src/lok-sabha/import-eci.ts",
     "mps:check": "node --env-file-if-exists=../../.env src/lok-sabha/check-parliament.ts",
+    "vacancies:check": "node --env-file-if-exists=../../.env src/assembly/check-vacancies.ts",
     "photos:eci": "node --env-file-if-exists=../../.env src/photos/import-eci.ts",
     "photos:commons": "node --env-file-if-exists=../../.env src/photos/import-commons.ts",
     "photos:add": "node --env-file-if-exists=../../.env src/photos/add-photo.ts",

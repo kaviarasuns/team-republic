@@ -1,12 +1,18 @@
 import { LegendList } from "@legendapp/list/react-native";
 import {
   constituencyResultAtom,
+  formatDate,
   formatNumber,
   formatPercent,
   labels,
   partyText,
 } from "@team-republic/client";
-import type { ConstituencyId, LaterByeElection, ResultRow } from "@team-republic/contracts";
+import type {
+  ConstituencyId,
+  LaterByeElection,
+  ResultRow,
+  SeatVacancy,
+} from "@team-republic/contracts";
 import { Link, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -88,11 +94,38 @@ const CandidateRow = ({
   </View>
 );
 
+const VacancyNotice = ({
+  vacancy,
+  locale,
+}: {
+  readonly vacancy: SeatVacancy;
+  readonly locale: "en" | "ta";
+}) => {
+  const L = labels[locale];
+  const checked = L.vacancyChecked(formatDate(vacancy.check.checkedAt, locale));
+  return (
+    <View className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
+      <Text className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+        {L.seatIsVacant(vacancy.member, vacancy.reason)}
+      </Text>
+      <SourceLink
+        accessibilityLabel={checked}
+        className="mt-1 text-xs text-neutral-700 underline dark:text-neutral-300"
+        source={vacancy.check.source}
+      >
+        {checked}
+      </SourceLink>
+    </View>
+  );
+};
+
 const LaterByeElections = ({
   entries,
+  isVacant,
   locale,
 }: {
   readonly entries: ReadonlyArray<LaterByeElection>;
+  readonly isVacant: boolean;
   readonly locale: "en" | "ta";
 }) => {
   const L = labels[locale];
@@ -115,7 +148,7 @@ const LaterByeElections = ({
                     ? L.independent
                     : partyText(entry.winner.party, locale)
                 })`
-          }${index === entries.length - 1 && entry.winner !== null ? ` · ${L.restOfTermMember}` : ""}`}
+          }${!isVacant && index === entries.length - 1 && entry.winner !== null ? ` · ${L.restOfTermMember}` : ""}`}
         </Link>
       ))}
     </View>
@@ -183,8 +216,15 @@ export default function ConstituencyResultScreen() {
                   <Text className="mt-1 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
                     {displayName(data.constituency.name, locale)}
                   </Text>
+                  {data.vacancy !== null ? (
+                    <VacancyNotice vacancy={data.vacancy} locale={locale} />
+                  ) : null}
                   {data.laterByeElections.length > 0 ? (
-                    <LaterByeElections entries={data.laterByeElections} locale={locale} />
+                    <LaterByeElections
+                      isVacant={data.vacancy !== null}
+                      entries={data.laterByeElections}
+                      locale={locale}
+                    />
                   ) : null}
                 </View>
               }

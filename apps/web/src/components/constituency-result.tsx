@@ -1,10 +1,18 @@
-import { formatNumber, formatPercent, labels, type Locale, partyText } from "@team-republic/client";
+import {
+  formatDate,
+  formatNumber,
+  formatPercent,
+  labels,
+  type Locale,
+  partyText,
+} from "@team-republic/client";
 import type {
   ConstituencyResult,
   ConstituencySummary,
   Election,
   LaterByeElection,
   ResultRow,
+  SeatVacancy,
 } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
 import { displayName } from "../lib/names.ts";
@@ -78,8 +86,13 @@ export function ConstituencyResultBody({
 
   return (
     <div className="mt-5">
+      {data.vacancy !== null ? <VacancyNotice vacancy={data.vacancy} locale={locale} /> : null}
       {data.laterByeElections.length > 0 ? (
-        <LaterByeElections entries={data.laterByeElections} locale={locale} />
+        <LaterByeElections
+          entries={data.laterByeElections}
+          isVacant={data.vacancy !== null}
+          locale={locale}
+        />
       ) : null}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-black/[0.07] shadow-card sm:grid-cols-3">
         <div className="col-span-2 min-w-0 bg-white px-3.5 py-3 sm:col-span-1">
@@ -138,19 +151,35 @@ export function ConstituencyResultBody({
   );
 }
 
+const noticeBox =
+  "mb-5 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-neutral-900 shadow-[0_0_0_1px_rgb(217_119_6/0.3)]";
+
+function VacancyNotice({ vacancy, locale }: { vacancy: SeatVacancy; locale: Locale }) {
+  const L = labels[locale];
+  return (
+    <section aria-label={L.vacantTag} className={noticeBox}>
+      <p className="font-medium">{L.seatIsVacant(vacancy.member, vacancy.reason)}</p>
+      <p className="mt-1 text-xs text-neutral-700">
+        <SourceLink source={vacancy.check.source} className={numberLink}>
+          {L.vacancyChecked(formatDate(vacancy.check.checkedAt, locale))}
+        </SourceLink>
+      </p>
+    </section>
+  );
+}
+
 function LaterByeElections({
   entries,
+  isVacant,
   locale,
 }: {
   entries: ReadonlyArray<LaterByeElection>;
+  isVacant: boolean;
   locale: Locale;
 }) {
   const L = labels[locale];
   return (
-    <section
-      aria-label={L.byeElection}
-      className="mb-5 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-neutral-900 shadow-[0_0_0_1px_rgb(217_119_6/0.3)]"
-    >
+    <section aria-label={L.byeElection} className={noticeBox}>
       <p>{L.replacedByByeElection}</p>
       <ul className="mt-2 space-y-1">
         {entries.map((entry, index) => (
@@ -175,7 +204,7 @@ function LaterByeElections({
                 {")"}
               </>
             )}
-            {index === entries.length - 1 && entry.winner !== null ? (
+            {!isVacant && index === entries.length - 1 && entry.winner !== null ? (
               <span className="ml-2 inline-block rounded px-1.5 py-px text-[11px] font-semibold text-neutral-800 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.3)]">
                 {L.restOfTermMember}
               </span>

@@ -80,6 +80,15 @@ export interface AffidavitRow {
   readonly reviewStatus: "unreviewed" | "verified";
 }
 
+export interface VacancyRow {
+  readonly termElectionId: string;
+  readonly constituencyNumber: number;
+  readonly memberEn: string;
+  readonly reason: "resigned" | "died" | "disqualified" | "other";
+  readonly checkedAt: Date;
+  readonly source: SourceRow;
+}
+
 export interface ParliamentMemberRow {
   readonly constituencyNumber: number;
   readonly nameEn: string;
@@ -134,6 +143,7 @@ export class ElectionRepository extends Context.Service<
     readonly listCandidaciesForCandidate: (
       candidateId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;
+    readonly listVacancies: Effect.Effect<ReadonlyArray<VacancyRow>>;
     readonly lokSabhaElection: Effect.Effect<ElectionRow | null>;
     readonly listParliamentMembers: Effect.Effect<ReadonlyArray<ParliamentMemberRow>>;
     readonly findLokSabhaSeatOf: (acNumber: number) => Effect.Effect<ConstituencyRow | null>;

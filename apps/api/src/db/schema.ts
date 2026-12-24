@@ -257,6 +257,23 @@ export const assemblySegmentVote = pgTable(
   ],
 );
 
+export const assemblyVacancy = pgTable(
+  "assembly_vacancy",
+  {
+    termElectionId: text("term_election_id")
+      .notNull()
+      .references(() => election.id),
+    constituencyNumber: integer("constituency_number").notNull(),
+    memberEn: text("member_en").notNull(),
+    reason: text("reason", { enum: ["resigned", "died", "disqualified", "other"] }).notNull(),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+    sourceDocumentId: uuid("source_document_id")
+      .notNull()
+      .references(() => sourceDocument.id),
+  },
+  (t) => [primaryKey({ columns: [t.termElectionId, t.constituencyNumber] })],
+);
+
 export const parliamentMember = pgTable(
   "parliament_member",
   {

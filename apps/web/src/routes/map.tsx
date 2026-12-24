@@ -24,6 +24,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ElectionMap, type SeatHover } from "../components/election-map.tsx";
+import { VacantTag } from "../components/vacant-tag.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { BOUNDARIES_CREDIT, loadBoundaries, type SeatCollection } from "../lib/boundaries.ts";
 import { useLocale } from "../lib/locale.tsx";
@@ -341,8 +342,9 @@ function SeatCard({ outcome, locale }: { outcome: ConstituencyOutcome | null; lo
         {formatNumber(constituency.number, locale)}
         {reservation !== null ? ` · ${L.reserved[reservation]}` : ""}
       </p>
-      <h2 className="text-lg font-semibold text-neutral-900">
+      <h2 className="flex items-center gap-2 text-lg font-semibold text-neutral-900">
         {displayName(constituency.name, locale)}
+        {outcome.isVacant ? <VacantTag locale={locale} /> : null}
       </h2>
       {winner === null ? (
         <p className="mt-1 text-sm text-neutral-700">{L.noResult}</p>
