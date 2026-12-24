@@ -506,6 +506,16 @@ describe("ElectionRpcs", () => {
         winner("b24-6", "tn-be-2024-07-ac006", "Other Seat Winner"),
         winner("b19-5", "tn-be-2019-04-ac005", "Earlier Term Winner"),
       ],
+      vacancies: [
+        {
+          termElectionId: "g-2021",
+          constituencyNumber: 6,
+          memberEn: "Other Seat Winner",
+          reason: "resigned",
+          checkedAt: new Date("2026-12-24T00:00:00Z"),
+          source,
+        },
+      ],
     };
     const runWith = <A, E>(
       f: (client: Effect.Success<ReturnType<typeof makeClient>>) => Effect.Effect<A, E>,
@@ -536,6 +546,27 @@ describe("ElectionRpcs", () => {
           abbreviation: null,
           name: { en: "Name Only Party", ta: null },
         });
+      }),
+    );
+
+    it.effect("marks a vacant seat in its own term only", () =>
+      Effect.gen(function* () {
+        const vacancyOf = (constituencyId: string) =>
+          runWith((client) =>
+            client.GetConstituencyResult({ constituencyId: constituencyId as ConstituencyId }),
+          ).pipe(Effect.map(({ vacancy }) => vacancy));
+        expect(yield* vacancyOf("b24-6")).toMatchObject({
+          member: "Other Seat Winner",
+          reason: "resigned",
+          check: { checkedAt: "2026-12-24T00:00:00.000Z" },
+        });
+        expect(yield* vacancyOf("b25-5")).toBeNull();
+        const seatsOf = (electionId: string) =>
+          runWith((client) => client.GetElectionMap({ electionId: electionId as ElectionId })).pipe(
+            Effect.map((map) => map.constituencies.map((seat) => seat.isVacant)),
+          );
+        expect(yield* seatsOf("tn-be-2024-07-ac006")).toEqual([true]);
+        expect(yield* seatsOf("tn-be-2019-04-ac005")).toEqual([false]);
       }),
     );
 

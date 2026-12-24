@@ -114,6 +114,19 @@ export const LaterByeElection = Schema.Struct({
 });
 export type LaterByeElection = typeof LaterByeElection.Type;
 
+export const MemberListCheck = Schema.Struct({
+  checkedAt: Schema.String,
+  source: SourceRef,
+});
+export type MemberListCheck = typeof MemberListCheck.Type;
+
+export const SeatVacancy = Schema.Struct({
+  member: Schema.String,
+  reason: Schema.Literals(["resigned", "died", "other"]),
+  check: MemberListCheck,
+});
+export type SeatVacancy = typeof SeatVacancy.Type;
+
 export const ConstituencyResult = Schema.Struct({
   election: Election,
   constituency: ConstituencySummary,
@@ -123,6 +136,7 @@ export const ConstituencyResult = Schema.Struct({
   margin: Schema.NullOr(Schema.Number),
   source: SourceRef,
   laterByeElections: Schema.Array(LaterByeElection),
+  vacancy: Schema.NullOr(SeatVacancy),
 });
 export type ConstituencyResult = typeof ConstituencyResult.Type;
 
@@ -144,12 +158,6 @@ export const MpSeat = Schema.Struct({
   mp: SeatHolder,
 });
 export type MpSeat = typeof MpSeat.Type;
-
-export const MemberListCheck = Schema.Struct({
-  checkedAt: Schema.String,
-  source: SourceRef,
-});
-export type MemberListCheck = typeof MemberListCheck.Type;
 
 export const MpList = Schema.Struct({
   election: Election,
@@ -215,6 +223,7 @@ export const ConstituencyOutcome = Schema.Struct({
   totalVotes: Schema.Number,
   margin: Schema.NullOr(Schema.Number),
   marginShare: Schema.NullOr(Schema.Number),
+  isVacant: Schema.Boolean,
 });
 export type ConstituencyOutcome = typeof ConstituencyOutcome.Type;
 

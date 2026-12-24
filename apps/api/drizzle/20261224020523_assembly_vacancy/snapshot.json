@@ -1,0 +1,237 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4310fa73-0f1a-45bd-8ae8-781e73edae00",
+  "prevIds": [
+    "b60e924a-7c7f-455c-99be-4ed5c46a8bc2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_vacancy"
+      ],
+      "writes": [
+        "s|tbl|public.assembly_vacancy",
+        "n|tbl|public.assembly_vacancy",
+        "e|tbl|public.assembly_vacancy",
+        "n|rel|public.assembly_vacancy",
+        "n|type|public.assembly_vacancy",
+        "n|rel|public.assembly_vacancy_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_vacancy"
+      ],
+      "writes": [
+        "s|fk|public.assembly_vacancy.assembly_vacancy_term_election_id_election_id_fkey",
+        "n|fk|public.assembly_vacancy.assembly_vacancy_term_election_id_election_id_fkey",
+        "e|fk|public.assembly_vacancy.assembly_vacancy_term_election_id_election_id_fkey",
+        "n|con|public.assembly_vacancy.assembly_vacancy_term_election_id_election_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_vacancy",
+        "n|sch|public",
+        "n|tbl|public.election",
+        "n|sch|public",
+        "n|col|public.assembly_vacancy.term_election_id",
+        "n|col|public.election.id",
+        "e|uniqueness|public.election.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_vacancy"
+      ],
+      "writes": [
+        "s|fk|public.assembly_vacancy.assembly_vacancy_source_document_id_source_document_id_fkey",
+        "n|fk|public.assembly_vacancy.assembly_vacancy_source_document_id_source_document_id_fkey",
+        "e|fk|public.assembly_vacancy.assembly_vacancy_source_document_id_source_document_id_fkey",
+        "n|con|public.assembly_vacancy.assembly_vacancy_source_document_id_source_document_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_vacancy",
+        "n|sch|public",
+        "n|tbl|public.source_document",
+        "n|sch|public",
+        "n|col|public.assembly_vacancy.source_document_id",
+        "n|col|public.source_document.id",
+        "e|uniqueness|public.source_document.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assembly_vacancy",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "term_election_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "constituency_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "member_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "checked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "source_document_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "assembly_vacancy_term_election_id_election_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "term_election_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "election",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "assembly_vacancy_source_document_id_source_document_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_document_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "source_document",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_vacancy",
+        "name": "assembly_vacancy_pkey",
+        "columns": [
+          "term_election_id",
+          "constituency_number"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -28,6 +28,7 @@ import {
   type ReactNode,
 } from "react";
 import { SeatPanel } from "../components/seat-panel.tsx";
+import { VacantTag } from "../components/vacant-tag.tsx";
 import { YearPicker } from "../components/year-picker.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import {
@@ -562,6 +563,7 @@ function SeatRow({
           {reservation}
         </span>
       ) : null}
+      {outcome.isVacant ? <VacantTag locale={locale} /> : null}
       {winner !== null ? (
         <span
           className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-500"
@@ -579,7 +581,7 @@ function SeatRow({
               ? L.independentShort
               : (winner.party.abbreviation ?? displayName(winner.party.name, locale))}
           </span>
-          {winner.symbol !== null ? <SymbolMark name={winner.symbol} /> : null}
+          {winner.symbol !== null && !outcome.isVacant ? <SymbolMark name={winner.symbol} /> : null}
         </span>
       ) : null}
     </Link>

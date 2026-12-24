@@ -7,9 +7,9 @@ import * as t from "../db/schema.ts";
 import { parseSync } from "../ingest/eci-files.ts";
 import { STATE_CODE, STATE_NAME } from "../ingest/elections.ts";
 import { IngestError } from "../ingest/errors.ts";
+import { storeExtract } from "../ingest/extract-document.ts";
 import { fetchBytes } from "../photos/fetch.ts";
-import { sha256Of } from "../photos/store-photo.ts";
-import { ObjectStorage, ObjectStorageLive } from "../storage/object-storage.ts";
+import { ObjectStorageLive } from "../storage/object-storage.ts";
 import { LOK_SABHA_ELECTION, LOK_SABHA_SEATS } from "./election.ts";
 import { matchMembers, readMemberList, SITTING } from "./parliament.ts";
 
@@ -29,7 +29,6 @@ const toIngestError = (cause: unknown) =>
 
 export const checkParliament = Effect.gen(function* () {
   const db = yield* Database;
-  const storage = yield* ObjectStorage;
   const seats = yield* db
     .select({
       number: t.constituency.number,
@@ -64,56 +63,30 @@ export const checkParliament = Effect.gen(function* () {
     ),
   );
 
-  const kept = new TextEncoder().encode(
-    `${JSON.stringify(
-      [...members]
-        .sort(
-          (a, b) => a.constituencyNumber - b.constituencyNumber || a.memberNumber - b.memberNumber,
-        )
-        .map(({ memberNumber, name, party, constituency, status }) => ({
-          memberNumber,
-          name,
-          party,
-          constituency,
-          status,
-        })),
-      null,
-      2,
-    )}\n`,
-  );
-  const sha256 = sha256Of(kept);
-  const storageKey = `parliament/tn-ls${LOK_SABHA_ELECTION.lokSabha}/${sha256}.json`;
-  yield* Effect.gen(function* () {
-    if (yield* storage.exists(storageKey)) return;
-    yield* storage.put({ key: storageKey, body: kept, contentType: "application/json", sha256 });
-  }).pipe(
-    Effect.mapError(
-      (error) => new IngestError({ message: `archive ${error.key}: ${String(error.cause)}` }),
-    ),
-  );
+  const sourceDocumentId = yield* storeExtract({
+    publisher: PUBLISHER,
+    title: `Members of the ${LOK_SABHA_ELECTION.lokSabha}th Lok Sabha, ${STATE_NAME}`,
+    landingUrl: LANDING_URL,
+    downloadUrl: LIST_URL,
+    fileName: `lok-sabha-${LOK_SABHA_ELECTION.lokSabha}-tamil-nadu.json`,
+    folder: `parliament/tn-ls${LOK_SABHA_ELECTION.lokSabha}`,
+    licenceNote: LICENCE_NOTE,
+    retrievedAt: checkedAt,
+    kept: [...members]
+      .sort(
+        (a, b) => a.constituencyNumber - b.constituencyNumber || a.memberNumber - b.memberNumber,
+      )
+      .map(({ memberNumber, name, party, constituency, status }) => ({
+        memberNumber,
+        name,
+        party,
+        constituency,
+        status,
+      })),
+  });
 
   yield* db.transaction((tx) =>
     Effect.gen(function* () {
-      const document = {
-        publisher: PUBLISHER,
-        title: `Members of the ${LOK_SABHA_ELECTION.lokSabha}th Lok Sabha, ${STATE_NAME}`,
-        landingUrl: LANDING_URL,
-        downloadUrl: LIST_URL,
-        fileName: `lok-sabha-${LOK_SABHA_ELECTION.lokSabha}-tamil-nadu.json`,
-        mediaType: "application/json",
-        byteSize: kept.byteLength,
-        storageKey,
-        licenceNote: LICENCE_NOTE,
-        retrievedAt: checkedAt,
-      };
-      const [source] = yield* tx
-        .insert(t.sourceDocument)
-        .values({ ...document, sha256 })
-        .onConflictDoUpdate({ target: t.sourceDocument.sha256, set: document })
-        .returning({ id: t.sourceDocument.id });
-      if (source === undefined) {
-        return yield* new IngestError({ message: "source document upsert returned no row" });
-      }
       yield* tx
         .delete(t.parliamentMember)
         .where(
@@ -133,7 +106,7 @@ export const checkParliament = Effect.gen(function* () {
           status: member.status,
           isElectionWinner: member.isElectionWinner,
           checkedAt,
-          sourceDocumentId: source.id,
+          sourceDocumentId,
         })),
       );
     }),

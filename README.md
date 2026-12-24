@@ -127,6 +127,8 @@ pnpm --filter @team-republic/api mps:check          # who holds each seat today,
 
 `mps:check` needs the results first. Until it has run, the pages say the MP is not checked yet.
 
+**Vacant Assembly seats.** `pnpm --filter @team-republic/api vacancies:check` marks the seats that the Assembly's members page lists as vacant (ADR 0015). It needs `tn-ae-2026` and its bye-elections first. Run it weekly, with `mps:check`.
+
 **Not loaded yet.**
 
 - Bye-elections before 2021. ECI's bye-election index covers 1996 onward (plus a 1952–1995 Excel file); only the TN index cards from 2023 on are configured.

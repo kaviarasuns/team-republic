@@ -1,4 +1,4 @@
-import type { LocalizedName, Party } from "@team-republic/contracts";
+import type { LocalizedName, Party, SeatVacancy } from "@team-republic/contracts";
 
 export type Locale = "en" | "ta";
 
@@ -123,6 +123,15 @@ export const labels = {
     stepHint: "Use ↑ and ↓ to move between constituencies",
     positionOf: (index: string, total: string) => `${index} of ${total}`,
     independentShort: "IND",
+    vacantTag: "Vacant",
+    seatIsVacant: (member: string, reason: SeatVacancy["reason"]) =>
+      ({
+        resigned: `This seat is vacant. ${member} resigned.`,
+        died: `This seat is vacant. ${member} died.`,
+        other: `This seat is vacant. ${member} is no longer the member.`,
+      })[reason],
+    vacancyChecked: (date: string) =>
+      `From the Tamil Nadu Legislative Assembly's members page, checked on ${date}`,
     mps: "MPs",
     mpsIntro:
       "Tamil Nadu elects 39 members to the Lok Sabha. Each Lok Sabha constituency covers several Assembly constituencies.",
@@ -263,6 +272,15 @@ export const labels = {
     stepHint: "↑ ↓ விசைகளால் தொகுதிகளுக்கு இடையே நகரலாம்",
     positionOf: (index: string, total: string) => `${total} இல் ${index}`,
     independentShort: "சுயே",
+    vacantTag: "காலி",
+    seatIsVacant: (member: string, reason: SeatVacancy["reason"]) =>
+      ({
+        resigned: `இந்தத் தொகுதி காலியாக உள்ளது. ${member} பதவி விலகினார்.`,
+        died: `இந்தத் தொகுதி காலியாக உள்ளது. ${member} காலமானார்.`,
+        other: `இந்தத் தொகுதி காலியாக உள்ளது. ${member} இப்போது உறுப்பினர் இல்லை.`,
+      })[reason],
+    vacancyChecked: (date: string) =>
+      `தமிழ்நாடு சட்டமன்றத்தின் உறுப்பினர்கள் பக்கத்திலிருந்து; சரிபார்த்த நாள்: ${date}`,
     mps: "எம்.பி.க்கள்",
     mpsIntro:
       "தமிழ்நாடு மக்களவைக்கு 39 உறுப்பினர்களைத் தேர்ந்தெடுக்கிறது. ஒவ்வொரு மக்களவைத் தொகுதியும் பல சட்டமன்றத் தொகுதிகளைக் கொண்டது.",
