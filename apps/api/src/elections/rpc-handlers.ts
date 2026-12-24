@@ -1,5 +1,6 @@
 import {
   type Affidavit,
+  type AssemblySegment,
   type CandidateId,
   type CriminalCases,
   type CandidatePhoto,
@@ -13,16 +14,19 @@ import {
   type ElectionId,
   ElectionNotFound,
   ElectionRpcs,
+  type MemberListCheck,
   type Party,
   type PartyId,
   PHOTO_PATH_PREFIX,
   type PhotoId,
   PhotoNotFound,
+  type SeatHolder,
   type SourceDocumentId,
   type SourceRef,
 } from "@team-republic/contracts";
 import { Effect } from "effect";
 import { PhotoConfig } from "../config.ts";
+import { SITTING } from "../lok-sabha/parliament.ts";
 import { PhotoRepository } from "../photos/repository.ts";
 import {
   allOrNone,
@@ -37,7 +41,9 @@ import {
   type ConstituencyRow,
   type ElectionRow,
   ElectionRepository,
+  type ParliamentMemberRow,
   type PartyRow,
+  type SegmentRow,
   type SourceRow,
 } from "./repository.ts";
 import { constituencyTotal, margin, voteShare } from "./result-math.ts";
@@ -54,6 +60,7 @@ const toSourceRef = (source: SourceRow, page: number | null = source.page): Sour
 
 const toElection = (row: ElectionRow): Election => ({
   id: row.id as ElectionId,
+  house: row.house,
   kind: row.kind,
   year: row.year,
   name: { en: row.nameEn, ta: row.nameTa },
@@ -190,6 +197,75 @@ const toOutcome = (
   };
 };
 
+const seatHolder = (
+  election: ElectionRow,
+  constituency: ConstituencyRow,
+  winner: CandidacyRow | null,
+  members: ReadonlyArray<ParliamentMemberRow>,
+): SeatHolder => {
+  if (members.length === 0) return { status: "not_checked" };
+  const sitting = members.find(
+    (member) => member.constituencyNumber === constituency.number && member.status === SITTING,
+  );
+  if (sitting === undefined) return { status: "vacant" };
+  return sitting.isElectionWinner && winner !== null
+    ? {
+        status: "sitting",
+        name: { en: winner.candidateNameEn, ta: winner.candidateNameTa },
+        party: winner.party?.abbreviation ?? winner.party?.nameEn ?? null,
+        electedIn: election.year,
+        candidateId: winner.candidateId as CandidateId,
+      }
+    : {
+        status: "sitting",
+        name: { en: sitting.nameEn, ta: null },
+        party: sitting.partyAbbreviation,
+        electedIn: null,
+        candidateId: null,
+      };
+};
+
+const memberListCheck = (members: ReadonlyArray<ParliamentMemberRow>): MemberListCheck | null => {
+  const [first] = members;
+  return first === undefined
+    ? null
+    : { checkedAt: first.checkedAt.toISOString(), source: toSourceRef(first.source) };
+};
+
+const toSegment = (
+  segment: SegmentRow,
+  candidacies: ReadonlyArray<CandidacyRow>,
+  assemblySeats: ReadonlyArray<ConstituencyRow>,
+): ReadonlyArray<AssemblySegment> => {
+  const byId = new Map(candidacies.map((row) => [row.candidacyId, row]));
+  const [leader, runnerUp] = [...segment.votes]
+    .sort((a, b) => b.evmVotes - a.evmVotes)
+    .map((vote) => {
+      const row = vote.candidacyId === null ? undefined : byId.get(vote.candidacyId);
+      return {
+        candidateId: row === undefined ? null : (row.candidateId as CandidateId),
+        name: { en: vote.candidateNameEn, ta: row?.candidateNameTa ?? null },
+        party: toParty(row?.party ?? null),
+        votes: vote.evmVotes,
+      };
+    });
+  if (leader === undefined || runnerUp === undefined) return [];
+  const seat = assemblySeats.find((row) => row.number === segment.acNumber);
+  return [
+    {
+      number: segment.acNumber,
+      name:
+        seat === undefined
+          ? { en: segment.acNameEn, ta: null }
+          : { en: seat.nameEn, ta: seat.nameTa },
+      constituencyId: seat === undefined ? null : (seat.id as ConstituencyId),
+      leader,
+      runnerUp,
+      source: toSourceRef(segment.source),
+    },
+  ];
+};
+
 export const ElectionRpcsLive = ElectionRpcs.toLayer(
   Effect.gen(function* () {
     const repo = yield* ElectionRepository;
@@ -236,6 +312,42 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             };
           }),
         );
+      });
+
+    const constituencyResult = (constituencyId: ConstituencyId) =>
+      Effect.gen(function* () {
+        const constituency = yield* repo.findConstituency(constituencyId);
+        if (constituency === null) return yield* new ConstituencyNotFound({ constituencyId });
+        const election = yield* repo.findElection(constituency.electionId);
+        if (election === null) return yield* new ConstituencyNotFound({ constituencyId });
+        const rows = [...(yield* repo.listCandidacies(constituencyId))].sort(byRank);
+        const total = constituencyTotal(rows, constituency.notaVotes);
+        const candidacyIds = rows.map((row) => row.candidacyId);
+        const shown = allOrNone(
+          choosePhotos(candidacyIds, yield* photos.listForCandidacies(candidacyIds), policy),
+        );
+        return {
+          election: toElection(election),
+          constituency: toConstituency(constituency),
+          candidates: rows.map((row, index) => ({
+            candidateId: row.candidateId as CandidateId,
+            name: { en: row.candidateNameEn, ta: row.candidateNameTa },
+            party: toParty(row.party),
+            generalVotes: row.generalVotes,
+            postalVotes: row.postalVotes,
+            totalVotes: row.totalVotes,
+            voteShare: voteShare(row.totalVotes, total),
+            rank: row.rank,
+            isWinner: row.isWinner,
+            source: toSourceRef(row.source),
+            photo: toPhotoOrNull(shown[index]),
+          })),
+          notaVotes: constituency.notaVotes,
+          totalVotes: total,
+          margin: margin(rows),
+          source: toSourceRef(constituency.source),
+          laterByeElections: yield* laterByeElections(election, constituency),
+        };
       });
 
     return {
@@ -296,39 +408,97 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           };
         }),
 
-      GetConstituencyResult: ({ constituencyId }) =>
+      GetConstituencyResult: ({ constituencyId }) => constituencyResult(constituencyId),
+
+      ListMps: () =>
         Effect.gen(function* () {
-          const constituency = yield* repo.findConstituency(constituencyId);
-          if (constituency === null) return yield* new ConstituencyNotFound({ constituencyId });
-          const election = yield* repo.findElection(constituency.electionId);
-          if (election === null) return yield* new ConstituencyNotFound({ constituencyId });
-          const rows = [...(yield* repo.listCandidacies(constituencyId))].sort(byRank);
-          const total = constituencyTotal(rows, constituency.notaVotes);
-          const candidacyIds = rows.map((row) => row.candidacyId);
-          const shown = allOrNone(
-            choosePhotos(candidacyIds, yield* photos.listForCandidacies(candidacyIds), policy),
+          const election = yield* repo.lokSabhaElection;
+          if (election === null) {
+            return yield* new DataUnavailable({ message: "No Lok Sabha election is stored yet." });
+          }
+          const [constituencies, candidacies, members] = yield* Effect.all([
+            repo.listConstituencies(election.id),
+            repo.listElectionCandidacies(election.id),
+            repo.listParliamentMembers,
+          ]);
+          const winners = new Map(
+            candidacies.filter((row) => row.isWinner).map((row) => [row.constituencyId, row]),
           );
           return {
             election: toElection(election),
-            constituency: toConstituency(constituency),
-            candidates: rows.map((row, index) => ({
-              candidateId: row.candidateId as CandidateId,
-              name: { en: row.candidateNameEn, ta: row.candidateNameTa },
-              party: toParty(row.party),
-              generalVotes: row.generalVotes,
-              postalVotes: row.postalVotes,
-              totalVotes: row.totalVotes,
-              voteShare: voteShare(row.totalVotes, total),
-              rank: row.rank,
-              isWinner: row.isWinner,
-              source: toSourceRef(row.source),
-              photo: toPhotoOrNull(shown[index]),
-            })),
-            notaVotes: constituency.notaVotes,
-            totalVotes: total,
-            margin: margin(rows),
-            source: toSourceRef(constituency.source),
-            laterByeElections: yield* laterByeElections(election, constituency),
+            seats: [...constituencies]
+              .sort((a, b) => a.number - b.number)
+              .map((constituency) => ({
+                constituency: toConstituency(constituency),
+                mp: seatHolder(
+                  election,
+                  constituency,
+                  winners.get(constituency.id) ?? null,
+                  members,
+                ),
+              })),
+            check: memberListCheck(members),
+          };
+        }),
+
+      GetLokSabhaSeat: ({ constituencyId }) =>
+        Effect.gen(function* () {
+          const constituency = yield* repo.findConstituency(constituencyId);
+          const election = yield* repo.lokSabhaElection;
+          if (constituency === null || constituency.electionId !== election?.id) {
+            return yield* new ConstituencyNotFound({ constituencyId });
+          }
+          const [result, candidacies, members, segments, current] = yield* Effect.all([
+            constituencyResult(constituencyId),
+            repo.listCandidacies(constituencyId),
+            repo.listParliamentMembers,
+            repo.listSegments(constituencyId),
+            repo.latestGeneralElection,
+          ]);
+          const assemblySeats = current === null ? [] : yield* repo.listConstituencies(current.id);
+          return {
+            result,
+            mp: seatHolder(
+              election,
+              constituency,
+              candidacies.find((row) => row.isWinner) ?? null,
+              members,
+            ),
+            check: memberListCheck(members),
+            segments: segments.flatMap((segment) => toSegment(segment, candidacies, assemblySeats)),
+          };
+        }),
+
+      GetAssemblySeatMp: ({ constituencyId }) =>
+        Effect.gen(function* () {
+          const constituency = yield* repo.findConstituency(constituencyId);
+          if (constituency === null) return yield* new ConstituencyNotFound({ constituencyId });
+          const [own, current, lokSabha] = yield* Effect.all([
+            repo.findElection(constituency.electionId),
+            repo.latestGeneralElection,
+            repo.lokSabhaElection,
+          ]);
+          const isCurrentTerm =
+            current !== null && (own?.id === current.id || own?.termElectionId === current.id);
+          const seat =
+            isCurrentTerm && lokSabha !== null
+              ? yield* repo.findLokSabhaSeatOf(constituency.number)
+              : null;
+          if (seat === null || lokSabha === null) return { seat: null };
+          const [candidacies, members] = yield* Effect.all([
+            repo.listCandidacies(seat.id),
+            repo.listParliamentMembers,
+          ]);
+          return {
+            seat: {
+              constituency: toConstituency(seat),
+              mp: seatHolder(
+                lokSabha,
+                seat,
+                candidacies.find((row) => row.isWinner) ?? null,
+                members,
+              ),
+            },
           };
         }),
 

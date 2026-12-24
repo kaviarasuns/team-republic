@@ -13,6 +13,7 @@ export interface SourceRow {
 
 export interface ElectionRow {
   readonly id: string;
+  readonly house: "assembly" | "lok_sabha";
   readonly kind: "general" | "bye";
   readonly year: number;
   readonly termElectionId: string | null;
@@ -79,6 +80,27 @@ export interface AffidavitRow {
   readonly reviewStatus: "unreviewed" | "verified";
 }
 
+export interface ParliamentMemberRow {
+  readonly constituencyNumber: number;
+  readonly nameEn: string;
+  readonly partyAbbreviation: string;
+  readonly status: string;
+  readonly isElectionWinner: boolean;
+  readonly checkedAt: Date;
+  readonly source: SourceRow;
+}
+
+export interface SegmentRow {
+  readonly acNumber: number;
+  readonly acNameEn: string;
+  readonly source: SourceRow;
+  readonly votes: ReadonlyArray<{
+    readonly candidacyId: string | null;
+    readonly candidateNameEn: string;
+    readonly evmVotes: number;
+  }>;
+}
+
 export class ElectionRepository extends Context.Service<
   ElectionRepository,
   {
@@ -112,6 +134,10 @@ export class ElectionRepository extends Context.Service<
     readonly listCandidaciesForCandidate: (
       candidateId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;
+    readonly lokSabhaElection: Effect.Effect<ElectionRow | null>;
+    readonly listParliamentMembers: Effect.Effect<ReadonlyArray<ParliamentMemberRow>>;
+    readonly findLokSabhaSeatOf: (acNumber: number) => Effect.Effect<ConstituencyRow | null>;
+    readonly listSegments: (constituencyId: string) => Effect.Effect<ReadonlyArray<SegmentRow>>;
     readonly findAffidavit: (candidacyId: string) => Effect.Effect<AffidavitRow | null>;
   }
 >()("ElectionRepository") {}

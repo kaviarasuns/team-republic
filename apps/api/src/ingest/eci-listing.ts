@@ -56,9 +56,13 @@ const assertSingleSegment = (fileName: string) => {
 
 const isXlsx = (fileName: string): boolean => fileName.toLowerCase().endsWith(XLSX_SUFFIX);
 
+const isSpreadsheet = (fileName: string): boolean => /\.xlsx?$/i.test(fileName);
+
 const addReport = (reports: Map<string, ListedReport>, report: ListedReport) => {
   assertSingleSegment(report.fileName);
-  if (!isXlsx(report.fileName)) ingestFail(`ECI listing: ${report.fileName} is not an .xlsx file`);
+  if (!isSpreadsheet(report.fileName)) {
+    ingestFail(`ECI listing: ${report.fileName} is not an .xlsx or .xls file`);
+  }
   if (reports.has(report.title)) ingestFail(`ECI listing repeats the report ${report.title}`);
   reports.set(report.title, report);
 };

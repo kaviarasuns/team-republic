@@ -10,14 +10,14 @@ A politically neutral app for Indian election history and candidate information,
 - Paying: journalists and researchers (pro tools, exports, API).
 
 ## Problem it solves
-Two voter moments are both in v1. Before polling day, a voter checks the candidates. Through the year, a voter tracks the current MLA. v1 does not track the MP.
+Two voter moments are both in v1. Before polling day, a voter checks the candidates. Through the year, a voter tracks the current MLA. The website also names the MP.
 
 ## Differentiation (vs MyNeta/ADR, ECI, IndiaVotes, Lok Dhaba)
 _TBD._
 
 ## Features
 ### MVP
-v1 is the phone app for an everyday Tamil voter. It covers the Tamil Nadu Assembly only. It does not cover Lok Sabha.
+v1 is the phone app for an everyday Tamil voter. It covers the Tamil Nadu Assembly only. The website also shows the 39 MPs (see the 2026-12-24 decision).
 
 The voter can find a constituency, check the candidates before polling day, and see the sitting MLA for the rest of the year.
 
@@ -29,7 +29,8 @@ The voter can find a constituency, check the candidates before polling day, and 
 - A candidate profile shows family assets, family loans, education, and criminal cases from that candidate's affidavit PDF. The two amounts add up the candidate, the spouse, the Hindu undivided family and the dependants, so the labels say "family". It does not show an address, a phone number, a family PAN, or a signature.
 - Affidavit profiles cover elections on the ECI affidavit portal, which opened on 10 March 2019. An earlier election is included only where old.eci.gov.in still links the affidavit. v1 does not add an affidavit profile when neither site has the file.
 - Whether a card shows a plain case count or only the declared list is open question 6.
-- The constituency shows the sitting MLA. That person is the latest general-election winner, or the winner of a later bye-election in the ECI reports. v1 does not show the MP.
+- The constituency shows the sitting MLA. That person is the latest general-election winner, or the winner of a later bye-election in the ECI reports.
+- On the website, a seat in the current Assembly also names its sitting MP, and an MPs page lists the 39 Lok Sabha constituencies. Each has a page with the MP, the 2024 result and how each Assembly constituency inside it voted. The MP is checked against Parliament's list of members every week, and a seat nobody holds shows as vacant.
 - The app is in Tamil and in English. It stores a Tamil name and an English name for a candidate, a party, and a place when the government file contains that form. If the file has one language, that form is stored and the other name stays empty.
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
@@ -63,7 +64,7 @@ v1 reads a data.gov.in dataset only when `data-sources.md` lists that dataset un
 
 v1 leaves these out.
 
-- Lok Sabha results and MP pages.
+- Lok Sabha elections other than 2024, a Lok Sabha map, MPs' affidavits and photos, and MPs in the phone app.
 - Booth-level Form 20 views, exports, and an API.
 - Counting-day pages from results.eci.gov.in.
 - Candidate comparison, vote-swing maps, alliance history, a manifesto tracker, assembly attendance and questions, alerts, and shareable cards.
@@ -82,7 +83,7 @@ Decided 2026-12-23. No stage has a date yet.
 4. **Public launch.** The lawyer's answers (open questions 5, 8 and 13, and the favicon, which is also the app icon), then the app stores.
 5. **Before the next election.** Candidate lists before results exist, and screens that update by themselves when a result arrives. Both are on the v1 list above; they come after the public launch because they matter only when an election is near.
 6. **Paid tools.** Exports, an API and booth-level data for journalists and researchers.
-7. **Later.** Lok Sabha, candidate comparison and alerts.
+7. **Later.** The rest of Lok Sabha (older elections, a map, affidavits, the phone app), candidate comparison and alerts. The sitting MPs and the 2024 result came early, on the website (2026-12-24).
 
 ## Data sources
 See `data-sources.md`. Key finding: MyNeta/ADR and TCPD Lok Dhaba are non-commercial only; PRS terms are contradictory. Commercial-safe core: ECI XLSX statistical reports, data.gov.in (GODL), TN Form 20 PDFs, own affidavit parsing from ECI portal, DataMeet maps (CC BY 4.0).
@@ -131,7 +132,7 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 ## Open questions
 1. Who is the primary user?
 2. What's the one job they hire this app for?
-7. Should Lok Sabha Tamil Nadu results be V2 or later? **Resolved: deferred (see 2026-10-24 decision).**
+7. Should Lok Sabha Tamil Nadu results be V2 or later? **Resolved: the 39 sitting MPs and the 2024 result are on the website (see 2026-12-24 decision); the rest is later.**
 6. How to show criminal cases (strictly as declared vs plain count on cards)? User is thinking about it.
 3. Free/non-commercial or commercial? Decides whether MyNeta/TCPD data can be used.
 4. Seek written permission from ADR and TCPD? (not contacted yet)
@@ -170,3 +171,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-22: The deployment stays private for now, so the lawyer questions (5, 8, 13 and the favicon) do not block building the MVP. They still block a public launch.
 - 2026-12-23: The build order is the seven stages under Stages: cleanup, private beta, affidavits, public launch, pre-election features, paid tools, then Lok Sabha and the rest.
 - 2026-12-23: Seat names in Tamil come from the CEO's Tamil page that already gives the districts, for elections from 2011 on. The spelling is the CEO's, with two misprints corrected (ADR 0013). Seats in older elections, candidates and parties stay in English until a government source gives their Tamil names.
+- 2026-12-24: The website answers "Who is my MP?" now, ahead of stage 7. It shows the sitting MP, kept up to date against Parliament's list, with the party they were elected for. A voter reaches it from their Assembly seat or from an MPs page. Lok Sabha stays out of the election picker, because names such as Chidambaram belong to both an Assembly and a Lok Sabha constituency. MPs' work in Parliament (attendance, questions) waits for permission from the sources. Supersedes the 2026-10-24 decision for these pages only.

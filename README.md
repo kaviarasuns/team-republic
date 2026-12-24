@@ -118,6 +118,15 @@ When a stored party and a new file share a key but the full names differ (beyond
 
 **Districts.** The results files print no district. `pnpm --filter @team-republic/api districts:tn` stores each AC's district (English and Tamil) from the TN Chief Electoral Officer's AC-wise electors page (roll of 06.01.2025, 38 districts) after cross-checking it (ADR 0013). Elections from 2011 on show today's district, and the directory groups seats by it. The same page gives those seats their Tamil names. Run it after `pnpm db:seed`; it checks the stored reservations, and re-running replaces the table. Pass `--refresh` to download the pages again.
 
+**Lok Sabha.** The website names each current Assembly seat's MP and has a page for each of Tamil Nadu's 39 Lok Sabha constituencies (ADR 0014).
+
+```sh
+pnpm --filter @team-republic/api ingest:lok-sabha   # 2024 results, and votes by Assembly constituency
+pnpm --filter @team-republic/api mps:check          # who holds each seat today, from Parliament's list; run weekly
+```
+
+`mps:check` needs the results first. Until it has run, the pages say the MP is not checked yet.
+
 **Not loaded yet.**
 
 - Bye-elections before 2021. ECI's bye-election index covers 1996 onward (plus a 1952–1995 Excel file); only the TN index cards from 2023 on are configured.

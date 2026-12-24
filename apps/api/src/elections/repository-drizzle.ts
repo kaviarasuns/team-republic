@@ -4,8 +4,14 @@ import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { tamilSeatName } from "../districts/tamil-seat-name.ts";
-import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
-import { type CandidacyRow, type ConstituencyRow, ElectionRepository } from "./repository.ts";
+import { FIRST_ELECTION_ON_2008_BOUNDARIES, STATE_CODE } from "../ingest/elections.ts";
+import { LOK_SABHA_ELECTION } from "../lok-sabha/election.ts";
+import {
+  type CandidacyRow,
+  type ConstituencyRow,
+  ElectionRepository,
+  type SegmentRow,
+} from "./repository.ts";
 
 const candidacyColumns = {
   candidacyId: t.candidacy.id,
@@ -78,6 +84,7 @@ const toCandidacyRow = (r: CandidacySelect): CandidacyRow => ({
 
 const electionColumns = {
   id: t.election.id,
+  house: t.election.house,
   kind: t.election.kind,
   year: t.election.year,
   termElectionId: t.election.termElectionId,
@@ -134,6 +141,7 @@ const toConstituencyRow = (r: ConstituencySelect): ConstituencyRow => ({
 });
 
 const currentDistrict = and(
+  eq(t.election.house, "assembly"),
   eq(t.acDistrict.stateCode, t.election.stateCode),
   eq(t.acDistrict.acNumber, t.constituency.number),
   gte(t.election.year, t.acDistrict.fromElectionYear),
@@ -168,14 +176,18 @@ export const ElectionRepositoryDrizzle = Layer.effect(
 
     return ElectionRepository.of({
       listElections: run(
-        db.select(electionColumns).from(t.election).orderBy(desc(t.election.year), t.election.id),
+        db
+          .select(electionColumns)
+          .from(t.election)
+          .where(eq(t.election.house, "assembly"))
+          .orderBy(desc(t.election.year), t.election.id),
       ),
 
       latestGeneralElection: run(
         db
           .select(electionColumns)
           .from(t.election)
-          .where(eq(t.election.kind, "general"))
+          .where(and(eq(t.election.house, "assembly"), eq(t.election.kind, "general")))
           .orderBy(desc(t.election.year))
           .limit(1),
       ).pipe(Effect.map((rows) => rows[0] ?? null)),
@@ -247,6 +259,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             and(
               eq(t.candidacy.isWinner, true),
               eq(t.candidacy.status, "result"),
+              eq(t.election.house, "assembly"),
               eq(t.election.kind, "general"),
               gte(t.election.year, FIRST_ELECTION_ON_2008_BOUNDARIES),
             ),
@@ -289,6 +302,108 @@ export const ElectionRepositoryDrizzle = Layer.effect(
                 and(eq(t.candidacy.candidateId, candidateId), eq(t.candidacy.status, "result")),
               ),
             ).pipe(Effect.map((rows) => rows.map(toCandidacyRow)))
+          : Effect.succeed([]),
+
+      lokSabhaElection: run(
+        db.select(electionColumns).from(t.election).where(eq(t.election.id, LOK_SABHA_ELECTION.id)),
+      ).pipe(Effect.map((rows) => rows[0] ?? null)),
+
+      listParliamentMembers: run(
+        db
+          .select({ member: t.parliamentMember, document: t.sourceDocument })
+          .from(t.parliamentMember)
+          .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.parliamentMember.sourceDocumentId))
+          .where(
+            and(
+              eq(t.parliamentMember.stateCode, STATE_CODE),
+              eq(t.parliamentMember.lokSabha, LOK_SABHA_ELECTION.lokSabha),
+            ),
+          ),
+      ).pipe(
+        Effect.map((rows) =>
+          rows.map(({ member, document }) => ({
+            constituencyNumber: member.constituencyNumber,
+            nameEn: member.nameEn,
+            partyAbbreviation: member.partyAbbreviation,
+            status: member.status,
+            isElectionWinner: member.isElectionWinner,
+            checkedAt: member.checkedAt,
+            source: {
+              sourceDocumentId: document.id,
+              publisher: document.publisher,
+              title: document.title,
+              landingUrl: document.landingUrl,
+              sheet: null,
+              row: null,
+              page: null,
+            },
+          })),
+        ),
+      ),
+
+      findLokSabhaSeatOf: (acNumber) =>
+        run(
+          selectConstituencies()
+            .innerJoin(t.assemblySegment, eq(t.assemblySegment.constituencyId, t.constituency.id))
+            .where(
+              and(
+                eq(t.constituency.electionId, LOK_SABHA_ELECTION.id),
+                eq(t.assemblySegment.acNumber, acNumber),
+              ),
+            ),
+        ).pipe(Effect.map((rows) => (rows[0] === undefined ? null : toConstituencyRow(rows[0])))),
+
+      listSegments: (constituencyId) =>
+        isUuid(constituencyId)
+          ? run(
+              db
+                .select({
+                  segment: t.assemblySegment,
+                  vote: t.assemblySegmentVote,
+                  document: t.sourceDocument,
+                })
+                .from(t.assemblySegment)
+                .innerJoin(
+                  t.assemblySegmentVote,
+                  eq(t.assemblySegmentVote.segmentId, t.assemblySegment.id),
+                )
+                .innerJoin(
+                  t.sourceDocument,
+                  eq(t.sourceDocument.id, t.assemblySegment.sourceDocumentId),
+                )
+                .where(eq(t.assemblySegment.constituencyId, constituencyId))
+                .orderBy(t.assemblySegment.acNumber, t.assemblySegmentVote.sourceRow),
+            ).pipe(
+              Effect.map((rows) => {
+                const segments = new Map<
+                  number,
+                  SegmentRow & { votes: SegmentRow["votes"][number][] }
+                >();
+                for (const { segment, vote, document } of rows) {
+                  const found = segments.get(segment.acNumber) ?? {
+                    acNumber: segment.acNumber,
+                    acNameEn: segment.acNameEn,
+                    source: {
+                      sourceDocumentId: document.id,
+                      publisher: document.publisher,
+                      title: document.title,
+                      landingUrl: document.landingUrl,
+                      sheet: segment.sourceSheet,
+                      row: segment.sourceRow,
+                      page: null,
+                    },
+                    votes: [],
+                  };
+                  found.votes.push({
+                    candidacyId: vote.candidacyId,
+                    candidateNameEn: vote.candidateNameEn,
+                    evmVotes: vote.evmVotes,
+                  });
+                  segments.set(segment.acNumber, found);
+                }
+                return [...segments.values()];
+              }),
+            )
           : Effect.succeed([]),
 
       findAffidavit: (candidacyId) =>

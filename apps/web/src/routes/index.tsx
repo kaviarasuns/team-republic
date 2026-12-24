@@ -248,7 +248,7 @@ function Directory({
 
   return (
     <>
-      <div className="sticky top-14 z-10 -mx-4 flex flex-wrap items-center gap-2.5 bg-neutral-50 px-4 py-2.5">
+      <div className="sticky top-24 z-10 -mx-4 flex flex-wrap items-center gap-2.5 bg-neutral-50 px-4 py-2.5 sm:top-14">
         <label className="relative flex min-w-[12rem] flex-[1_1_16rem] items-center sm:max-w-md">
           <span className="sr-only">{L.search}</span>
           <svg
@@ -465,7 +465,7 @@ function GroupCard({
     </ul>
   );
   const card =
-    "mb-3 break-inside-avoid scroll-mt-32 rounded-xl bg-white shadow-card ring-neutral-800 transition-shadow duration-700 ease-out data-[flash]:ring-2 data-[flash]:duration-0 sm:mb-4";
+    "mb-3 break-inside-avoid scroll-mt-44 rounded-xl bg-white shadow-card ring-neutral-800 transition-shadow duration-700 ease-out data-[flash]:ring-2 data-[flash]:duration-0 sm:mb-4 sm:scroll-mt-32";
 
   if (collapsible) {
     return (

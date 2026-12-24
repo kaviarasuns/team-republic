@@ -9,12 +9,16 @@ import {
   type ConstituencyRow,
   type ElectionRow,
   ElectionRepository,
+  type ParliamentMemberRow,
+  type SegmentRow,
 } from "../../src/elections/repository.ts";
 
 export interface InMemoryData {
   readonly elections: ReadonlyArray<ElectionRow>;
   readonly constituencies: ReadonlyArray<ConstituencyRow>;
   readonly candidacies: ReadonlyArray<CandidacyRow>;
+  readonly members?: ReadonlyArray<ParliamentMemberRow>;
+  readonly segments?: ReadonlyMap<string, ReadonlyArray<SegmentRow>>;
   readonly affidavits?: ReadonlyMap<string, AffidavitRow>;
   readonly photos?: ReadonlyArray<PhotoRecord>;
   readonly eciEntries?: ReadonlyArray<EciEntryRow>;
@@ -71,11 +75,13 @@ const electionRepository = (data: InMemoryData) =>
   Layer.succeed(
     ElectionRepository,
     ElectionRepository.of({
-      listElections: Effect.sync(() => [...data.elections].sort((a, b) => b.year - a.year)),
+      listElections: Effect.sync(() =>
+        data.elections.filter((e) => e.house === "assembly").sort((a, b) => b.year - a.year),
+      ),
       latestGeneralElection: Effect.sync(
         () =>
           [...data.elections]
-            .filter((e) => e.kind === "general")
+            .filter((e) => e.house === "assembly" && e.kind === "general")
             .sort((a, b) => b.year - a.year)[0] ?? null,
       ),
       findElection: (id) => Effect.sync(() => data.elections.find((e) => e.id === id) ?? null),
@@ -99,7 +105,12 @@ const electionRepository = (data: InMemoryData) =>
       partySeatTotals: Effect.sync(() => {
         const general = new Set(
           data.elections
-            .filter((e) => e.kind === "general" && e.year >= FIRST_ELECTION_ON_2008_BOUNDARIES)
+            .filter(
+              (e) =>
+                e.house === "assembly" &&
+                e.kind === "general" &&
+                e.year >= FIRST_ELECTION_ON_2008_BOUNDARIES,
+            )
             .map((e) => e.id),
         );
         const totals = new Map<
@@ -124,6 +135,18 @@ const electionRepository = (data: InMemoryData) =>
         }),
       listCandidaciesForCandidate: (candidateId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.candidateId === candidateId)),
+      lokSabhaElection: Effect.sync(
+        () => data.elections.find((e) => e.house === "lok_sabha") ?? null,
+      ),
+      listParliamentMembers: Effect.sync(() => data.members ?? []),
+      findLokSabhaSeatOf: (acNumber) =>
+        Effect.sync(() => {
+          const found = [...(data.segments ?? [])].find(([, rows]) =>
+            rows.some((row) => row.acNumber === acNumber),
+          );
+          return data.constituencies.find((c) => c.id === found?.[0]) ?? null;
+        }),
+      listSegments: (constituencyId) => Effect.sync(() => data.segments?.get(constituencyId) ?? []),
       findAffidavit: (candidacyId) => Effect.sync(() => data.affidavits?.get(candidacyId) ?? null),
     }),
   );

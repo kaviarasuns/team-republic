@@ -27,8 +27,27 @@ export interface IngestSummary {
   readonly sourceDocuments: number;
 }
 
+export interface AssembledSegmentVote {
+  readonly candidateIndex: number | null;
+  readonly candidateNameEn: string;
+  readonly evmVotes: number;
+  readonly sourceRow: number;
+}
+
+export interface AssembledSegment {
+  readonly constituencyNumber: number;
+  readonly acNumber: number;
+  readonly acNameEn: string;
+  readonly electors: number;
+  readonly notaVotes: number;
+  readonly sourceSheet: string;
+  readonly sourceRow: number;
+  readonly votes: readonly AssembledSegmentVote[];
+}
+
 export interface StoredElection {
   readonly id: string;
+  readonly house: "assembly" | "lok_sabha";
   readonly kind: "general" | "bye";
   readonly year: number;
   readonly termElectionId: string | null;
@@ -42,6 +61,10 @@ export interface StoreInput {
   readonly resultsFile: ArchivedSourceFile;
   readonly partiesFile: ArchivedSourceFile;
   readonly assembled: AssembledElection;
+  readonly segments?: {
+    readonly file: ArchivedSourceFile;
+    readonly rows: readonly AssembledSegment[];
+  };
 }
 
 const sourceRow = (
@@ -169,6 +192,7 @@ export const storeElection = (input: StoreInput) =>
         yield* tx.delete(t.constituency).where(eq(t.constituency.electionId, election.id));
 
         const electionValues = {
+          house: election.house,
           kind: election.kind,
           stateCode: STATE_CODE,
           year: election.year,
@@ -258,6 +282,7 @@ export const storeElection = (input: StoreInput) =>
         const constituencyIds = new Map(insertedConstituencies.map((row) => [row.number, row.id]));
 
         let candidates = 0;
+        const candidacyIds = new Map<number, readonly string[]>();
         for (const constituency of assembled.constituencies) {
           const constituencyId = constituencyIds.get(constituency.number);
           if (constituencyId === undefined) {
@@ -266,7 +291,7 @@ export const storeElection = (input: StoreInput) =>
             });
           }
           const candidateRows: (typeof t.candidate.$inferInsert)[] = [];
-          const candidacyRows: (typeof t.candidacy.$inferInsert)[] = [];
+          const candidacyRows: (typeof t.candidacy.$inferInsert & { id: string })[] = [];
           for (const candidate of constituency.candidates) {
             const candidateId = randomUUID();
             candidateRows.push({ id: candidateId, nameEn: candidate.nameEn, nameTa: null });
@@ -281,6 +306,7 @@ export const storeElection = (input: StoreInput) =>
               partyId = found;
             }
             candidacyRows.push({
+              id: randomUUID(),
               electionId: election.id,
               constituencyId,
               candidateId,
@@ -304,6 +330,58 @@ export const storeElection = (input: StoreInput) =>
           yield* tx.insert(t.candidate).values(candidateRows);
           yield* tx.insert(t.candidacy).values(candidacyRows);
           candidates += candidacyRows.length;
+          candidacyIds.set(
+            constituency.number,
+            candidacyRows.map((row) => row.id),
+          );
+        }
+
+        if (input.segments !== undefined) {
+          const segmentsId = documentIds.get(input.segments.file.sha256);
+          if (segmentsId === undefined) {
+            return yield* new IngestError({
+              message: "the segments file is not among the files given",
+            });
+          }
+          for (const segment of input.segments.rows) {
+            const constituencyId = constituencyIds.get(segment.constituencyNumber);
+            const seatCandidacies = candidacyIds.get(segment.constituencyNumber);
+            if (constituencyId === undefined || seatCandidacies === undefined) {
+              return yield* new IngestError({
+                message: `AC ${segment.acNumber}: no constituency ${segment.constituencyNumber}`,
+              });
+            }
+            const [row] = yield* tx
+              .insert(t.assemblySegment)
+              .values({
+                constituencyId,
+                acNumber: segment.acNumber,
+                acNameEn: segment.acNameEn,
+                electors: segment.electors,
+                notaVotes: segment.notaVotes,
+                sourceDocumentId: segmentsId,
+                sourceSheet: segment.sourceSheet,
+                sourceRow: segment.sourceRow,
+              })
+              .returning({ id: t.assemblySegment.id });
+            if (row === undefined) {
+              return yield* new IngestError({
+                message: `AC ${segment.acNumber}: segment insert returned no row`,
+              });
+            }
+            yield* tx.insert(t.assemblySegmentVote).values(
+              segment.votes.map((vote) => ({
+                segmentId: row.id,
+                sourceRow: vote.sourceRow,
+                candidacyId:
+                  vote.candidateIndex === null
+                    ? null
+                    : (seatCandidacies[vote.candidateIndex] ?? null),
+                candidateNameEn: vote.candidateNameEn,
+                evmVotes: vote.evmVotes,
+              })),
+            );
+          }
         }
 
         yield* tx.delete(t.party).where(

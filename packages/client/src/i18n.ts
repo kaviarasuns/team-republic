@@ -123,6 +123,25 @@ export const labels = {
     stepHint: "Use ↑ and ↓ to move between constituencies",
     positionOf: (index: string, total: string) => `${index} of ${total}`,
     independentShort: "IND",
+    mps: "MPs",
+    mpsIntro:
+      "Tamil Nadu elects 39 members to the Lok Sabha. Each Lok Sabha constituency covers several Assembly constituencies.",
+    yourMp: "Your MP",
+    mp: "MP",
+    seatVacant: "No MP at present. This Lok Sabha seat is vacant.",
+    mpNotChecked: "Not checked yet",
+    electedIn: (year: number, party: string) => `Elected in ${year} for ${party}`,
+    mpListChecked: (date: string) => `Checked against Parliament's list of members on ${date}`,
+    lokSabhaConstituency: "Lok Sabha constituency",
+    searchMps: "Search by MP, party or constituency",
+    noMpMatches: "No MP or constituency matches your search.",
+    segmentsTitle: "How each Assembly constituency voted",
+    segmentsNote:
+      "Votes cast on voting machines only. Postal votes are not counted by Assembly constituency, so these do not add up to the full result.",
+    aheadBy: (votes: string) => `ahead by ${votes}`,
+    ledHere: "Led here",
+    second: "Second",
+    partyLed: (party: string, count: string) => `${party} led in ${count}`,
   },
   ta: {
     appName: "டீம் ரிபப்ளிக்",
@@ -244,6 +263,25 @@ export const labels = {
     stepHint: "↑ ↓ விசைகளால் தொகுதிகளுக்கு இடையே நகரலாம்",
     positionOf: (index: string, total: string) => `${total} இல் ${index}`,
     independentShort: "சுயே",
+    mps: "எம்.பி.க்கள்",
+    mpsIntro:
+      "தமிழ்நாடு மக்களவைக்கு 39 உறுப்பினர்களைத் தேர்ந்தெடுக்கிறது. ஒவ்வொரு மக்களவைத் தொகுதியும் பல சட்டமன்றத் தொகுதிகளைக் கொண்டது.",
+    yourMp: "உங்கள் எம்.பி.",
+    mp: "எம்.பி.",
+    seatVacant: "தற்போது எம்.பி. இல்லை. இந்த மக்களவைத் தொகுதி காலியாக உள்ளது.",
+    mpNotChecked: "இன்னும் சரிபார்க்கப்படவில்லை",
+    electedIn: (year: number, party: string) => `${year}-இல் ${party} சார்பில் தேர்ந்தெடுக்கப்பட்டார்`,
+    mpListChecked: (date: string) => `நாடாளுமன்ற உறுப்பினர் பட்டியலுடன் சரிபார்த்த நாள்: ${date}`,
+    lokSabhaConstituency: "மக்களவைத் தொகுதி",
+    searchMps: "எம்.பி., கட்சி அல்லது தொகுதியைத் தேடவும்",
+    noMpMatches: "உங்கள் தேடலுக்குப் பொருந்தும் எம்.பி. அல்லது தொகுதி இல்லை.",
+    segmentsTitle: "ஒவ்வொரு சட்டமன்றத் தொகுதியும் வாக்களித்த விதம்",
+    segmentsNote:
+      "வாக்குப்பதிவு இயந்திரங்களில் பதிவான வாக்குகள் மட்டும். அஞ்சல் வாக்குகள் சட்டமன்றத் தொகுதி வாரியாக எண்ணப்படுவதில்லை; எனவே இவற்றின் கூட்டுத்தொகை முழு முடிவுடன் பொருந்தாது.",
+    aheadBy: (votes: string) => `${votes} வாக்குகள் முன்னிலை`,
+    ledHere: "இங்கு முன்னிலை",
+    second: "இரண்டாம் இடம்",
+    partyLed: (party: string, count: string) => `${party}: ${count} தொகுதிகளில் முன்னிலை`,
   },
 } as const;
 
@@ -259,6 +297,17 @@ export const partyText = (party: Party, locale: Locale): string => {
 
 export const formatNumber = (value: number, locale: Locale): string =>
   new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN").format(value);
+
+export const formatDate = (iso: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === "ta" ? "ta-IN" : "en-IN", {
+    dateStyle: "long",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(iso));
+
+export const partyShort = (party: Party | null, locale: Locale): string =>
+  party === null
+    ? labels[locale].independentShort
+    : (party.abbreviation ?? localizedName(party.name, locale) ?? labels[locale].nameNotInSource);
 
 export const formatPercent = (value: number, locale: Locale): string =>
   `${new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN", {

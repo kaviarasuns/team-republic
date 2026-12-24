@@ -69,6 +69,7 @@ const base = (photos: ReadonlyArray<PhotoRecord>, reports?: PhotoReportInput[]):
   elections: [
     {
       id: "test-2001",
+      house: "assembly",
       kind: "general",
       year: 2001,
       termElectionId: null,
