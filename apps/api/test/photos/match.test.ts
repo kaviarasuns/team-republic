@@ -136,6 +136,34 @@ describe("matchNamesakesByAge", () => {
     expect(result.unmatchedCandidates).toHaveLength(2);
   });
 
+  it("uses the party as well as the age", () => {
+    const stood = (id: string, party: string) => ({ id, name: "Velmani K", party });
+    const listed = (value: string, party: string) => ({ name: "VELMANI K", party, value });
+    const ages: Record<string, number> = { "1": 47, "2": 55, "3": 60, a: 55, b: 47, c: 60 };
+    const result = matchNamesakesByAge(
+      {
+        matched: [],
+        unmatchedCandidates: [
+          stood("1", "Test Party"),
+          stood("2", "Test Party"),
+          stood("3", "Other Party"),
+        ],
+        unmatchedListings: [
+          listed("a", "TEST PARTY"),
+          listed("b", "TEST PARTY"),
+          listed("c", "Third Party"),
+        ],
+      },
+      (candidate) => ages[candidate.id] ?? null,
+      (listing) => ages[listing.value] ?? null,
+    );
+    expect(result.matched.map((m) => [m.candidateId, m.listing.value])).toEqual([
+      ["1", "b"],
+      ["2", "a"],
+    ]);
+    expect(result.unmatchedCandidates.map((c) => c.id)).toEqual(["3"]);
+  });
+
   it("asks only for the profiles of leftover namesakes", () => {
     const rest = matchConstituency(
       [person("1"), person("2"), person("3", "Arivalan R"), person("4", "Kumaran B")],

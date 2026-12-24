@@ -7,6 +7,7 @@ import { parseCli, parseElectionArgs } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { STATE_CODE } from "../ingest/elections.ts";
+import { LOK_SABHA_ELECTION } from "../lok-sabha/election.ts";
 import { ObjectStorageLive } from "../storage/object-storage.ts";
 import {
   type EciListingEntry,
@@ -127,7 +128,7 @@ export const importEciElection = (
     const candidacies = yield* loadCandidacies(target.electionId);
     if (candidacies.length === 0) {
       return yield* new PhotoImportError({
-        message: `${target.electionId} has no stored results; run pnpm db:seed first`,
+        message: `${target.electionId} has no stored results; run ${target.electionId === LOK_SABHA_ELECTION.id ? "pnpm --filter @team-republic/api ingest:lok-sabha" : "pnpm db:seed"} first`,
       });
     }
     const listing = yield* crawlListing(target.eciElection, refresh);

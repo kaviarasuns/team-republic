@@ -146,7 +146,7 @@ pnpm --filter @team-republic/api photos:add -- --candidacy <uuid> --file photo.j
 pnpm --filter @team-republic/api photos:reports -- list    # also: uphold|reject <report-id>, pending, approve|refuse <photo-id>
 ```
 
-- Run the importers after `pnpm db:seed`. Re-ingesting an election's results deletes its photos, so run them again afterwards. Downloads are cached in `.cache/photos/`; pass `--refresh` to fetch again. `photos:eci` writes a matching report to `.cache/photos/eci-report-<election>.json`.
+- Run the importers after `pnpm db:seed` and `pnpm --filter @team-republic/api ingest:lok-sabha`. Re-ingesting an election's results deletes its photos, so run them again afterwards. Downloads are cached in `.cache/photos/`; pass `--refresh` to fetch again. `photos:eci` writes a matching report to `.cache/photos/eci-report-<election>.json`.
 - **ECI photos stay off by default.** They have no licence, so the API shows them only when `PHOTOS_ECI_ENABLED=true`. Set it in your local `.env` to see them. The private, team-only site has it on; never turn it on for a public site until product-doc open question 8 is settled.
 - A constituency list shows photos for all its candidates or none. A candidate's own page shows their photo either way.
 - "Report this photo" hides the photo at once. Importers keep reported photos hidden (by SHA-256) until staff reject the report.
