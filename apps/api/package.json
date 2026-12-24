@@ -11,6 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env src/db/migrate.ts",
     "ingest:tn": "node --env-file-if-exists=../../.env src/ingest/tn-assembly.ts",
+    "ingest:lok-sabha": "node --env-file-if-exists=../../.env src/lok-sabha/import-eci.ts",
+    "mps:check": "node --env-file-if-exists=../../.env src/lok-sabha/check-parliament.ts",
     "photos:eci": "node --env-file-if-exists=../../.env src/photos/import-eci.ts",
     "photos:commons": "node --env-file-if-exists=../../.env src/photos/import-commons.ts",
     "photos:add": "node --env-file-if-exists=../../.env src/photos/add-photo.ts",
@@ -32,7 +34,8 @@
     "effect": "4.0.5",
     "exceljs": "4.4.0",
     "pdfjs-dist": "6.4.299",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@effect/vitest": "4.0.5",

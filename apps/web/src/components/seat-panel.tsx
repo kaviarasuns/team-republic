@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { displayName } from "../lib/names.ts";
 import { ConstituencyHeading, ConstituencyResultBody } from "./constituency-result.tsx";
+import { YourMp } from "./mp.tsx";
 
 const CLOSE_MS = 200;
 
@@ -207,6 +208,7 @@ export function SeatPanel({
             titleId={titleId}
             level={2}
           />
+          <YourMp constituencyId={constituency.id} locale={locale} />
           <SeatResult key={constituency.id} constituency={constituency} locale={locale} />
           <p className="mt-6 hidden text-xs text-neutral-500 [@media(pointer:fine)]:block">
             {L.stepHint}

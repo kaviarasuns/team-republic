@@ -1,0 +1,848 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b60e924a-7c7f-455c-99be-4ed5c46a8bc2",
+  "prevIds": [
+    "49f1c8eb-e4e0-4d42-978c-2fd8b6525434"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_segment"
+      ],
+      "writes": [
+        "s|tbl|public.assembly_segment",
+        "n|tbl|public.assembly_segment",
+        "e|tbl|public.assembly_segment",
+        "n|rel|public.assembly_segment",
+        "n|type|public.assembly_segment",
+        "n|rel|public.assembly_segment_pkey",
+        "n|rel|public.assembly_segment_seat_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_segment_vote"
+      ],
+      "writes": [
+        "s|tbl|public.assembly_segment_vote",
+        "n|tbl|public.assembly_segment_vote",
+        "e|tbl|public.assembly_segment_vote",
+        "n|rel|public.assembly_segment_vote",
+        "n|type|public.assembly_segment_vote",
+        "n|rel|public.assembly_segment_vote_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "parliament_member"
+      ],
+      "writes": [
+        "s|tbl|public.parliament_member",
+        "n|tbl|public.parliament_member",
+        "e|tbl|public.parliament_member",
+        "n|rel|public.parliament_member",
+        "n|type|public.parliament_member",
+        "n|rel|public.parliament_member_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "election",
+        "house"
+      ],
+      "writes": [
+        "s|col|public.election.house",
+        "n|col|public.election.house",
+        "e|col|public.election.house"
+      ],
+      "reads": [
+        "n|tbl|public.election",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "assembly_segment_vote",
+        "assembly_segment_vote_candidacy_idx"
+      ],
+      "writes": [
+        "s|idx|public.assembly_segment_vote_candidacy_idx",
+        "n|idx|public.assembly_segment_vote_candidacy_idx",
+        "e|idx|public.assembly_segment_vote_candidacy_idx",
+        "n|rel|public.assembly_segment_vote_candidacy_idx"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment_vote",
+        "n|sch|public",
+        "n|col|public.assembly_segment_vote.candidacy_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_segment"
+      ],
+      "writes": [
+        "s|fk|public.assembly_segment.assembly_segment_constituency_id_constituency_id_fkey",
+        "n|fk|public.assembly_segment.assembly_segment_constituency_id_constituency_id_fkey",
+        "e|fk|public.assembly_segment.assembly_segment_constituency_id_constituency_id_fkey",
+        "n|con|public.assembly_segment.assembly_segment_constituency_id_constituency_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment",
+        "n|sch|public",
+        "n|tbl|public.constituency",
+        "n|sch|public",
+        "n|col|public.assembly_segment.constituency_id",
+        "n|col|public.constituency.id",
+        "e|uniqueness|public.constituency.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_segment"
+      ],
+      "writes": [
+        "s|fk|public.assembly_segment.assembly_segment_source_document_id_source_document_id_fkey",
+        "n|fk|public.assembly_segment.assembly_segment_source_document_id_source_document_id_fkey",
+        "e|fk|public.assembly_segment.assembly_segment_source_document_id_source_document_id_fkey",
+        "n|con|public.assembly_segment.assembly_segment_source_document_id_source_document_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment",
+        "n|sch|public",
+        "n|tbl|public.source_document",
+        "n|sch|public",
+        "n|col|public.assembly_segment.source_document_id",
+        "n|col|public.source_document.id",
+        "e|uniqueness|public.source_document.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_segment_vote"
+      ],
+      "writes": [
+        "s|fk|public.assembly_segment_vote.assembly_segment_vote_segment_id_assembly_segment_id_fkey",
+        "n|fk|public.assembly_segment_vote.assembly_segment_vote_segment_id_assembly_segment_id_fkey",
+        "e|fk|public.assembly_segment_vote.assembly_segment_vote_segment_id_assembly_segment_id_fkey",
+        "n|con|public.assembly_segment_vote.assembly_segment_vote_segment_id_assembly_segment_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment_vote",
+        "n|sch|public",
+        "n|tbl|public.assembly_segment",
+        "n|sch|public",
+        "n|col|public.assembly_segment_vote.segment_id",
+        "n|col|public.assembly_segment.id",
+        "e|uniqueness|public.assembly_segment.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assembly_segment_vote"
+      ],
+      "writes": [
+        "s|fk|public.assembly_segment_vote.assembly_segment_vote_candidacy_id_candidacy_id_fkey",
+        "n|fk|public.assembly_segment_vote.assembly_segment_vote_candidacy_id_candidacy_id_fkey",
+        "e|fk|public.assembly_segment_vote.assembly_segment_vote_candidacy_id_candidacy_id_fkey",
+        "n|con|public.assembly_segment_vote.assembly_segment_vote_candidacy_id_candidacy_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment_vote",
+        "n|sch|public",
+        "n|tbl|public.candidacy",
+        "n|sch|public",
+        "n|col|public.assembly_segment_vote.candidacy_id",
+        "n|col|public.candidacy.id",
+        "e|uniqueness|public.candidacy.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "parliament_member"
+      ],
+      "writes": [
+        "s|fk|public.parliament_member.parliament_member_source_document_id_source_document_id_fkey",
+        "n|fk|public.parliament_member.parliament_member_source_document_id_source_document_id_fkey",
+        "e|fk|public.parliament_member.parliament_member_source_document_id_source_document_id_fkey",
+        "n|con|public.parliament_member.parliament_member_source_document_id_source_document_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.parliament_member",
+        "n|sch|public",
+        "n|tbl|public.source_document",
+        "n|sch|public",
+        "n|col|public.parliament_member.source_document_id",
+        "n|col|public.source_document.id",
+        "e|uniqueness|public.source_document.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assembly_segment",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assembly_segment_vote",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "parliament_member",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "constituency_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "ac_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "ac_name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "electors",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "nota_votes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "source_document_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "source_sheet",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "source_row",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "segment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "source_row",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "candidacy_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "candidate_name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "evm_votes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "election",
+        "name": "house",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'assembly'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "state_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "lok_sabha",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "member_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "constituency_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "party_abbreviation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "is_election_winner",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "checked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "source_document_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "assembly_segment_vote_candidacy_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "candidacy_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "assembly_segment_constituency_id_constituency_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "constituency_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "constituency",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "assembly_segment_source_document_id_source_document_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_document_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "source_document",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "assembly_segment_vote_segment_id_assembly_segment_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "segment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "assembly_segment",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "assembly_segment_vote_candidacy_id_candidacy_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "candidacy_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "candidacy",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "parliament_member_source_document_id_source_document_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_document_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "source_document",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment_vote",
+        "name": "assembly_segment_vote_pkey",
+        "columns": [
+          "segment_id",
+          "source_row"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "parliament_member",
+        "name": "parliament_member_pkey",
+        "columns": [
+          "state_code",
+          "lok_sabha",
+          "member_number"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "assembly_segment_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "assembly_segment_seat_unique",
+        "nameExplicit": true,
+        "columns": [
+          "constituency_id",
+          "ac_number"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

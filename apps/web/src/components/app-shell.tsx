@@ -30,32 +30,33 @@ export function AppShell({
   return (
     <div className={fullWidth ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col"}>
       <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur">
-        <div className={`${width} flex h-14 items-center justify-between gap-4`}>
-          <div className="flex min-w-0 items-center gap-3">
+        <div className={`${width} flex flex-wrap items-center gap-x-3 sm:h-14`}>
+          <Link
+            to="/"
+            className="flex h-14 items-center text-lg font-semibold text-neutral-900 hover:text-neutral-700"
+          >
+            {L.appName}
+          </Link>
+          <nav className="order-last -mx-2 flex h-10 w-full items-start gap-1 sm:order-none sm:mx-0 sm:h-auto sm:w-auto sm:items-center">
             <Link
               to="/"
-              className="truncate text-lg font-semibold text-neutral-900 hover:text-neutral-700"
+              activeOptions={{ exact: true, includeSearch: false }}
+              className={navLink}
+              activeProps={{ className: navLinkActive }}
             >
-              {L.appName}
+              {L.constituencies}
             </Link>
-            <nav className="flex items-center gap-1">
-              <Link
-                to="/"
-                activeOptions={{ exact: true, includeSearch: false }}
-                className={navLink}
-                activeProps={{ className: navLinkActive }}
-              >
-                {L.constituencies}
-              </Link>
-              <Link to="/map" className={navLink} activeProps={{ className: navLinkActive }}>
-                {L.map}
-              </Link>
-            </nav>
-          </div>
+            <Link to="/map" className={navLink} activeProps={{ className: navLinkActive }}>
+              {L.map}
+            </Link>
+            <Link to="/mps" className={navLink} activeProps={{ className: navLinkActive }}>
+              {L.mps}
+            </Link>
+          </nav>
           <button
             type="button"
             onClick={toggleLocale}
-            className="shrink-0 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
+            className="ml-auto shrink-0 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
             lang={locale === "en" ? "ta" : "en"}
           >
             {L.language}

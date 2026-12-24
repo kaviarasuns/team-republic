@@ -1,0 +1,204 @@
+import { describe, expect, it } from "@effect/vitest";
+import { type ConstituencyId, ElectionRpcs } from "@team-republic/contracts";
+import { Effect, Layer } from "effect";
+import { RpcTest } from "effect/rpc";
+import type {
+  CandidacyRow,
+  ConstituencyRow,
+  ElectionRow,
+  ParliamentMemberRow,
+} from "../../src/elections/repository.ts";
+import { ElectionRpcsLive } from "../../src/elections/rpc-handlers.ts";
+import { type InMemoryData, inMemoryRepository } from "../support/in-memory-repository.ts";
+
+const source = {
+  sourceDocumentId: "00000000-0000-0000-0000-00000000000a",
+  publisher: "Test Publisher",
+  title: "Synthetic fixture",
+  landingUrl: "https://example.test/fixture",
+  sheet: null,
+  row: null,
+  page: null,
+};
+const election = (id: string, house: ElectionRow["house"], year: number): ElectionRow => ({
+  id,
+  house,
+  kind: "general",
+  year,
+  termElectionId: null,
+  nameEn: id,
+  nameTa: null,
+});
+const seat = (id: string, electionId: string, nameEn: string): ConstituencyRow => ({
+  id,
+  electionId,
+  number: 1,
+  nameEn,
+  nameTa: null,
+  reservation: null,
+  districtEn: null,
+  districtTa: null,
+  notaVotes: 5,
+  source,
+});
+const candidacy = (id: string, name: string, votes: number, rank: number): CandidacyRow => ({
+  candidacyId: `c-${id}`,
+  candidateId: `p-${id}`,
+  candidateNameEn: name,
+  candidateNameTa: null,
+  constituencyId: "ls-1",
+  electionId: "ls-2024",
+  party: { id: `party-${id}`, abbreviation: id.toUpperCase(), nameEn: null, nameTa: null },
+  sex: null,
+  age: null,
+  category: null,
+  symbol: null,
+  generalVotes: null,
+  postalVotes: null,
+  totalVotes: votes,
+  rank,
+  isWinner: rank === 1,
+  source,
+});
+const member: ParliamentMemberRow = {
+  constituencyNumber: 1,
+  nameEn: "Asha S",
+  partyAbbreviation: "NEW",
+  status: "Sitting",
+  isElectionWinner: true,
+  checkedAt: new Date("2026-12-24T00:00:00Z"),
+  source,
+};
+
+const data: InMemoryData = {
+  elections: [
+    election("ae-2021", "assembly", 2021),
+    election("ae-2023", "assembly", 2023),
+    election("ls-2024", "lok_sabha", 2024),
+  ],
+  constituencies: [
+    seat("old-1", "ae-2021", "Sample Seat"),
+    seat("ac-1", "ae-2023", "Sample Seat"),
+    seat("ls-1", "ls-2024", "Sample Town"),
+  ],
+  candidacies: [candidacy("aaa", "ASHA S", 700, 1), candidacy("bbb", "BALU", 300, 2)],
+  members: [member],
+  segments: new Map([
+    [
+      "ls-1",
+      [
+        {
+          acNumber: 1,
+          acNameEn: "Sample Seat (2024)",
+          source,
+          votes: [
+            { candidacyId: "c-aaa", candidateNameEn: "ASHA S", evmVotes: 90 },
+            { candidacyId: "c-bbb", candidateNameEn: "BALU", evmVotes: 120 },
+          ],
+        },
+      ],
+    ],
+  ]),
+};
+
+const client = (overrides: Partial<InMemoryData> = {}) =>
+  RpcTest.makeClient(ElectionRpcs).pipe(
+    Effect.provide(
+      ElectionRpcsLive.pipe(Layer.provide(inMemoryRepository({ ...data, ...overrides }))),
+    ),
+  );
+const id = (value: string) => value as ConstituencyId;
+
+describe("MP RPCs", () => {
+  it.effect("keeps Lok Sabha out of the Assembly election list and default", () =>
+    Effect.gen(function* () {
+      const rpc = yield* client();
+      const { elections } = yield* rpc.ListElections({});
+      expect(elections.map((e) => e.id)).toEqual(["ae-2023", "ae-2021"]);
+      expect((yield* rpc.ListConstituencies({})).election.id).toBe("ae-2023");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("shows the MP with the party they were elected for", () =>
+    Effect.gen(function* () {
+      const rpc = yield* client();
+      const { seats, check } = yield* rpc.ListMps({});
+      expect(seats.map((s) => s.mp)).toEqual([
+        {
+          status: "sitting",
+          name: { en: "ASHA S", ta: null },
+          party: "AAA",
+          electedIn: 2024,
+          candidateId: "p-aaa",
+        },
+      ]);
+      expect(check?.checkedAt).toBe("2026-12-24T00:00:00.000Z");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("shows a vacancy, a successor, and a list that was never checked", () =>
+    Effect.gen(function* () {
+      const mpWith = (members: ReadonlyArray<ParliamentMemberRow>) =>
+        client({ members }).pipe(
+          Effect.flatMap((rpc) => rpc.ListMps({})),
+          Effect.map(({ seats }) => seats[0]?.mp),
+        );
+      expect(yield* mpWith([{ ...member, status: "Died" }])).toEqual({ status: "vacant" });
+      expect(yield* mpWith([])).toEqual({ status: "not_checked" });
+      expect(
+        yield* mpWith([
+          { ...member, status: "Died" },
+          { ...member, nameEn: "Chitra", isElectionWinner: false },
+        ]),
+      ).toEqual({
+        status: "sitting",
+        name: { en: "Chitra", ta: null },
+        party: "NEW",
+        electedIn: null,
+        candidateId: null,
+      });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("shows who led in each Assembly constituency and links to today's seat", () =>
+    Effect.gen(function* () {
+      const rpc = yield* client();
+      const { segments, result } = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1") });
+      expect(result.candidates[0]?.name.en).toBe("ASHA S");
+      expect(segments).toMatchObject([
+        {
+          number: 1,
+          name: { en: "Sample Seat" },
+          constituencyId: "ac-1",
+          leader: { name: { en: "BALU" }, votes: 120 },
+          runnerUp: { name: { en: "ASHA S" }, votes: 90 },
+        },
+      ]);
+      const wrongHouse = yield* Effect.flip(rpc.GetLokSabhaSeat({ constituencyId: id("ac-1") }));
+      expect(wrongHouse._tag).toBe("ConstituencyNotFound");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("does not join seats across the 2008 change of boundaries", () =>
+    Effect.gen(function* () {
+      const rpc = yield* client({
+        elections: [election("ae-2023", "assembly", 2006), election("ls-2024", "lok_sabha", 2024)],
+      });
+      const { segments } = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1") });
+      expect(segments).toMatchObject([
+        { name: { en: "Sample Seat (2024)" }, constituencyId: null },
+      ]);
+      expect((yield* rpc.GetAssemblySeatMp({ constituencyId: id("ac-1") })).seat).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("names the MP only on seats of the current Assembly", () =>
+    Effect.gen(function* () {
+      const rpc = yield* client();
+      const current = yield* rpc.GetAssemblySeatMp({ constituencyId: id("ac-1") });
+      expect(current.seat?.constituency.id).toBe("ls-1");
+      expect((yield* rpc.GetAssemblySeatMp({ constituencyId: id("old-1") })).seat).toBeNull();
+      expect((yield* rpc.GetAssemblySeatMp({ constituencyId: id("ls-1") })).seat).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+});

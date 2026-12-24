@@ -47,6 +47,7 @@ const fixtures: InMemoryData = {
   elections: [
     {
       id: "test-1996",
+      house: "assembly",
       kind: "general",
       year: 1996,
       termElectionId: null,
@@ -55,6 +56,7 @@ const fixtures: InMemoryData = {
     },
     {
       id: "test-2001",
+      house: "assembly",
       kind: "general",
       year: 2001,
       termElectionId: null,
@@ -192,6 +194,7 @@ describe("ElectionRpcs", () => {
       elections: [
         {
           id: "g-0",
+          house: "assembly",
           kind: "general",
           year: 2006,
           termElectionId: null,
@@ -200,6 +203,7 @@ describe("ElectionRpcs", () => {
         },
         {
           id: "g-1",
+          house: "assembly",
           kind: "general",
           year: 2011,
           termElectionId: null,
@@ -208,13 +212,22 @@ describe("ElectionRpcs", () => {
         },
         {
           id: "g-2",
+          house: "assembly",
           kind: "general",
           year: 2016,
           termElectionId: null,
           nameEn: null,
           nameTa: null,
         },
-        { id: "b-1", kind: "bye", year: 2017, termElectionId: "g-2", nameEn: null, nameTa: null },
+        {
+          id: "b-1",
+          house: "assembly",
+          kind: "bye",
+          year: 2017,
+          termElectionId: "g-2",
+          nameEn: null,
+          nameTa: null,
+        },
       ],
       constituencies: [],
       candidacies: [
@@ -452,6 +465,7 @@ describe("ElectionRpcs", () => {
       });
     const general = (id: string, year: number) => ({
       id,
+      house: "assembly" as const,
       kind: "general" as const,
       year,
       termElectionId: null,
@@ -460,6 +474,7 @@ describe("ElectionRpcs", () => {
     });
     const bye = (id: string, year: number, termElectionId: string) => ({
       id,
+      house: "assembly" as const,
       kind: "bye" as const,
       year,
       termElectionId,

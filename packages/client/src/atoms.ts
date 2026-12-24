@@ -25,6 +25,18 @@ export const constituencyResultAtom = (constituencyId: ConstituencyId) =>
     { reactivityKeys: PHOTO_REACTIVITY_KEYS },
   );
 
+export const mpsAtom = ElectionClient.query("ListMps", {});
+
+export const lokSabhaSeatAtom = (constituencyId: ConstituencyId) =>
+  ElectionClient.query(
+    "GetLokSabhaSeat",
+    { constituencyId },
+    { reactivityKeys: PHOTO_REACTIVITY_KEYS },
+  );
+
+export const assemblySeatMpAtom = (constituencyId: ConstituencyId) =>
+  ElectionClient.query("GetAssemblySeatMp", { constituencyId });
+
 export const candidateProfileAtom = (candidateId: CandidateId) =>
   ElectionClient.query(
     "GetCandidateProfile",

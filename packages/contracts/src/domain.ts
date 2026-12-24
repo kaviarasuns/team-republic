@@ -38,8 +38,12 @@ export type SourceRef = typeof SourceRef.Type;
 export const ElectionKind = Schema.Literals(["general", "bye"]);
 export type ElectionKind = typeof ElectionKind.Type;
 
+export const House = Schema.Literals(["assembly", "lok_sabha"]);
+export type House = typeof House.Type;
+
 export const Election = Schema.Struct({
   id: ElectionId,
+  house: House,
   kind: ElectionKind,
   year: Schema.Number,
   name: LocalizedName,
@@ -121,6 +125,69 @@ export const ConstituencyResult = Schema.Struct({
   laterByeElections: Schema.Array(LaterByeElection),
 });
 export type ConstituencyResult = typeof ConstituencyResult.Type;
+
+export const SeatHolder = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("sitting"),
+    name: LocalizedName,
+    party: Schema.NullOr(Schema.String),
+    electedIn: Schema.NullOr(Schema.Number),
+    candidateId: Schema.NullOr(CandidateId),
+  }),
+  Schema.Struct({ status: Schema.Literal("vacant") }),
+  Schema.Struct({ status: Schema.Literal("not_checked") }),
+]);
+export type SeatHolder = typeof SeatHolder.Type;
+
+export const MpSeat = Schema.Struct({
+  constituency: ConstituencySummary,
+  mp: SeatHolder,
+});
+export type MpSeat = typeof MpSeat.Type;
+
+export const MemberListCheck = Schema.Struct({
+  checkedAt: Schema.String,
+  source: SourceRef,
+});
+export type MemberListCheck = typeof MemberListCheck.Type;
+
+export const MpList = Schema.Struct({
+  election: Election,
+  seats: Schema.Array(MpSeat),
+  check: Schema.NullOr(MemberListCheck),
+});
+export type MpList = typeof MpList.Type;
+
+export const AssemblySeatMp = Schema.Struct({
+  seat: Schema.NullOr(MpSeat),
+});
+export type AssemblySeatMp = typeof AssemblySeatMp.Type;
+
+export const SegmentCandidate = Schema.Struct({
+  candidateId: Schema.NullOr(CandidateId),
+  name: LocalizedName,
+  party: Schema.NullOr(Party),
+  votes: Schema.Number,
+});
+export type SegmentCandidate = typeof SegmentCandidate.Type;
+
+export const AssemblySegment = Schema.Struct({
+  number: Schema.Number,
+  name: LocalizedName,
+  constituencyId: Schema.NullOr(ConstituencyId),
+  leader: SegmentCandidate,
+  runnerUp: SegmentCandidate,
+  source: SourceRef,
+});
+export type AssemblySegment = typeof AssemblySegment.Type;
+
+export const LokSabhaSeat = Schema.Struct({
+  result: ConstituencyResult,
+  mp: SeatHolder,
+  check: Schema.NullOr(MemberListCheck),
+  segments: Schema.Array(AssemblySegment),
+});
+export type LokSabhaSeat = typeof LokSabhaSeat.Type;
 
 export const ElectionList = Schema.Struct({
   elections: Schema.Array(Election),

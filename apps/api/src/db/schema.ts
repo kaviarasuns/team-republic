@@ -42,6 +42,9 @@ export const election = pgTable(
   "election",
   {
     id: text("id").primaryKey(),
+    house: text("house", { enum: ["assembly", "lok_sabha"] })
+      .notNull()
+      .default("assembly"),
     kind: text("kind", { enum: ["general", "bye"] }).notNull(),
     stateCode: text("state_code").notNull(),
     year: integer("year").notNull(),
@@ -214,6 +217,63 @@ export const candidacy = pgTable(
       sql`${t.status} <> 'result' or ${t.totalVotes} is not null`,
     ),
   ],
+);
+
+export const assemblySegment = pgTable(
+  "assembly_segment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    constituencyId: uuid("constituency_id")
+      .notNull()
+      .references(() => constituency.id, { onDelete: "cascade" }),
+    acNumber: integer("ac_number").notNull(),
+    acNameEn: text("ac_name_en").notNull(),
+    electors: integer("electors").notNull(),
+    notaVotes: integer("nota_votes").notNull(),
+    sourceDocumentId: uuid("source_document_id")
+      .notNull()
+      .references(() => sourceDocument.id),
+    sourceSheet: text("source_sheet").notNull(),
+    sourceRow: integer("source_row").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("assembly_segment_seat_unique").on(t.constituencyId, t.acNumber)],
+);
+
+export const assemblySegmentVote = pgTable(
+  "assembly_segment_vote",
+  {
+    segmentId: uuid("segment_id")
+      .notNull()
+      .references(() => assemblySegment.id, { onDelete: "cascade" }),
+    sourceRow: integer("source_row").notNull(),
+    candidacyId: uuid("candidacy_id").references(() => candidacy.id, { onDelete: "cascade" }),
+    candidateNameEn: text("candidate_name_en").notNull(),
+    evmVotes: integer("evm_votes").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.segmentId, t.sourceRow] }),
+    index("assembly_segment_vote_candidacy_idx").on(t.candidacyId),
+  ],
+);
+
+export const parliamentMember = pgTable(
+  "parliament_member",
+  {
+    stateCode: text("state_code").notNull(),
+    lokSabha: integer("lok_sabha").notNull(),
+    memberNumber: integer("member_number").notNull(),
+    constituencyNumber: integer("constituency_number").notNull(),
+    nameEn: text("name_en").notNull(),
+    partyAbbreviation: text("party_abbreviation").notNull(),
+    status: text("status").notNull(),
+    isElectionWinner: boolean("is_election_winner").notNull(),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+    sourceDocumentId: uuid("source_document_id")
+      .notNull()
+      .references(() => sourceDocument.id),
+  },
+  (t) => [primaryKey({ columns: [t.stateCode, t.lokSabha, t.memberNumber] })],
 );
 
 export const affidavit = pgTable(

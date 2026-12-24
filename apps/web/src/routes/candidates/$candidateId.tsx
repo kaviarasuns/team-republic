@@ -184,7 +184,11 @@ function CandidacyDetails({
     <>
       <h2 className="text-lg font-semibold text-neutral-900">
         <Link
-          to="/constituencies/$constituencyId"
+          to={
+            candidacy.election.house === "lok_sabha"
+              ? "/mps/$constituencyId"
+              : "/constituencies/$constituencyId"
+          }
           params={{ constituencyId: candidacy.constituency.id }}
           className="underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
         >

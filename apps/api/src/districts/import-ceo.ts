@@ -87,6 +87,7 @@ const reservationMismatches = (entries: ReadonlyArray<AcDistrictEntry>) =>
       .where(
         and(
           eq(t.election.stateCode, STATE_CODE),
+          eq(t.election.house, "assembly"),
           gte(t.election.year, FIRST_ELECTION_ON_2008_BOUNDARIES),
           isNotNull(t.constituency.reservation),
         ),

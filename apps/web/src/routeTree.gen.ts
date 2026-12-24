@@ -14,6 +14,8 @@ import { Route as MapRouteImport } from './routes/map'
 import { Route as PhotosRouteImport } from './routes/photos'
 import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
 import { Route as ConstituenciesConstituencyIdRouteImport } from './routes/constituencies/$constituencyId'
+import { Route as MpsIndexRouteImport } from './routes/mps/index'
+import { Route as MpsConstituencyIdRouteImport } from './routes/mps/$constituencyId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,6 +43,16 @@ const ConstituenciesConstituencyIdRoute =
     path: '/constituencies/$constituencyId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const MpsIndexRoute = MpsIndexRouteImport.update({
+  id: '/mps/',
+  path: '/mps/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MpsConstituencyIdRoute = MpsConstituencyIdRouteImport.update({
+  id: '/mps/$constituencyId',
+  path: '/mps/$constituencyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -48,6 +60,8 @@ export interface FileRoutesByFullPath {
   '/photos': typeof PhotosRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
+  '/mps/$constituencyId': typeof MpsConstituencyIdRoute
+  '/mps/': typeof MpsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -55,6 +69,8 @@ export interface FileRoutesByTo {
   '/photos': typeof PhotosRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
+  '/mps/$constituencyId': typeof MpsConstituencyIdRoute
+  '/mps': typeof MpsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -63,6 +79,8 @@ export interface FileRoutesById {
   '/photos': typeof PhotosRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
+  '/mps/$constituencyId': typeof MpsConstituencyIdRoute
+  '/mps/': typeof MpsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -72,6 +90,8 @@ export interface FileRouteTypes {
     | '/photos'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
+    | '/mps/$constituencyId'
+    | '/mps/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -79,6 +99,8 @@ export interface FileRouteTypes {
     | '/photos'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
+    | '/mps/$constituencyId'
+    | '/mps'
   id:
     | '__root__'
     | '/'
@@ -86,6 +108,8 @@ export interface FileRouteTypes {
     | '/photos'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
+    | '/mps/$constituencyId'
+    | '/mps/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,6 +118,8 @@ export interface RootRouteChildren {
   PhotosRoute: typeof PhotosRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
   ConstituenciesConstituencyIdRoute: typeof ConstituenciesConstituencyIdRoute
+  MpsConstituencyIdRoute: typeof MpsConstituencyIdRoute
+  MpsIndexRoute: typeof MpsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -133,6 +159,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConstituenciesConstituencyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mps/': {
+      id: '/mps/'
+      path: '/mps'
+      fullPath: '/mps/'
+      preLoaderRoute: typeof MpsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mps/$constituencyId': {
+      id: '/mps/$constituencyId'
+      path: '/mps/$constituencyId'
+      fullPath: '/mps/$constituencyId'
+      preLoaderRoute: typeof MpsConstituencyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -142,6 +182,8 @@ const rootRouteChildren: RootRouteChildren = {
   PhotosRoute: PhotosRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
   ConstituenciesConstituencyIdRoute: ConstituenciesConstituencyIdRoute,
+  MpsConstituencyIdRoute: MpsConstituencyIdRoute,
+  MpsIndexRoute: MpsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
