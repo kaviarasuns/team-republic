@@ -122,7 +122,7 @@ export type MemberListCheck = typeof MemberListCheck.Type;
 
 export const SeatVacancy = Schema.Struct({
   member: Schema.String,
-  reason: Schema.Literals(["resigned", "died", "other"]),
+  reason: Schema.Literals(["resigned", "died", "disqualified", "other"]),
   check: MemberListCheck,
 });
 export type SeatVacancy = typeof SeatVacancy.Type;

@@ -84,7 +84,7 @@ export interface VacancyRow {
   readonly termElectionId: string;
   readonly constituencyNumber: number;
   readonly memberEn: string;
-  readonly reason: "resigned" | "died" | "other";
+  readonly reason: "resigned" | "died" | "disqualified" | "other";
   readonly checkedAt: Date;
   readonly source: SourceRow;
 }

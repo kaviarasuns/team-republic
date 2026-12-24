@@ -1,8 +1,7 @@
 import { CONSTITUENCY_COUNT } from "../ingest/elections.ts";
 import { ingestFail } from "../ingest/errors.ts";
-import { isSamePerson } from "../lok-sabha/parliament.ts";
 
-export type VacancyReason = "resigned" | "died" | "other";
+export type VacancyReason = "resigned" | "died" | "disqualified" | "other";
 
 export interface Vacancy {
   readonly constituencyNumber: number;
@@ -11,7 +10,7 @@ export interface Vacancy {
   readonly reason: VacancyReason;
 }
 
-export interface SeatMember {
+export interface ByeElectionWinner {
   readonly number: number;
   readonly member: string;
 }
@@ -32,6 +31,7 @@ const HONORIFIC = /^(?:(?:Hon|Thiru|Tmt|Selvi)\.?\s+)+/i;
 const reasonOf = (printed: string): VacancyReason => {
   if (/resignation/i.test(printed)) return "resigned";
   if (/demise|death/i.test(printed)) return "died";
+  if (/disqualif/i.test(printed)) return "disqualified";
   return "other";
 };
 
@@ -63,7 +63,11 @@ export const parseVacancies = (page: string): readonly Vacancy[] => {
     }),
   );
   const noticed = vacancies.map((vacancy) => seatKey(vacancy.constituency));
-  if ([...marked].sort().join() !== [...noticed].sort().join()) {
+  const sameSeats =
+    marked.length === noticed.length &&
+    marked.every((key) => key !== "") &&
+    [...marked].sort().every((key, index) => key === [...noticed].sort()[index]);
+  if (!sameSeats) {
     ingestFail(
       `Assembly members page: rows marked vacant are [${marked.join(", ")}], notices are for [${noticed.join(", ")}]`,
     );
@@ -78,15 +82,44 @@ export const parseVacancies = (page: string): readonly Vacancy[] => {
   return vacancies;
 };
 
-export const splitByHolder = (
-  vacancies: readonly Vacancy[],
-  holders: readonly SeatMember[],
-): { readonly current: readonly Vacancy[]; readonly filled: readonly Vacancy[] } => {
-  const holderOf = new Map(holders.map((holder) => [holder.number, holder.member]));
-  const left = (vacancy: Vacancy) =>
-    isSamePerson(vacancy.member, holderOf.get(vacancy.constituencyNumber) ?? "");
+const TITLES = new Set(["dr", "thiru", "tmt", "selvi", "hon", "alias"]);
+
+const nameParts = (name: string) => {
+  const parts = name
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter((part) => part !== "" && !TITLES.has(part));
   return {
-    current: vacancies.filter(left),
-    filled: vacancies.filter((vacancy) => !left(vacancy)),
+    words: parts.filter((part) => part.length >= 3),
+    initials: parts.filter((part) => part.length < 3).flatMap((part) => [...part]),
+  };
+};
+
+export const isSomeoneElse = (left: string, right: string): boolean => {
+  const [a, b] = [nameParts(left), nameParts(right)];
+  if (a.words.length === 0 || b.words.length === 0) return false;
+  const [short, long] = a.words.length <= b.words.length ? [a, b] : [b, a];
+  const sameWords =
+    a.words.join("") === b.words.join("") || short.words.every((word) => long.words.includes(word));
+  if (!sameWords) return true;
+  const covers = (whole: typeof a, part: typeof a) => {
+    const letters = [...whole.initials, ...whole.words.map((word) => word.charAt(0))];
+    return part.initials.every((initial) => letters.includes(initial));
+  };
+  return !covers(a, b) && !covers(b, a);
+};
+
+export const splitFilled = (
+  vacancies: readonly Vacancy[],
+  byeElectionWinners: readonly ByeElectionWinner[],
+): { readonly current: readonly Vacancy[]; readonly filled: readonly Vacancy[] } => {
+  const winnerOf = new Map(byeElectionWinners.map(({ number, member }) => [number, member]));
+  const isFilled = (vacancy: Vacancy) => {
+    const winner = winnerOf.get(vacancy.constituencyNumber);
+    return winner !== undefined && isSomeoneElse(vacancy.member, winner);
+  };
+  return {
+    current: vacancies.filter((vacancy) => !isFilled(vacancy)),
+    filled: vacancies.filter(isFilled),
   };
 };

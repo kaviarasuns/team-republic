@@ -128,6 +128,7 @@ export const labels = {
       ({
         resigned: `This seat is vacant. ${member} resigned.`,
         died: `This seat is vacant. ${member} died.`,
+        disqualified: `This seat is vacant. ${member} was disqualified.`,
         other: `This seat is vacant. ${member} is no longer the member.`,
       })[reason],
     vacancyChecked: (date: string) =>
@@ -277,6 +278,7 @@ export const labels = {
       ({
         resigned: `இந்தத் தொகுதி காலியாக உள்ளது. ${member} பதவி விலகினார்.`,
         died: `இந்தத் தொகுதி காலியாக உள்ளது. ${member} காலமானார்.`,
+        disqualified: `இந்தத் தொகுதி காலியாக உள்ளது. ${member} தகுதி நீக்கம் செய்யப்பட்டார்.`,
         other: `இந்தத் தொகுதி காலியாக உள்ளது. ${member} இப்போது உறுப்பினர் இல்லை.`,
       })[reason],
     vacancyChecked: (date: string) =>

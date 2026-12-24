@@ -497,6 +497,7 @@ describe("ElectionRpcs", () => {
         seat("b25-5", "tn-be-2025-02-ac005", 5),
         seat("b24-6", "tn-be-2024-07-ac006", 6),
         seat("b19-5", "tn-be-2019-04-ac005", 5),
+        seat("g16-6", "g-2016", 6),
         seat("b26-5", "tn-be-2026-10-ac005", 5),
       ],
       candidacies: [
@@ -561,12 +562,13 @@ describe("ElectionRpcs", () => {
           check: { checkedAt: "2026-12-24T00:00:00.000Z" },
         });
         expect(yield* vacancyOf("b25-5")).toBeNull();
+        expect(yield* vacancyOf("g16-6")).toBeNull();
         const seatsOf = (electionId: string) =>
           runWith((client) => client.GetElectionMap({ electionId: electionId as ElectionId })).pipe(
             Effect.map((map) => map.constituencies.map((seat) => seat.isVacant)),
           );
         expect(yield* seatsOf("tn-be-2024-07-ac006")).toEqual([true]);
-        expect(yield* seatsOf("tn-be-2019-04-ac005")).toEqual([false]);
+        expect(yield* seatsOf("g-2016")).toEqual([false]);
       }),
     );
 

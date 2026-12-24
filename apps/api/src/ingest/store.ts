@@ -127,6 +127,14 @@ export const storeElection = (input: StoreInput) =>
                 message: `${election.id}: term election ${election.termElectionId} has no AC ${constituency.number}`,
               });
             }
+            yield* tx
+              .delete(t.assemblyVacancy)
+              .where(
+                and(
+                  eq(t.assemblyVacancy.termElectionId, election.termElectionId),
+                  eq(t.assemblyVacancy.constituencyNumber, constituency.number),
+                ),
+              );
           }
         } else if (election.termElectionId !== null) {
           return yield* new IngestError({

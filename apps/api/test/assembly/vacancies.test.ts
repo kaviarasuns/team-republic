@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { parseVacancies, splitByHolder } from "../../src/assembly/vacancies.ts";
+import { isSomeoneElse, parseVacancies, splitFilled } from "../../src/assembly/vacancies.ts";
 
 const notice = (reason: string, member: string, seat: string) =>
   `<p>@ A vacancy has occurred among the Members of the Tamil Nadu Legislative Assembly, consequent on the ${reason} of the ${member} , a Member elected to the Tamil Nadu Legislative Assembly from ${seat} Constituency.</p>`;
@@ -29,7 +29,12 @@ describe("parseVacancies", () => {
         reason: "resigned",
       },
       { constituencyNumber: 7, constituency: "Riverside", member: "Chitra", reason: "died" },
-      { constituencyNumber: 30, constituency: "Hilltop", member: "Dr. Devi", reason: "other" },
+      {
+        constituencyNumber: 30,
+        constituency: "Hilltop",
+        member: "Dr. Devi",
+        reason: "disqualified",
+      },
     ]);
   });
 
@@ -40,20 +45,47 @@ describe("parseVacancies", () => {
   it("refuses a page whose rows and notices disagree, or that is cut short", () => {
     expect(() => parseVacancies(page(MARKED, NOTICES.slice(1)))).toThrow();
     expect(() => parseVacancies(page(MARKED.slice(1), NOTICES))).toThrow();
+    expect(() => parseVacancies(page(["VACANT"], []))).toThrow();
     expect(() => parseVacancies(page([], [], 200))).toThrow();
     expect(() => parseVacancies("<html>Down for maintenance</html>")).toThrow();
   });
 });
 
-describe("splitByHolder", () => {
+describe("splitFilled", () => {
+  const vacancies = parseVacancies(page(MARKED, NOTICES));
+  const numbers = (list: ReadonlyArray<{ readonly constituencyNumber: number }>) =>
+    list.map((vacancy) => vacancy.constituencyNumber);
+
+  it("trusts the page while no bye-election is stored for the seat", () => {
+    expect(numbers(splitFilled(vacancies, []).current)).toEqual([141, 7, 30]);
+  });
+
   it("drops a notice once a bye-election has put someone else in the seat", () => {
-    const vacancies = parseVacancies(page(MARKED, NOTICES));
-    const { current, filled } = splitByHolder(vacancies, [
-      { number: 141, member: "ARUL S" },
+    const { current, filled } = splitFilled(vacancies, [
       { number: 7, member: "ELANGO K" },
-      { number: 30, member: "DEVI" },
+      { number: 141, member: "ARUL S" },
     ]);
-    expect(current.map((vacancy) => vacancy.constituencyNumber)).toEqual([141, 30]);
-    expect(filled.map((vacancy) => vacancy.constituencyNumber)).toEqual([7]);
+    expect(numbers(current)).toEqual([141, 30]);
+    expect(numbers(filled)).toEqual([7]);
+  });
+});
+
+describe("isSomeoneElse", () => {
+  it.each([
+    ["S. Arul", "ARUL S"],
+    ["R. Raj", "Raj. R"],
+    ["C. Joseph Vijay", "JOSEPH VIJAY"],
+    ["Dr. C.Vijayabaskar", "Vijayabaskar. C"],
+    ["Ravi Kumar", "RAVIKUMAR"],
+  ])("takes %s and %s for one person", (left, right) => {
+    expect(isSomeoneElse(left, right)).toBe(false);
+  });
+
+  it.each([
+    ["S. Raja", "K. Raja"],
+    ["Senthil Kumar", "Ravi Kumar"],
+    ["Chitra", "Elango K"],
+  ])("tells %s from %s", (left, right) => {
+    expect(isSomeoneElse(left, right)).toBe(true);
   });
 });

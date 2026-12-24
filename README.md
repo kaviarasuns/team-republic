@@ -127,7 +127,7 @@ pnpm --filter @team-republic/api mps:check          # who holds each seat today,
 
 `mps:check` needs the results first. Until it has run, the pages say the MP is not checked yet.
 
-**Vacant Assembly seats.** `pnpm --filter @team-republic/api vacancies:check` marks the seats that the Assembly's members page lists as vacant (ADR 0015). It needs `tn-ae-2026` and its bye-elections first. Run it weekly, with `mps:check`.
+**Vacant Assembly seats.** `pnpm --filter @team-republic/api vacancies:check` marks the seats that the Assembly's members page lists as vacant (ADR 0015). It needs `tn-ae-2026` first. Run it weekly, with `mps:check`, and after storing a bye-election, which clears that seat's vacancy.
 
 **Not loaded yet.**
 

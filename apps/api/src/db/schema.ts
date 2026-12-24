@@ -265,7 +265,7 @@ export const assemblyVacancy = pgTable(
       .references(() => election.id),
     constituencyNumber: integer("constituency_number").notNull(),
     memberEn: text("member_en").notNull(),
-    reason: text("reason", { enum: ["resigned", "died", "other"] }).notNull(),
+    reason: text("reason", { enum: ["resigned", "died", "disqualified", "other"] }).notNull(),
     checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
     sourceDocumentId: uuid("source_document_id")
       .notNull()
