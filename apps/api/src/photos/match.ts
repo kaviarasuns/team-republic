@@ -59,7 +59,7 @@ export interface MatchResult<T> {
   readonly matched: ReadonlyArray<{
     readonly candidateId: string;
     readonly listing: MatchListing<T>;
-    readonly rule: "name" | "name+party" | "party" | "similar";
+    readonly rule: "name" | "name+party" | "party" | "similar" | "name+age";
   }>;
   readonly unmatchedCandidates: ReadonlyArray<MatchCandidate>;
   readonly unmatchedListings: ReadonlyArray<MatchListing<T>>;
@@ -68,6 +68,60 @@ export interface MatchResult<T> {
 export const SIMILARITY_THRESHOLD = 0.85;
 
 const partyKey = (party: string | null): string | null => (party === null ? null : squash(party));
+
+const groupBy = <V>(values: Iterable<V>, key: (value: V) => string) => {
+  const groups = new Map<string, V[]>();
+  for (const value of values) {
+    const k = key(value);
+    const group = groups.get(k);
+    if (group === undefined) groups.set(k, [value]);
+    else group.push(value);
+  }
+  return groups;
+};
+
+const namesakeKey = ({ name, party }: { readonly name: string; readonly party: string | null }) =>
+  `${nameKey(name)}|${partyKey(party) ?? "IND"}`;
+
+export const namesakeListings = <T>(rest: MatchResult<T>): ReadonlyArray<MatchListing<T>> => {
+  const names = new Set(
+    rest.unmatchedCandidates.filter((c) => nameKey(c.name) !== "").map(namesakeKey),
+  );
+  return rest.unmatchedListings.filter((listing) => names.has(namesakeKey(listing)));
+};
+
+export const matchNamesakesByAge = <T>(
+  rest: MatchResult<T>,
+  candidateAge: (candidate: MatchCandidate) => number | null,
+  listingAge: (listing: MatchListing<T>) => number | null,
+): MatchResult<T> => {
+  const byC = groupBy(rest.unmatchedCandidates, namesakeKey);
+  const byL = groupBy(rest.unmatchedListings, namesakeKey);
+  const matched = [...rest.matched];
+  const takenCandidates = new Set<MatchCandidate>();
+  const takenListings = new Set<MatchListing<T>>();
+  for (const [key, cs] of byC) {
+    const ls = byL.get(key) ?? [];
+    const ages = [...cs.map(candidateAge), ...ls.map(listingAge)];
+    if (key.startsWith("|") || cs.length !== ls.length || ages.includes(null)) continue;
+    const pairs = cs.map((candidate) => ({
+      candidate,
+      same: ls.filter((listing) => listingAge(listing) === candidateAge(candidate)),
+    }));
+    if (pairs.some(({ same }) => same.length !== 1)) continue;
+    if (new Set(pairs.map(({ same }) => same[0])).size !== cs.length) continue;
+    for (const { candidate, same } of pairs) {
+      takenCandidates.add(candidate);
+      takenListings.add(same[0]!);
+      matched.push({ candidateId: candidate.id, listing: same[0]!, rule: "name+age" });
+    }
+  }
+  return {
+    matched,
+    unmatchedCandidates: rest.unmatchedCandidates.filter((c) => !takenCandidates.has(c)),
+    unmatchedListings: rest.unmatchedListings.filter((l) => !takenListings.has(l)),
+  };
+};
 
 export const matchConstituency = <T>(
   candidates: ReadonlyArray<MatchCandidate>,
@@ -87,17 +141,6 @@ export const matchConstituency = <T>(
     matched.push({ candidateId: candidate.id, listing, rule });
   };
 
-  const groupBy = <V>(values: Iterable<V>, key: (value: V) => string) => {
-    const groups = new Map<string, V[]>();
-    for (const value of values) {
-      const k = key(value);
-      const group = groups.get(k);
-      if (group === undefined) groups.set(k, [value]);
-      else group.push(value);
-    }
-    return groups;
-  };
-
   {
     const byKeyC = groupBy(openCandidates, (c) => nameKey(c.name));
     const byKeyL = groupBy(openListings, (l) => nameKey(l.name));
@@ -108,10 +151,8 @@ export const matchConstituency = <T>(
   }
 
   {
-    const both = (name: string, party: string | null) =>
-      `${nameKey(name)}|${partyKey(party) ?? "IND"}`;
-    const byC = groupBy(openCandidates, (c) => both(c.name, c.party));
-    const byL = groupBy(openListings, (l) => both(l.name, l.party));
+    const byC = groupBy(openCandidates, namesakeKey);
+    const byL = groupBy(openListings, namesakeKey);
     for (const [key, cs] of byC) {
       const ls = byL.get(key);
       if (!key.startsWith("|") && cs.length === 1 && ls?.length === 1) {

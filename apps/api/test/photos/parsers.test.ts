@@ -5,7 +5,11 @@ import {
   type CommonsMetadata,
   judgeCommonsFile,
 } from "../../src/photos/commons-licence.ts";
-import { listingPageUrl, parseListingPage } from "../../src/photos/eci-affidavit-listing.ts";
+import {
+  listingPageUrl,
+  parseListingPage,
+  parseProfileAge,
+} from "../../src/photos/eci-affidavit-listing.ts";
 import { parseAssemblyMembers } from "../../src/photos/wikipedia-members.ts";
 
 const listingRow = (name: string, party: string, constituency: string, photo: string) => `
@@ -64,6 +68,19 @@ describe("parseListingPage", () => {
       },
       expect.objectContaining({ name: "KUMARAN & CO", party: null }),
     ]);
+  });
+
+  it("takes photos from ECI's Assembly and Parliament stores, but not from lookalikes", () => {
+    const photos = [
+      "https://suvidhaac.eci.gov.in/uploads1/candprofile/E00/2025/AC/S00/a.jpg",
+      "https://suvidhapc.eci.gov.in/uploads4/candprofile/2024/PC/E00/S00/b.jpg",
+      "https://suvidhaxx.eci.gov.in/uploads1/candprofile/c.jpg",
+      "https://suvidhaac.eci.gov.in.example.test/candprofile/d.jpg",
+    ];
+    const page = parseListingPage(
+      listingHtml(photos.map((photo, i) => listingRow(`P${i}`, "Independent", "X", photo))),
+    );
+    expect(page.entries.map((entry) => entry.photoUrl)).toEqual([photos[0], photos[1], null, null]);
   });
 
   it("drops photo links outside the ECI photo store and skips foreign profile links", () => {
@@ -225,5 +242,26 @@ describe("parseAddPhotoArgs", () => {
         "pib",
       ]),
     ).toMatch(/https/);
+  });
+});
+
+describe("parseProfileAge", () => {
+  const profileField = (label: string, value: string) => `
+    <div class="form-group">
+      <label class="col-sm-6">
+        <p>${label}: </p>
+      </label>
+      <div class="col-sm-6">
+        <p>${value}</p>
+      </div>
+    </div>`;
+
+  it("reads the age from a profile page", () => {
+    expect(parseProfileAge(profileField("Gender", "male") + profileField("Age", "47"))).toBe(47);
+  });
+
+  it("returns null when the page gives no usable age", () => {
+    expect(parseProfileAge(profileField("Gender", "male"))).toBeNull();
+    expect(parseProfileAge(profileField("Age", ""))).toBeNull();
   });
 });

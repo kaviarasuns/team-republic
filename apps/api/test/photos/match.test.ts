@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   matchConstituency,
+  matchNamesakesByAge,
+  namesakeListings,
   nameKey,
   nameSimilarity,
   shareLongToken,
@@ -94,5 +96,51 @@ describe("matchConstituency", () => {
       [listing("S. TAMIL KUMARAN")],
     );
     expect(result.matched.map((m) => m.rule)).toEqual(["similar"]);
+  });
+});
+
+describe("matchNamesakesByAge", () => {
+  const person = (id: string, name = "Velmani K") => ({ id, name, party: null });
+  const entry = (value: string, name = "VELMANI K") => ({ name, party: null, value });
+  const run = (
+    candidates: Record<string, number | null>,
+    listings: Record<string, number | null>,
+  ) =>
+    matchNamesakesByAge(
+      matchConstituency(
+        Object.keys(candidates).map((id) => person(id)),
+        Object.keys(listings).map((value) => entry(value)),
+      ),
+      (candidate) => candidates[candidate.id] ?? null,
+      (listing) => listings[listing.value] ?? null,
+    );
+
+  it("tells namesakes apart when each has a different age in both sources", () => {
+    const result = run({ "1": 47, "2": 55 }, { older: 55, younger: 47 });
+    expect(result.matched.map((m) => [m.candidateId, m.listing.value, m.rule])).toEqual([
+      ["1", "younger", "name+age"],
+      ["2", "older", "name+age"],
+    ]);
+    expect(result.unmatchedCandidates).toEqual([]);
+    expect(result.unmatchedListings).toEqual([]);
+  });
+
+  it.each([
+    ["the same age", { "1": 47, "2": 47 }, { a: 47, b: 47 }],
+    ["an age that only one source has", { "1": 47, "2": 55 }, { a: 47, b: 56 }],
+    ["a missing age", { "1": 47, "2": 55 }, { a: 47, b: null }],
+    ["a different number of people", { "1": 47, "2": 55 }, { a: 47, b: 55, c: 60 }],
+  ])("matches none of them on %s", (_, candidates, listings) => {
+    const result = run(candidates, listings);
+    expect(result.matched).toEqual([]);
+    expect(result.unmatchedCandidates).toHaveLength(2);
+  });
+
+  it("asks only for the profiles of leftover namesakes", () => {
+    const rest = matchConstituency(
+      [person("1"), person("2"), person("3", "Arivalan R"), person("4", "Kumaran B")],
+      [entry("a"), entry("b"), entry("c", "ARIVALAN R"), entry("d", "SENTHURPANDI M")],
+    );
+    expect(namesakeListings(rest).map((listing) => listing.value)).toEqual(["a", "b"]);
   });
 });

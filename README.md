@@ -138,7 +138,7 @@ pnpm --filter @team-republic/api mps:check          # who holds each seat today,
 Rules: `product-doc.md` (Candidate photos, decided 2026-11-30); research: `candidate-photos.md`, `eci-photos-legal.md`.
 
 ```sh
-pnpm --filter @team-republic/api photos:eci        # ECI affidavit portal: photos + "View on ECI" links (2021, 2026)
+pnpm --filter @team-republic/api photos:eci        # ECI affidavit portal: photos + "View on ECI" links (Lok Sabha 2024, Assembly 2021 and 2026, bye-elections since 2023)
 pnpm --filter @team-republic/api photos:commons    # Wikimedia Commons lead images of sitting MLAs
 pnpm --filter @team-republic/api photos:add -- --candidacy <uuid> --file photo.jpg --source candidate_grant \
   --credit "Photo: supplied by the candidate" --source-page <https url> --licence permission-letter \
@@ -147,7 +147,7 @@ pnpm --filter @team-republic/api photos:reports -- list    # also: uphold|reject
 ```
 
 - Run the importers after `pnpm db:seed`. Re-ingesting an election's results deletes its photos, so run them again afterwards. Downloads are cached in `.cache/photos/`; pass `--refresh` to fetch again. `photos:eci` writes a matching report to `.cache/photos/eci-report-<election>.json`.
-- **ECI photos stay off by default.** They have no licence, so the API shows them only when `PHOTOS_ECI_ENABLED=true`. Set it in your local `.env` to see them; never on the public site until the lawyer clears product-doc open question 8.
+- **ECI photos stay off by default.** They have no licence, so the API shows them only when `PHOTOS_ECI_ENABLED=true`. Set it in your local `.env` to see them. The private, team-only site has it on; never turn it on for a public site until product-doc open question 8 is settled.
 - A constituency list shows photos for all its candidates or none. A candidate's own page shows their photo either way.
 - "Report this photo" hides the photo at once. Importers keep reported photos hidden (by SHA-256) until staff reject the report.
 - Commons files under GODL-India, PD-India or a personality-rights warning are stored but not shown until staff `approve` them. Files copied from ECI are rejected.

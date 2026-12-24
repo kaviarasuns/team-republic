@@ -98,15 +98,16 @@ export const labels = {
     photosTitle: "Candidate photos",
     photoCredits: "Photo credits",
     photosIntro:
-      "A photo helps you recognise a candidate on the ballot. We show a photo only when its licence allows us to, and we credit every photo. When some candidates in a constituency have no photo, the list shows initials for all of them, so no candidate looks better placed than another.",
+      "A photo helps you recognise a candidate on the ballot. We credit every photo. When some candidates in a constituency have no photo, the list shows initials for all of them, so no candidate looks better placed than another.",
     photoSources:
       "Photos come from candidates and parties who send us one with written permission, from the Tamil Nadu Legislative Assembly with its permission, from Wikimedia Commons under a free licence, and from the Press Information Bureau.",
     sendPhotoHelp:
       "Candidates and parties can send a recent head-and-shoulders photo with written permission to show it. We are setting up the address for this and will publish it here.",
     reportHelp:
       'To have a photo removed or corrected, use "Report this photo" on the candidate\'s page. The photo is hidden as soon as you send the report.',
+    photoLicenceRule: "We show a photo only when its licence allows us to.",
     eciPhotoCredit: (count: string) =>
-      `${count} photos were submitted by the candidates to the Election Commission of India (affidavit.eci.gov.in).`,
+      `${count} photos were submitted by the candidates to the Election Commission of India (affidavit.eci.gov.in). They carry no licence, so we show them only while this site is closed to the public.`,
     noCredits: "No photos are shown yet.",
     licence: "Licence",
     openProfile: "Opens the candidate's profile",
@@ -247,15 +248,16 @@ export const labels = {
     photosTitle: "வேட்பாளர் புகைப்படங்கள்",
     photoCredits: "புகைப்பட நன்றி",
     photosIntro:
-      "வாக்குச்சீட்டில் உள்ள வேட்பாளரை அடையாளம் காண புகைப்படம் உதவுகிறது. உரிமம் அனுமதிக்கும் புகைப்படங்களை மட்டுமே காட்டுகிறோம்; ஒவ்வொரு புகைப்படத்துக்கும் நன்றி குறிப்பிடுகிறோம். ஒரு தொகுதியில் சில வேட்பாளர்களுக்குப் புகைப்படம் இல்லையெனில், அனைவருக்கும் முதலெழுத்துகளையே காட்டுகிறோம்; எந்த வேட்பாளரும் மற்றவரைவிட முன்னிலைப்படுத்தப்படுவதில்லை.",
+      "வாக்குச்சீட்டில் உள்ள வேட்பாளரை அடையாளம் காண புகைப்படம் உதவுகிறது. ஒவ்வொரு புகைப்படத்துக்கும் நன்றி குறிப்பிடுகிறோம். ஒரு தொகுதியில் சில வேட்பாளர்களுக்குப் புகைப்படம் இல்லையெனில், அனைவருக்கும் முதலெழுத்துகளையே காட்டுகிறோம்; எந்த வேட்பாளரும் மற்றவரைவிட முன்னிலைப்படுத்தப்படுவதில்லை.",
     photoSources:
       "எழுத்துப்பூர்வ அனுமதியுடன் வேட்பாளர்களும் கட்சிகளும் அனுப்பும் புகைப்படங்கள், அனுமதியுடன் தமிழ்நாடு சட்டமன்றப் புகைப்படங்கள், கட்டற்ற உரிமத்தில் உள்ள விக்கிமீடியா காமன்ஸ் புகைப்படங்கள், பத்திரிகை தகவல் அலுவலகப் புகைப்படங்கள் ஆகியவற்றைப் பயன்படுத்துகிறோம்.",
     sendPhotoHelp:
       "வேட்பாளர்களும் கட்சிகளும் அண்மைய புகைப்படத்தை, அதைக் காட்டுவதற்கான எழுத்துப்பூர்வ அனுமதியுடன் அனுப்பலாம். இதற்கான முகவரியை அமைத்து வருகிறோம்; விரைவில் இங்கே வெளியிடுவோம்.",
     reportHelp:
       'ஒரு புகைப்படத்தை நீக்க அல்லது திருத்த, வேட்பாளர் பக்கத்தில் உள்ள "இந்தப் புகைப்படம் குறித்துப் புகார் செய்ய" என்பதைப் பயன்படுத்தவும். புகார் அனுப்பியவுடன் புகைப்படம் மறைக்கப்படும்.',
+    photoLicenceRule: "உரிமம் அனுமதிக்கும் புகைப்படங்களை மட்டுமே காட்டுகிறோம்.",
     eciPhotoCredit: (count: string) =>
-      `${count} புகைப்படங்களை வேட்பாளர்கள் இந்தியத் தேர்தல் ஆணையத்திடம் சமர்ப்பித்தனர் (affidavit.eci.gov.in).`,
+      `${count} புகைப்படங்களை வேட்பாளர்கள் இந்தியத் தேர்தல் ஆணையத்திடம் சமர்ப்பித்தனர் (affidavit.eci.gov.in). அவற்றுக்கு உரிமம் இல்லை; எனவே இந்தத் தளம் பொதுமக்களுக்குத் திறக்கப்படாத வரை மட்டுமே அவற்றைக் காட்டுகிறோம்.`,
     noCredits: "இன்னும் புகைப்படங்கள் எதுவும் காட்டப்படவில்லை.",
     licence: "உரிமம்",
     openProfile: "வேட்பாளரின் விவரப் பக்கத்தைத் திறக்கும்",

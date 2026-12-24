@@ -16,7 +16,11 @@ export interface EciListingPage {
 
 export const AFFIDAVIT_ORIGIN = "https://affidavit.eci.gov.in";
 const PROFILE_PREFIX = `${AFFIDAVIT_ORIGIN}/show-profile/`;
-const PHOTO_ORIGIN = "https://suvidha.eci.gov.in/";
+const PHOTO_ORIGINS = [
+  "https://suvidha.eci.gov.in/",
+  "https://suvidhaac.eci.gov.in/",
+  "https://suvidhapc.eci.gov.in/",
+];
 
 export const listingPageUrl = (eciElection: string, stateCode: string, page: number): string => {
   const url = new URL("/CandidateCustomFilter", AFFIDAVIT_ORIGIN);
@@ -54,6 +58,11 @@ const field = (row: string, label: string): string | null => {
   return clean(match[1]!.replace(/<[^>]*>/g, " "));
 };
 
+export const parseProfileAge = (html: string): number | null => {
+  const match = /<p>\s*Age:\s*<\/p>\s*<\/label>\s*<div[^>]*>\s*<p>\s*(\d{2,3})\s*<\/p>/i.exec(html);
+  return match === null ? null : Number(match[1]);
+};
+
 const isSafeUrl = (value: string, prefix: string): boolean => {
   if (!value.startsWith(prefix)) return false;
   try {
@@ -87,7 +96,8 @@ export const parseListingPage = (html: string): EciListingPage => {
     const image = /<div class="img-bx">[\s\S]*?<img src="([^"]*)"/i.exec(row);
     const rawPhoto = image === null ? "" : decodeHtml(image[1]!).trim();
     const photoUrl =
-      rawPhoto !== "" && isSafeUrl(rawPhoto, PHOTO_ORIGIN) && /\/candprofile\//i.test(rawPhoto)
+      PHOTO_ORIGINS.some((origin) => isSafeUrl(rawPhoto, origin)) &&
+      /\/candprofile\//i.test(rawPhoto)
         ? rawPhoto
         : null;
     const cleanName = clean(name[1]!.replace(/<[^>]*>/g, " "));
