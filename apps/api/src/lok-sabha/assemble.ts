@@ -95,7 +95,10 @@ const assembleSegments = (
     const at = `${where}, AC ${acNumber}`;
     const [first] = rows;
     if (first === undefined) ingestFail(`${at}: no rows`);
-    same(at, "candidates", rows.length, candidates.length);
+    const inSegment = groupBy(rows, (line) => candidateKey(line.candidate, line.party));
+    for (const [key, own] of indexes) {
+      same(at, `rows for ${key.replace("\n", ", ")}`, inSegment.get(key)?.length ?? 0, own.length);
+    }
     return {
       constituencyNumber: winner.number,
       acNumber,

@@ -42,7 +42,7 @@ export const importLokSabha = Effect.gen(function* () {
     );
   });
   const store = ({ report, bytes }: (typeof files)["results"]) =>
-    archive(id, report, bytes, report.fileName.endsWith(".xls") ? XLS_MIME : XLSX_MIME);
+    archive(id, report, bytes, /\.xls$/i.test(report.fileName) ? XLS_MIME : XLSX_MIME);
   const resultsFile = yield* store(files.results);
   const partiesFile = yield* store(files.parties);
   const segmentsFile = yield* store(files.segments);

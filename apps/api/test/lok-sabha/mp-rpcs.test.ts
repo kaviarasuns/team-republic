@@ -179,6 +179,19 @@ describe("MP RPCs", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("does not join seats across the 2008 change of boundaries", () =>
+    Effect.gen(function* () {
+      const rpc = yield* client({
+        elections: [election("ae-2023", "assembly", 2006), election("ls-2024", "lok_sabha", 2024)],
+      });
+      const { segments } = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1") });
+      expect(segments).toMatchObject([
+        { name: { en: "Sample Seat (2024)" }, constituencyId: null },
+      ]);
+      expect((yield* rpc.GetAssemblySeatMp({ constituencyId: id("ac-1") })).seat).toBeNull();
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("names the MP only on seats of the current Assembly", () =>
     Effect.gen(function* () {
       const rpc = yield* client();

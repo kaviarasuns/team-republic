@@ -63,6 +63,16 @@ export const parseMemberList = (body: unknown, state: string): readonly ListedMe
   });
 };
 
+export const readMemberList = (bytes: Uint8Array, state: string): readonly ListedMember[] => {
+  let body: unknown;
+  try {
+    body = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    ingestFail(`Parliament list: the response of ${bytes.byteLength} bytes is not JSON`);
+  }
+  return parseMemberList(body, state);
+};
+
 const seatKey = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "");
 
 const TITLES = new Set(["alias", "shri", "smt", "kumari", "selvi", "thiru", "tmt"]);

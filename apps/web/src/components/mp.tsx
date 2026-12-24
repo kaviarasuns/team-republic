@@ -38,6 +38,13 @@ export function YourMp({
   const L = labels[locale];
   const atom = useMemo(() => assemblySeatMpAtom(constituencyId), [constituencyId]);
   const result = useAtomValue(atom);
+  if (AsyncResult.isFailure(result)) {
+    return (
+      <p className="mt-4 text-sm text-neutral-600" role="status">
+        {L.yourMp}: {L.loadFailed}
+      </p>
+    );
+  }
   const seat = AsyncResult.isSuccess(result) ? result.value.seat : null;
   if (seat === null) return null;
   return (

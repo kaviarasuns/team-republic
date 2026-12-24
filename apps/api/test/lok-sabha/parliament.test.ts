@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { isSamePerson, matchMembers, parseMemberList } from "../../src/lok-sabha/parliament.ts";
+import {
+  isSamePerson,
+  matchMembers,
+  parseMemberList,
+  readMemberList,
+} from "../../src/lok-sabha/parliament.ts";
 
 const member = (overrides: Record<string, unknown> = {}) => ({
   mpsno: 1,
@@ -37,6 +42,18 @@ describe("parseMemberList", () => {
     const short = { ...list(member()), metaDatasDto: { totalElements: 2 } };
     expect(() => parseMemberList(short, "Tamil Nadu")).toThrow();
     expect(() => parseMemberList(list(member({ stateName: "Kerala" })), "Tamil Nadu")).toThrow();
+  });
+});
+
+describe("readMemberList", () => {
+  it("does not repeat the response in its error, which could hold personal details", () => {
+    const cut = new TextEncoder().encode(JSON.stringify(list(member())).slice(0, -20));
+    const page = new TextEncoder().encode("1 Sample Street");
+    for (const bytes of [cut, page]) {
+      expect(() => readMemberList(bytes, "Tamil Nadu")).toThrow(
+        /^Parliament list: .* is not JSON$/,
+      );
+    }
   });
 });
 

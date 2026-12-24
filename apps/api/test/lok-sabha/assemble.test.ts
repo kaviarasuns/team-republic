@@ -125,6 +125,17 @@ describe("assembleLokSabha", () => {
       }),
     ],
     [
+      "a segment lists one candidate twice and another not at all",
+      (r: LokSabhaReports) => ({
+        ...r,
+        segments: r.segments.map((line, i) => {
+          if (i === 1) return { ...line, candidate: "ASHA", party: "AAA", votes: 0 };
+          if (i === VOTES.length + 1) return { ...line, votes: 20 };
+          return line;
+        }),
+      }),
+    ],
+    [
       "an Assembly constituency is missing",
       (r: LokSabhaReports) => ({
         ...r,

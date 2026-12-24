@@ -11,7 +11,7 @@ import { fetchBytes } from "../photos/fetch.ts";
 import { sha256Of } from "../photos/store-photo.ts";
 import { ObjectStorage, ObjectStorageLive } from "../storage/object-storage.ts";
 import { LOK_SABHA_ELECTION, LOK_SABHA_SEATS } from "./election.ts";
-import { matchMembers, parseMemberList, SITTING } from "./parliament.ts";
+import { matchMembers, readMemberList, SITTING } from "./parliament.ts";
 
 const PUBLISHER = "Lok Sabha Secretariat";
 const LANDING_URL = "https://sansad.in/ls/members";
@@ -55,7 +55,7 @@ export const checkParliament = Effect.gen(function* () {
   const checkedAt = new Date();
   const members = yield* parseSync(() =>
     matchMembers(
-      parseMemberList(JSON.parse(new TextDecoder().decode(bytes)), STATE_NAME),
+      readMemberList(bytes, STATE_NAME),
       seats.map(({ number, constituency, winner }) => ({
         number,
         constituency: constituency ?? "",

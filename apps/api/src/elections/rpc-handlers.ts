@@ -26,6 +26,7 @@ import {
 } from "@team-republic/contracts";
 import { Effect } from "effect";
 import { PhotoConfig } from "../config.ts";
+import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
 import { SITTING } from "../lok-sabha/parliament.ts";
 import { PhotoRepository } from "../photos/repository.ts";
 import {
@@ -314,6 +315,12 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         );
       });
 
+    const currentAssembly = repo.latestGeneralElection.pipe(
+      Effect.map((election) =>
+        election !== null && election.year >= FIRST_ELECTION_ON_2008_BOUNDARIES ? election : null,
+      ),
+    );
+
     const constituencyResult = (constituencyId: ConstituencyId) =>
       Effect.gen(function* () {
         const constituency = yield* repo.findConstituency(constituencyId);
@@ -453,7 +460,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             repo.listCandidacies(constituencyId),
             repo.listParliamentMembers,
             repo.listSegments(constituencyId),
-            repo.latestGeneralElection,
+            currentAssembly,
           ]);
           const assemblySeats = current === null ? [] : yield* repo.listConstituencies(current.id);
           return {
@@ -475,7 +482,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           if (constituency === null) return yield* new ConstituencyNotFound({ constituencyId });
           const [own, current, lokSabha] = yield* Effect.all([
             repo.findElection(constituency.electionId),
-            repo.latestGeneralElection,
+            currentAssembly,
             repo.lokSabhaElection,
           ]);
           const isCurrentTerm =
