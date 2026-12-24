@@ -134,6 +134,7 @@ const toAffidavit = (row: AffidavitRow | null): Affidavit => {
     education:
       row.education === null ? null : { declared: row.education, source: at(row.educationPage) },
     criminalCases: toCriminalCases(row, at),
+    details: row.details,
     reviewed: row.reviewStatus === "verified",
     document: at(null),
   };

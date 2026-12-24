@@ -258,6 +258,98 @@ export const CriminalCases = Schema.Union([
 ]);
 export type CriminalCases = typeof CriminalCases.Type;
 
+export const AffidavitHolder = Schema.Literals(["self", "spouse", "huf", "dependants"]);
+export type AffidavitHolder = typeof AffidavitHolder.Type;
+
+export const AffidavitSectionKind = Schema.Literals([
+  "movable",
+  "immovable",
+  "liabilities",
+  "governmentDues",
+  "disputed",
+]);
+export type AffidavitSectionKind = typeof AffidavitSectionKind.Type;
+
+export const AffidavitRowKind = Schema.Literals([
+  "cash",
+  "deposits",
+  "securities",
+  "insurance",
+  "loansGiven",
+  "vehicles",
+  "jewellery",
+  "otherMovable",
+  "agricultural",
+  "nonAgricultural",
+  "commercial",
+  "residential",
+  "otherImmovable",
+  "bankLoans",
+  "otherLoans",
+  "otherLiabilities",
+  "accommodationDues",
+  "transportDues",
+  "incomeTaxDues",
+  "gstDues",
+  "propertyTaxDues",
+  "otherDues",
+]);
+export type AffidavitRowKind = typeof AffidavitRowKind.Type;
+
+export const AffidavitCell = Schema.Struct({
+  holder: AffidavitHolder,
+  rupees: Schema.NullOr(Schema.Number),
+  note: Schema.NullOr(Schema.String),
+  property: Schema.NullOr(
+    Schema.Struct({
+      count: Schema.NullOr(Schema.Number),
+      area: Schema.NullOr(Schema.String),
+      inherited: Schema.NullOr(Schema.Literals(["none", "some", "all"])),
+    }),
+  ),
+});
+export type AffidavitCell = typeof AffidavitCell.Type;
+
+export const AffidavitSection = Schema.Struct({
+  kind: AffidavitSectionKind,
+  rows: Schema.Array(
+    Schema.Struct({
+      kind: AffidavitRowKind,
+      page: Schema.Number,
+      cells: Schema.Array(AffidavitCell),
+    }),
+  ),
+  total: Schema.NullOr(Schema.Struct({ page: Schema.Number, cells: Schema.Array(AffidavitCell) })),
+});
+export type AffidavitSection = typeof AffidavitSection.Type;
+
+export const AffidavitStatement = Schema.Struct({
+  kind: Schema.Literals(["profession", "incomeSources", "contracts"]),
+  holder: Schema.NullOr(AffidavitHolder),
+  page: Schema.Number,
+  read: Schema.Boolean,
+  text: Schema.NullOr(Schema.String),
+});
+export type AffidavitStatement = typeof AffidavitStatement.Type;
+
+export const AffidavitDetails = Schema.Struct({
+  income: Schema.NullOr(
+    Schema.Struct({
+      page: Schema.Number,
+      rows: Schema.Array(
+        Schema.Struct({
+          holder: AffidavitHolder,
+          year: Schema.String,
+          rupees: Schema.NullOr(Schema.Number),
+        }),
+      ),
+    }),
+  ),
+  sections: Schema.Array(AffidavitSection),
+  statements: Schema.Array(AffidavitStatement),
+});
+export type AffidavitDetails = typeof AffidavitDetails.Type;
+
 export const Affidavit = Schema.Union([
   Schema.Struct({ status: Schema.Literal("not_available") }),
   Schema.Struct({
@@ -266,6 +358,7 @@ export const Affidavit = Schema.Union([
     liabilities: Schema.NullOr(Money),
     education: Schema.NullOr(Schema.Struct({ declared: Schema.String, source: SourceRef })),
     criminalCases: CriminalCases,
+    details: Schema.NullOr(AffidavitDetails),
     reviewed: Schema.Boolean,
     document: SourceRef,
   }),

@@ -10,8 +10,8 @@ const LOWERCASE_IN_SECTIONS =
   /^(?:act|and|by|for|in|of|on|or|read|rule|sec|section|sections|the|to|under|with|[ivx]+|[a-z])$/;
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }));
-const Page = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 }));
-const Rupees = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: MAX_RUPEES }));
+export const Page = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 }));
+export const Rupees = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: MAX_RUPEES }));
 
 export const Reading = Schema.Struct({
   affidavitId: Schema.String.check(Schema.isPattern(/^\d+$/)),
@@ -40,9 +40,9 @@ type Field = "assets" | "liabilities" | "education" | "criminalCases";
 
 const sum = (amounts: ReadonlyArray<number>) => amounts.reduce((total, n) => total + n, 0);
 
-const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim();
+export const tidy = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim();
 
-const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).join(" ");
+export const digitGroups = (text: string) => (text.match(/\d+/g) ?? []).map(Number).join(" ");
 
 const STATION_CODE = /(?<=,\s*)\p{L}[\p{L}\p{M}]{0,2}[-.]?\d{1,2}(?![\p{L}\p{M}\d/])[,\s]*/gu;
 const ACT_YEAR = /\bACT,?\s*((?:18|19|20)\d\d)\b/g;
@@ -222,7 +222,7 @@ const shorterCases = (a: Reading, b: Reading): Reading => ({
   }),
 });
 
-const agreed = <A>(
+export const agreed = <A>(
   values: ReadonlyArray<A>,
   same: (a: A, b: A) => boolean,
   keep: (a: A, b: A) => A = (a) => a,

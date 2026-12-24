@@ -1,0 +1,1 @@
+ALTER TABLE "affidavit" ADD COLUMN "details" jsonb;

@@ -13,17 +13,18 @@ export class ReadingsError extends Data.TaggedError("ReadingsError")<{
   readonly message: string;
 }> {}
 
-const readFileOfReadings = (file: string) =>
+export const readFileOfReadings = <A extends { readonly affidavitId: string }>(
+  schema: Schema.Codec<A, unknown>,
+  file: string,
+) =>
   Effect.gen(function* () {
     const text = yield* Effect.tryPromise({
       try: () => readFile(file, "utf8"),
       catch: (cause) => new ReadingsError({ message: `could not read ${file}: ${String(cause)}` }),
     });
-    const readings = yield* Schema.decodeUnknownEffect(
-      Schema.fromJsonString(Schema.Array(Reading)),
-    )(text).pipe(
-      Effect.mapError((error) => new ReadingsError({ message: `${file}: ${error.message}` })),
-    );
+    const readings = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Array(schema)))(
+      text,
+    ).pipe(Effect.mapError((error) => new ReadingsError({ message: `${file}: ${error.message}` })));
     const byId = new Map(readings.map((reading) => [reading.affidavitId, reading]));
     if (byId.size !== readings.length) {
       return yield* new ReadingsError({ message: `${file} lists an affidavit twice` });
@@ -34,7 +35,7 @@ const readFileOfReadings = (file: string) =>
 export const loadReadings = (files: ReadonlyArray<string>, dryRun: boolean) =>
   Effect.gen(function* () {
     const db = yield* Database;
-    const sets = yield* Effect.forEach(files, readFileOfReadings);
+    const sets = yield* Effect.forEach(files, (file) => readFileOfReadings(Reading, file));
     const ids = [...new Set(sets.flatMap((set) => [...set.keys()]))];
     const open = { assets: 0, liabilities: 0, education: 0, criminalCases: 0 };
     let saved = 0;
