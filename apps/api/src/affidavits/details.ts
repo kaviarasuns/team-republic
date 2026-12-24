@@ -17,7 +17,7 @@ const MAX_NOTE_CHARS = 240;
 const MAX_STATEMENT_CHARS = 450;
 const NOTHING = /^(?:|none|nil|na|n\/?a|no|not applicable|-+|இல்லை|ஏதுமில்லை|பொருந்தாது)\.?$/i;
 const PRIVATE =
-  /\d{9,}|\S@\S|\b[A-Z]{5}\d{4}[A-Z]\b|\b[A-Z]{2}[\s-]?\d{1,2}[\s-]?[A-Z]{1,3}[\s-]?\d{4}\b/i;
+  /\d(?:[\s-]*\d){8,}|\S@\S|\b[A-Z]{5}\d{4}[A-Z]\b|\b[A-Z]{2}[\s-]?\d{1,2}[\s-]?[A-Z]{1,3}[\s-]?\d{4}\b/i;
 
 const optional = <S extends Schema.Top>(schema: S) => Schema.optional(Schema.NullOr(schema));
 
@@ -52,15 +52,15 @@ export const DetailReading = Schema.Struct({
       ),
     }),
   ),
-  movable: Schema.NullOr(Rows),
+  movable: Rows,
   vehicleNotes: optional(Notes),
   jewelleryNotes: optional(Notes),
-  immovable: Schema.NullOr(Rows),
+  immovable: Rows,
   propertyNotes: optional(
     Schema.Record(Schema.String, optional(Schema.Record(Schema.String, optional(Holding)))),
   ),
-  liabilities: Schema.NullOr(Rows),
-  governmentDues: Schema.NullOr(Rows),
+  liabilities: Rows,
+  governmentDues: Rows,
   disputed: Schema.NullOr(Row),
   profession: Schema.NullOr(
     Schema.Struct({
@@ -146,8 +146,17 @@ const agreedAmount = (values: ReadonlyArray<number | null>): number | null =>
     (a, b) => Math.min(a ?? 0, b ?? 0),
   );
 
-const agreedPage = (rows: ReadonlyArray<Row | null | undefined>): number | null =>
-  rows.find((row) => row?.page != null)?.page ?? null;
+type Paged = { readonly page: number | null } | null | undefined;
+
+const isPrinted = (places: ReadonlyArray<Paged>): boolean =>
+  places.some((place) => place?.page != null) &&
+  places.filter((place) => place == null || place.page === null).length < 2;
+
+const agreedPage = (places: ReadonlyArray<Paged>): number | null =>
+  agreed(
+    places.map((place) => place?.page ?? null),
+    (a, b) => a !== null && a === b,
+  );
 
 const agreedText = (
   texts: ReadonlyArray<string | null | undefined>,
@@ -203,19 +212,16 @@ const cellsOf = (
     return rupees === 0 ? [] : [{ holder, rupees, ...extra(holder) }];
   });
 
-const totalOf = (rows: ReadonlyArray<Row | null | undefined>) => {
-  const page = agreedPage(rows);
-  return page === null ? null : { page, cells: cellsOf(rows) };
-};
+const totalOf = (rows: ReadonlyArray<Row | null | undefined>) =>
+  isPrinted(rows) ? { page: agreedPage(rows), cells: cellsOf(rows) } : null;
 
 const sectionsOf = (readings: ReadonlyArray<DetailReading>): AffidavitDetails["sections"] => [
   ...SECTIONS.map(({ kind, rows }) => {
-    const of = (name: string) => readings.map((reading) => reading[kind]?.[name]);
+    const of = (name: string) => readings.map((reading) => reading[kind][name]);
     return {
       kind,
       rows: rows.flatMap(([name, rowKind]) => {
-        const page = agreedPage(of(name));
-        if (page === null) return [];
+        if (!isPrinted(of(name))) return [];
         const cells = cellsOf(of(name), (holder) => ({
           note:
             rowKind === "vehicles" || rowKind === "jewellery"
@@ -230,7 +236,7 @@ const sectionsOf = (readings: ReadonlyArray<DetailReading>): AffidavitDetails["s
               : null,
           property: kind === "immovable" ? agreedProperty(readings, name, holder) : null,
         }));
-        return [{ kind: rowKind, page, cells }];
+        return [{ kind: rowKind, page: agreedPage(of(name)), cells }];
       }),
       total: totalOf(of("total")),
     };
@@ -243,8 +249,8 @@ const sectionsOf = (readings: ReadonlyArray<DetailReading>): AffidavitDetails["s
 ];
 
 const incomeOf = (readings: ReadonlyArray<DetailReading>): AffidavitDetails["income"] => {
-  const page = readings.find((reading) => reading.income?.page != null)?.income?.page ?? null;
-  if (page === null) return null;
+  const places = readings.map(({ income }) => income);
+  if (!isPrinted(places)) return null;
   const keys = new Set(
     readings.flatMap(
       (reading) => reading.income?.rows.map(({ holder, year }) => `${holder} ${year}`) ?? [],
@@ -272,7 +278,7 @@ const incomeOf = (readings: ReadonlyArray<DetailReading>): AffidavitDetails["inc
     return { holder: HOLDERS.find((holder) => holder === name) ?? "dependants", year, rupees };
   });
   return {
-    page,
+    page: agreedPage(places),
     rows: rows.sort(
       (a, b) =>
         HOLDERS.indexOf(a.holder) - HOLDERS.indexOf(b.holder) || a.year.localeCompare(b.year),
@@ -288,9 +294,11 @@ const statementOf = (
     readonly page: number | null;
   } | null>,
 ): ReadonlyArray<AffidavitStatement> => {
-  const page = values.find((value) => value?.page != null)?.page ?? null;
-  if (page === null) return [];
-  const texts = values.map((value) => (value === null ? null : tidy(value.text ?? "")));
+  if (!isPrinted(values)) return [];
+  const page = agreedPage(values);
+  const texts = values.map((value) =>
+    value === null || value.text === null ? null : tidy(value.text ?? ""),
+  );
   const nothing = texts.filter((text) => text !== null && NOTHING.test(text)).length;
   if (nothing >= 2) return [{ kind, holder, page, read: true, text: null }];
   const text = agreedText(texts, SAME_STATEMENT, MAX_STATEMENT_CHARS);

@@ -15,7 +15,7 @@ const reading: DetailReading = {
   immovable: { agricultural: { page: 7, self: [900_000] }, total: { page: 8, self: [900_000] } },
   propertyNotes: { agricultural: { self: { count: 2, area: "3.5 acres", inherited: "all" } } },
   liabilities: { total: { page: 9 } },
-  governmentDues: null,
+  governmentDues: {},
   disputed: { page: 10 },
   profession: { page: 10, self: "Farmer", spouse: "Nil" },
   incomeSources: { page: 10, self: "Farming" },
@@ -77,13 +77,36 @@ describe("agreeDetails", () => {
     expect(row(agreeDetails([reading, other]), "cash")?.cells[0]?.rupees).toBe(20_000);
   });
 
-  it.each(["TN 01 AB 1234", "ABCDE1234F", "a@example.com", "account 123456789012"])(
-    "drops a note with a private detail: %s",
-    (detail) => {
-      const private_ = { ...reading, vehicleNotes: { self: `Example Hatchback ${detail}` } };
-      expect(row(agreeDetails([private_, private_]), "vehicles")?.cells[0]?.note).toBeNull();
-    },
-  );
+  it.each([
+    "98765 43210",
+    "account 1234-5678-9012",
+    "TN 01 AB 1234",
+    "ABCDE1234F",
+    "a@example.com",
+    "account 123456789012",
+  ])("drops a note with a private detail: %s", (detail) => {
+    const private_ = { ...reading, vehicleNotes: { self: `Example Hatchback ${detail}` } };
+    expect(row(agreeDetails([private_, private_]), "vehicles")?.cells[0]?.note).toBeNull();
+  });
+
+  it("keeps the page only when two readings agree on it", () => {
+    const later = {
+      ...reading,
+      movable: { cash: { page: 6, self: [20_000], spouse: [10_000] } },
+    };
+    expect(row(agreeDetails([reading, later]), "cash")).toMatchObject({
+      page: null,
+      cells: [{ rupees: 20_000 }, { rupees: 10_000 }],
+    });
+    expect(row(agreeDetails([reading, later, later]), "cash")?.page).toBe(6);
+  });
+
+  it("does not turn an unreadable statement into nil", () => {
+    const unread = { ...reading, contracts: { page: 10, text: null } };
+    expect(
+      agreeDetails([unread, unread]).statements.find(({ kind }) => kind === "contracts"),
+    ).toMatchObject({ read: false, text: null });
+  });
 
   it("adds the dependants together for each year", () => {
     const two: DetailReading = {

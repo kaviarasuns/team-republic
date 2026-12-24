@@ -181,7 +181,8 @@ export const sectionSummary = (section: AffidavitSection) => {
       ];
       return items !== null && total !== null && Math.abs(items - total) > ROUNDING;
     });
-  return { total: printed === 0 && parts !== 0 ? parts : (printed ?? parts), partsDiffer };
+  const useParts = section.total === null || (printed === 0 && parts !== 0);
+  return { total: useParts ? parts : printed, partsDiffer };
 };
 
 export const summaryDiffers = (

@@ -16,7 +16,7 @@ import type {
   AffidavitStatement,
   SourceRef,
 } from "@team-republic/contracts";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { SourceLink } from "../lib/source-link.tsx";
 
 const rupeesText = (rupees: number, locale: Locale) => `₹${formatNumber(rupees, locale)}`;
@@ -57,9 +57,10 @@ function PageLink({
   locale,
 }: {
   document: SourceRef;
-  page: number;
+  page: number | null;
   locale: Locale;
 }) {
+  if (page === null) return null;
   return (
     <SourceLink
       source={atPage(document, page)}
@@ -144,7 +145,13 @@ function SectionPanel({
       {partsDiffer ? <p className="mt-2 text-xs text-neutral-600">{L.partsDiffer}</p> : null}
       {nil.length > 0 ? (
         <p className="mt-3 text-xs text-neutral-600">
-          {L.nil} {nil.map(({ kind }) => L.row[kind]).join(", ")}
+          {L.nil}{" "}
+          {nil.map(({ kind, page }, index) => (
+            <Fragment key={kind}>
+              {index === 0 ? null : ", "}
+              {L.row[kind]} <PageLink document={document} page={page} locale={locale} />
+            </Fragment>
+          ))}
         </p>
       ) : null}
     </Panel>

@@ -36,8 +36,13 @@ describe("sectionSummary", () => {
     expect(sectionSummary(section(parts, swapped)).partsDiffer).toBe(true);
   });
 
-  it("uses the items when the form prints no total, and never adds up an unread amount", () => {
-    expect(sectionSummary(section([cell(100)], [])).total).toBe(100);
+  it("uses the items when the form prints no total or a nil one", () => {
+    expect(sectionSummary(section([cell(100)], null)).total).toBe(100);
+    expect(sectionSummary(section([cell(100)], []))).toEqual({ total: 100, partsDiffer: true });
+  });
+
+  it("never shows an unread amount as nil", () => {
+    expect(sectionSummary({ ...section([], [cell(null)], "disputed"), rows: [] }).total).toBeNull();
     expect(sectionSummary(section([cell(100), cell(null, "spouse")], null)).total).toBeNull();
   });
 });

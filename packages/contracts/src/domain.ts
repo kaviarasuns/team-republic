@@ -315,18 +315,20 @@ export const AffidavitSection = Schema.Struct({
   rows: Schema.Array(
     Schema.Struct({
       kind: AffidavitRowKind,
-      page: Schema.Number,
+      page: Schema.NullOr(Schema.Number),
       cells: Schema.Array(AffidavitCell),
     }),
   ),
-  total: Schema.NullOr(Schema.Struct({ page: Schema.Number, cells: Schema.Array(AffidavitCell) })),
+  total: Schema.NullOr(
+    Schema.Struct({ page: Schema.NullOr(Schema.Number), cells: Schema.Array(AffidavitCell) }),
+  ),
 });
 export type AffidavitSection = typeof AffidavitSection.Type;
 
 export const AffidavitStatement = Schema.Struct({
   kind: Schema.Literals(["profession", "incomeSources", "contracts"]),
   holder: Schema.NullOr(AffidavitHolder),
-  page: Schema.Number,
+  page: Schema.NullOr(Schema.Number),
   read: Schema.Boolean,
   text: Schema.NullOr(Schema.String),
 });
@@ -335,7 +337,7 @@ export type AffidavitStatement = typeof AffidavitStatement.Type;
 export const AffidavitDetails = Schema.Struct({
   income: Schema.NullOr(
     Schema.Struct({
-      page: Schema.Number,
+      page: Schema.NullOr(Schema.Number),
       rows: Schema.Array(
         Schema.Struct({
           holder: AffidavitHolder,
