@@ -99,6 +99,20 @@ describe("agreeDetails", () => {
       cells: [{ rupees: 20_000 }, { rupees: 10_000 }],
     });
     expect(row(agreeDetails([reading, later, later]), "cash")?.page).toBe(6);
+    expect(row(agreeDetails([reading, reading, later, later]), "cash")?.page).toBeNull();
+  });
+
+  it("keeps an agreed figure when neither reading gives its page", () => {
+    const unpaged = { ...reading, movable: { cash: { page: null, self: [20_000] } } };
+    expect(row(agreeDetails([unpaged, unpaged]), "cash")).toMatchObject({
+      page: null,
+      cells: [{ rupees: 20_000 }],
+    });
+  });
+
+  it("leaves out a row that two readings do not find on the form", () => {
+    const without = { ...reading, movable: { cash: null } };
+    expect(row(agreeDetails([without, without]), "cash")).toBeUndefined();
   });
 
   it("does not turn an unreadable statement into nil", () => {

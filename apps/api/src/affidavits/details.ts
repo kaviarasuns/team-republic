@@ -149,14 +149,13 @@ const agreedAmount = (values: ReadonlyArray<number | null>): number | null =>
 type Paged = { readonly page: number | null } | null | undefined;
 
 const isPrinted = (places: ReadonlyArray<Paged>): boolean =>
-  places.some((place) => place?.page != null) &&
-  places.filter((place) => place == null || place.page === null).length < 2;
+  places.some((place) => place != null) && places.filter((place) => place == null).length < 2;
 
-const agreedPage = (places: ReadonlyArray<Paged>): number | null =>
-  agreed(
-    places.map((place) => place?.page ?? null),
-    (a, b) => a !== null && a === b,
-  );
+const agreedPage = (places: ReadonlyArray<Paged>): number | null => {
+  const pages = places.flatMap((place) => place?.page ?? []);
+  const shared = new Set(pages.filter((page, index) => pages.indexOf(page) !== index));
+  return shared.size === 1 ? [...shared][0]! : null;
+};
 
 const agreedText = (
   texts: ReadonlyArray<string | null | undefined>,
