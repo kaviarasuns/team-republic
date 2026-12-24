@@ -7,10 +7,16 @@ import { parseCli, parseElectionArgs } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { STATE_CODE } from "../ingest/elections.ts";
+import { LOK_SABHA_ELECTION } from "../lok-sabha/election.ts";
 import { ObjectStorageLive } from "../storage/object-storage.ts";
-import { type EciListingEntry, listingPageUrl, parseListingPage } from "./eci-affidavit-listing.ts";
+import {
+  type EciListingEntry,
+  listingPageUrl,
+  parseListingPage,
+  parseProfileAge,
+} from "./eci-affidavit-listing.ts";
 import { cachedFetch, photoCacheRoot } from "./fetch.ts";
-import { matchConstituency, squash } from "./match.ts";
+import { matchConstituency, matchNamesakesByAge, namesakeListings, squash } from "./match.ts";
 import { PhotoImportError, storePhoto } from "./store-photo.ts";
 
 export const ECI_AFFIDAVIT_ELECTIONS: ReadonlyArray<{
@@ -18,6 +24,11 @@ export const ECI_AFFIDAVIT_ELECTIONS: ReadonlyArray<{
   readonly eciElection: string;
 }> = [
   { electionId: "tn-ae-2021", eciElection: "10-AC-GENERAL-3-16" },
+  { electionId: "tn-be-2023-02-ac098", eciElection: "19-AC-BYE-4-35" },
+  { electionId: "tn-ls-2024", eciElection: "24-PC-GENERAL-1-46" },
+  { electionId: "tn-be-2024-04-ac233", eciElection: "24-AC-BYE-4-48" },
+  { electionId: "tn-be-2024-07-ac075", eciElection: "25-AC-BYE-4-49" },
+  { electionId: "tn-be-2025-02-ac098", eciElection: "28-AC-BYE-4-55" },
   { electionId: "tn-ae-2026", eciElection: "32-AC-GENERAL-3-60" },
   { electionId: "tn-be-2026-10-ac035", eciElection: "34-AC-BYE-4-63" },
   { electionId: "tn-be-2026-10-ac101", eciElection: "34-AC-BYE-4-63" },
@@ -74,6 +85,21 @@ const crawlListing = (eciElection: string, refresh: boolean) =>
     return { entries: [...entries.values()], skipped, contestingCount: firstPage.contestingCount };
   });
 
+const fetchProfileAge = (eciElection: string, profileUrl: string, refresh: boolean) =>
+  Effect.gen(function* () {
+    const { bytes, fromCache } = yield* cachedFetch(`eci-profiles/${eciElection}`, profileUrl, {
+      extension: ".html",
+      refresh,
+      accept: "text/html",
+    });
+    if (!fromCache) yield* Effect.sleep(PAGE_DELAY);
+    return parseProfileAge(new TextDecoder().decode(bytes));
+  }).pipe(
+    Effect.catchTag("PhotoImportError", (error) =>
+      Effect.logWarning(error.message).pipe(Effect.as(null)),
+    ),
+  );
+
 const loadCandidacies = (electionId: string) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -82,6 +108,7 @@ const loadCandidacies = (electionId: string) =>
         candidacyId: t.candidacy.id,
         name: t.candidate.nameEn,
         party: t.party.nameEn,
+        age: t.candidacy.age,
         constituencyNumber: t.constituency.number,
         constituency: t.constituency.nameEn,
       })
@@ -101,7 +128,7 @@ export const importEciElection = (
     const candidacies = yield* loadCandidacies(target.electionId);
     if (candidacies.length === 0) {
       return yield* new PhotoImportError({
-        message: `${target.electionId} has no stored results; run pnpm db:seed first`,
+        message: `${target.electionId} has no stored results; run ${target.electionId === LOK_SABHA_ELECTION.id ? "pnpm --filter @team-republic/api ingest:lok-sabha" : "pnpm db:seed"} first`,
       });
     }
     const listing = yield* crawlListing(target.eciElection, refresh);
@@ -140,9 +167,22 @@ export const importEciElection = (
         report.constituenciesWithoutListing.push(rows[0]?.constituency ?? key);
         continue;
       }
-      const result = matchConstituency(
+      const byName = matchConstituency(
         rows.map((row) => ({ id: row.candidacyId, name: row.name ?? "", party: row.party })),
         listed.map((entry) => ({ name: entry.name, party: entry.party, value: entry })),
+      );
+      const ages = new Map<string, number | null>();
+      for (const { value } of namesakeListings(byName)) {
+        ages.set(
+          value.profileUrl,
+          yield* fetchProfileAge(target.eciElection, value.profileUrl, refresh),
+        );
+      }
+      const ageOf = new Map(rows.map((row) => [row.candidacyId, row.age]));
+      const result = matchNamesakesByAge(
+        byName,
+        (candidate) => ageOf.get(candidate.id) ?? null,
+        (listing) => ages.get(listing.value.profileUrl) ?? null,
       );
       for (const match of result.matched) {
         matches.push({
@@ -172,6 +212,13 @@ export const importEciElection = (
       }
     }
 
+    const withPhoto = matches.filter((match) => match.entry.photoUrl !== null);
+    if (!linksOnly && matches.length > 0 && withPhoto.length === 0) {
+      return yield* new PhotoImportError({
+        message: `${target.electionId}: ${matches.length} candidates matched, but no photo link was recognised; the portal may have moved its photos`,
+      });
+    }
+
     const checkedAt = new Date();
     const candidacyIds = candidacies.map((row) => row.candidacyId);
     yield* db.transaction((tx) =>
@@ -199,7 +246,7 @@ export const importEciElection = (
     let hidden = 0;
     const photoFailures: string[] = [];
     yield* Effect.forEach(
-      linksOnly ? [] : matches.filter((match) => match.entry.photoUrl !== null),
+      linksOnly ? [] : withPhoto,
       ({ candidacyId, entry }, index) =>
         Effect.gen(function* () {
           const { bytes } = yield* cachedFetch("eci-photos", entry.photoUrl!, {
@@ -250,11 +297,12 @@ export const importEciElection = (
       listedEntries: listing.entries.length,
       matched: matches.length,
       matchedByRule: Object.fromEntries(
-        ["name", "name+party", "party", "similar"].map((rule) => [
+        ["name", "name+party", "party", "similar", "name+age"].map((rule) => [
           rule,
           matches.filter((match) => match.rule === rule).length,
         ]),
       ),
+      matchedWithoutPhoto: matches.length - withPhoto.length,
       photosStored: storedIds.size,
       photosHiddenByReports: hidden,
       photoFailures: photoFailures.length,

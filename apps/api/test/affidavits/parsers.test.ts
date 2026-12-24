@@ -12,6 +12,7 @@ import {
   trimPdfPadding,
 } from "../../src/affidavits/pdf-text.ts";
 import { parseReviewArgs } from "../../src/affidavits/review-cli.ts";
+import { ECI_AFFIDAVIT_ELECTIONS } from "../../src/photos/import-eci.ts";
 
 const affidavitBlock = (id: string, label: string, token: string, uploaded: string) => `
   <div class="info info-wrap">
@@ -153,12 +154,7 @@ describe("PDF helpers", () => {
 describe("parseImportArgs", () => {
   it("defaults to every election and no limits", () => {
     const { elections, options } = parseImportArgs([]);
-    expect(elections.map((election) => election.electionId)).toEqual([
-      "tn-ae-2021",
-      "tn-ae-2026",
-      "tn-be-2026-10-ac035",
-      "tn-be-2026-10-ac101",
-    ]);
+    expect(elections).toEqual(ECI_AFFIDAVIT_ELECTIONS);
     expect(options).toEqual({
       refresh: false,
       reparse: false,

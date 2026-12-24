@@ -34,14 +34,17 @@ function PhotosPage() {
         <AsyncResultView
           result={credits}
           locale={locale}
-          onSuccess={(data) =>
-            data.credits.length === 0 && data.eciPhotoCount === 0 ? (
-              <p className="text-neutral-600">{L.noCredits}</p>
-            ) : (
-              <>
-                {data.eciPhotoCount > 0 ? (
-                  <p>{L.eciPhotoCredit(formatNumber(data.eciPhotoCount, locale))}</p>
-                ) : null}
+          onSuccess={(data) => (
+            <>
+              <p>
+                {data.eciPhotoCount > 0
+                  ? L.eciPhotoCredit(formatNumber(data.eciPhotoCount, locale))
+                  : L.photoLicenceRule}
+              </p>
+              {data.credits.length === 0 && data.eciPhotoCount === 0 ? (
+                <p className="text-neutral-600">{L.noCredits}</p>
+              ) : null}
+              {data.credits.length > 0 ? (
                 <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
                   {data.credits.map((credit) => (
                     <li key={credit.photoId} className="px-4 py-2">
@@ -78,9 +81,9 @@ function PhotosPage() {
                     </li>
                   ))}
                 </ul>
-              </>
-            )
-          }
+              ) : null}
+            </>
+          )}
         />
       </section>
     </div>
