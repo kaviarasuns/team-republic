@@ -118,7 +118,7 @@ describe("changeText", () => {
 describe("hasEarlierMapElection", () => {
   it("needs an earlier general election on the 2008 boundaries", () => {
     const election = (year: number, kind: Election["kind"] = "general") =>
-      ({ year, kind }) as Election;
+      ({ house: "assembly", year, kind }) as Election;
     const stored = [election(2006), election(2011), election(2016), election(2017, "bye")];
     expect(hasEarlierMapElection(stored, election(2011))).toBe(false);
     expect(hasEarlierMapElection(stored, election(2016))).toBe(true);

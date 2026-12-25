@@ -17,6 +17,7 @@ import {
   ElectionRpcs,
   type MemberListCheck,
   type Party,
+  type PartySeats,
   type PartyId,
   PHOTO_PATH_PREFIX,
   type PhotoId,
@@ -72,6 +73,22 @@ const toElection = (row: ElectionRow): Election => ({
   year: row.year,
   name: { en: row.nameEn, ta: row.nameTa },
 });
+
+const rankedSeats = (
+  totals: ReadonlyArray<{ readonly party: PartyRow; readonly seats: number }>,
+): ReadonlyArray<PartySeats> =>
+  [...totals]
+    .sort(
+      (a, b) =>
+        b.seats - a.seats ||
+        (a.party.abbreviation ?? a.party.nameEn ?? "").localeCompare(
+          b.party.abbreviation ?? b.party.nameEn ?? "",
+        ),
+    )
+    .flatMap(({ party, seats }) => {
+      const mapped = toParty(party);
+      return mapped === null ? [] : [{ party: mapped, seats }];
+    });
 
 const toConstituency = (row: ConstituencyRow): ConstituencySummary => ({
   id: row.id as ConstituencyId,
@@ -450,7 +467,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           const [constituencies, candidacies, seatTotals, vacancies] = yield* Effect.all([
             repo.listConstituencies(election.id),
             repo.listElectionCandidacies(election.id),
-            repo.partySeatTotals,
+            repo.partySeatTotals("assembly"),
             repo.listVacancies,
           ]);
           const byConstituency = new Map<string, CandidacyRow[]>();
@@ -470,18 +487,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   vacancyOf(election, constituency, vacancies) !== null,
                 ),
               ),
-            partySeatTotals: [...seatTotals]
-              .sort(
-                (a, b) =>
-                  b.seats - a.seats ||
-                  (a.party.abbreviation ?? a.party.nameEn ?? "").localeCompare(
-                    b.party.abbreviation ?? b.party.nameEn ?? "",
-                  ),
-              )
-              .flatMap(({ party, seats }) => {
-                const mapped = toParty(party);
-                return mapped === null ? [] : [{ party: mapped, seats }];
-              }),
+            partySeatTotals: rankedSeats(seatTotals),
           };
         }),
 
@@ -518,13 +524,15 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
 
       ListLokSabhaElections: () =>
         Effect.gen(function* () {
-          const [elections, current] = yield* Effect.all([
+          const [elections, current, seatTotals] = yield* Effect.all([
             repo.listLokSabhaElections,
             repo.lokSabhaElection,
+            repo.partySeatTotals("lok_sabha"),
           ]);
           return {
             elections: elections.map(toElection),
             currentElectionId: current === null ? null : (current.id as ElectionId),
+            partySeatTotals: rankedSeats(seatTotals),
           };
         }),
 

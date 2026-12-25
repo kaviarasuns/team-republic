@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   electionMapAtom,
   formatNumber,
+  isOnMap,
   labels,
   type Locale,
   lokSabhaElectionsAtom,
@@ -116,6 +117,7 @@ function MpsPage() {
       onSuccess={({ elections, currentElectionId }: LokSabhaElectionList) => {
         const asked = elections.find((election) => election.id === search.election)?.id;
         const shown = asked ?? currentElectionId ?? elections[0]?.id ?? null;
+        const mapped = elections.find((election) => election.id === shown && isOnMap(election));
         return (
           <>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -133,6 +135,17 @@ function MpsPage() {
                 }
               />
             </div>
+            {mapped === undefined ? null : (
+              <p className="mt-2 text-sm">
+                <Link
+                  to="/map"
+                  search={{ election: mapped.id }}
+                  className="text-neutral-700 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
+                >
+                  {L.seeOnMap}
+                </Link>
+              </p>
+            )}
             {shown === null || shown === currentElectionId ? (
               <SittingMps locale={locale} />
             ) : (

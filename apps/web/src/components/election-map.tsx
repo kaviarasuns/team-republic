@@ -24,7 +24,7 @@ const SOURCE = "seats";
 const FILL_LAYER = "seat-fill";
 
 export interface SeatHover {
-  readonly ac: number;
+  readonly seat: number;
   readonly x: number;
   readonly y: number;
 }
@@ -42,8 +42,8 @@ export function ElectionMap({
   readonly boundaries: SeatCollection;
   readonly fills: ReadonlyMap<number, string>;
   readonly selected: number | null;
-  readonly focus: { readonly ac: number } | null;
-  readonly onSelect: (ac: number | null) => void;
+  readonly focus: { readonly seat: number } | null;
+  readonly onSelect: (seat: number | null) => void;
   readonly onHover: (hover: SeatHover | null) => void;
   readonly attribution: string;
   readonly label: string;
@@ -82,17 +82,17 @@ export function ElectionMap({
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
 
     let hovered: number | null = null;
-    const setHover = (ac: number | null) => {
+    const setHover = (seat: number | null) => {
       if (hovered !== null) map.setFeatureState({ source: SOURCE, id: hovered }, { hover: false });
-      hovered = ac;
-      if (ac !== null) map.setFeatureState({ source: SOURCE, id: ac }, { hover: true });
+      hovered = seat;
+      if (seat !== null) map.setFeatureState({ source: SOURCE, id: seat }, { hover: true });
     };
 
     map.on("load", () => {
       map.addSource(SOURCE, {
         type: "geojson",
         data: boundaries as unknown as GeoJSONSourceSpecification["data"],
-        promoteId: "ac",
+        promoteId: "seat",
       });
       map.addLayer({
         id: FILL_LAYER,
@@ -130,7 +130,7 @@ export function ElectionMap({
       if (typeof id !== "number") return;
       if (id !== hovered) setHover(id);
       map.getCanvas().style.cursor = "pointer";
-      hover({ ac: id, x: event.point.x, y: event.point.y });
+      hover({ seat: id, x: event.point.x, y: event.point.y });
     });
     map.on("mouseleave", FILL_LAYER, () => {
       setHover(null);
@@ -160,10 +160,10 @@ export function ElectionMap({
   useEffect(() => {
     if (loadedMap === null) return;
     for (const feature of boundaries.features) {
-      const ac = feature.properties.ac;
+      const seat = feature.properties.seat;
       loadedMap.setFeatureState(
-        { source: SOURCE, id: ac },
-        { fill: fills.get(ac) ?? NO_RESULT_COLOR },
+        { source: SOURCE, id: seat },
+        { fill: fills.get(seat) ?? NO_RESULT_COLOR },
       );
     }
   }, [loadedMap, fills, boundaries]);
@@ -182,7 +182,7 @@ export function ElectionMap({
 
   useEffect(() => {
     if (loadedMap === null || focus === null) return;
-    const bounds: Bounds | null = seatBounds(boundaries, focus.ac);
+    const bounds: Bounds | null = seatBounds(boundaries, focus.seat);
     if (bounds === null) return;
     loadedMap.fitBounds(bounds as unknown as [[number, number], [number, number]], {
       padding: 48,

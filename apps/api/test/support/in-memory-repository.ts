@@ -1,4 +1,4 @@
-import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../../src/ingest/elections.ts";
+import { firstElectionOn2008Boundaries } from "../../src/lok-sabha/election.ts";
 import { Effect, Layer } from "effect";
 import type { EciEntryRow, PhotoReportInput } from "../../src/photos/repository.ts";
 import { PhotoRepository } from "../../src/photos/repository.ts";
@@ -104,28 +104,29 @@ const electionRepository = (data: InMemoryData) =>
         ),
       listElectionCandidacies: (electionId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.electionId === electionId)),
-      partySeatTotals: Effect.sync(() => {
-        const general = new Set(
-          data.elections
-            .filter(
-              (e) =>
-                e.house === "assembly" &&
-                e.kind === "general" &&
-                e.year >= FIRST_ELECTION_ON_2008_BOUNDARIES,
-            )
-            .map((e) => e.id),
-        );
-        const totals = new Map<
-          string,
-          { party: NonNullable<CandidacyRow["party"]>; seats: number }
-        >();
-        for (const row of data.candidacies) {
-          if (!row.isWinner || row.party === null || !general.has(row.electionId)) continue;
-          const entry = totals.get(row.party.id) ?? { party: row.party, seats: 0 };
-          totals.set(row.party.id, { ...entry, seats: entry.seats + 1 });
-        }
-        return [...totals.values()];
-      }),
+      partySeatTotals: (house) =>
+        Effect.sync(() => {
+          const general = new Set(
+            data.elections
+              .filter(
+                (e) =>
+                  e.house === house &&
+                  e.kind === "general" &&
+                  e.year >= firstElectionOn2008Boundaries[house],
+              )
+              .map((e) => e.id),
+          );
+          const totals = new Map<
+            string,
+            { party: NonNullable<CandidacyRow["party"]>; seats: number }
+          >();
+          for (const row of data.candidacies) {
+            if (!row.isWinner || row.party === null || !general.has(row.electionId)) continue;
+            const entry = totals.get(row.party.id) ?? { party: row.party, seats: 0 };
+            totals.set(row.party.id, { ...entry, seats: entry.seats + 1 });
+          }
+          return [...totals.values()];
+        }),
       listCandidacies: (constituencyId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.constituencyId === constituencyId)),
       findCandidate: (id) =>

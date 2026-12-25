@@ -4,8 +4,8 @@ import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { tamilSeatName } from "../districts/tamil-seat-name.ts";
-import { FIRST_ELECTION_ON_2008_BOUNDARIES, STATE_CODE } from "../ingest/elections.ts";
-import { LOK_SABHA_ELECTION } from "../lok-sabha/election.ts";
+import { STATE_CODE } from "../ingest/elections.ts";
+import { firstElectionOn2008Boundaries, LOK_SABHA_ELECTION } from "../lok-sabha/election.ts";
 import {
   type CandidacyRow,
   type ConstituencyRow,
@@ -301,31 +301,34 @@ export const ElectionRepositoryDrizzle = Layer.effect(
           ),
         ).pipe(Effect.map((rows) => rows.map(toCandidacyRow))),
 
-      partySeatTotals: run(
-        db
-          .select({
-            id: t.party.id,
-            abbreviation: t.party.abbreviation,
-            nameEn: t.party.nameEn,
-            nameTa: t.party.nameTa,
-            seats: count(),
-          })
-          .from(t.candidacy)
-          .innerJoin(t.party, eq(t.party.id, t.candidacy.partyId))
-          .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
-          .where(
-            and(
-              eq(t.candidacy.isWinner, true),
-              eq(t.candidacy.status, "result"),
-              eq(t.election.house, "assembly"),
-              eq(t.election.kind, "general"),
-              gte(t.election.year, FIRST_ELECTION_ON_2008_BOUNDARIES),
-            ),
-          )
-          .groupBy(t.party.id),
-      ).pipe(
-        Effect.map((rows) => rows.map(({ seats, ...party }) => ({ party, seats: Number(seats) }))),
-      ),
+      partySeatTotals: (house) =>
+        run(
+          db
+            .select({
+              id: t.party.id,
+              abbreviation: t.party.abbreviation,
+              nameEn: t.party.nameEn,
+              nameTa: t.party.nameTa,
+              seats: count(),
+            })
+            .from(t.candidacy)
+            .innerJoin(t.party, eq(t.party.id, t.candidacy.partyId))
+            .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
+            .where(
+              and(
+                eq(t.candidacy.isWinner, true),
+                eq(t.candidacy.status, "result"),
+                eq(t.election.house, house),
+                eq(t.election.kind, "general"),
+                gte(t.election.year, firstElectionOn2008Boundaries[house]),
+              ),
+            )
+            .groupBy(t.party.id),
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map(({ seats, ...party }) => ({ party, seats: Number(seats) })),
+          ),
+        ),
 
       listCandidacies: (constituencyId) =>
         isUuid(constituencyId)
