@@ -122,6 +122,9 @@ const SPELLING_VARIANTS: ReadonlyMap<string, string> = new Map(
   ].map(([variant = "", usual = ""]) => [comparable(variant), comparable(usual)]),
 );
 
+export const isMisspelt = (name: string | null): boolean =>
+  name !== null && SPELLING_VARIANTS.has(comparable(name));
+
 const usualSpelling = (name: string): string => {
   const printed = comparable(name);
   return SPELLING_VARIANTS.get(printed) ?? printed;

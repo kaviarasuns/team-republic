@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   abbreviationKey,
   checkSameParty,
+  isMisspelt,
   nameKey,
   storedAbbreviation,
 } from "../../src/ingest/party-identity.ts";
@@ -122,5 +123,11 @@ describe("party keys in the 1967 to 2004 Lok Sabha reports", () => {
     expect(abbreviationKey("THMM", null)).not.toBe(
       abbreviationKey("THMM", "Tharasu Makkal Mandram"),
     );
+  });
+
+  it("knows which of two spellings is the misprint", () => {
+    expect(isMisspelt("JANATA PARY (JP)")).toBe(true);
+    expect(isMisspelt("JANATA PARTY (JP)")).toBe(false);
+    expect(isMisspelt(null)).toBe(false);
   });
 });
