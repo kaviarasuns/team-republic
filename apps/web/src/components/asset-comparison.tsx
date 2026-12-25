@@ -102,6 +102,30 @@ function Figure({
   largestRupees: number;
   locale: Locale;
 }) {
+  return (
+    <>
+      <DeclaredAmount money={money} declared={declared} locale={locale} />
+      {declared === null || money === null ? null : (
+        <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-neutral-200">
+          <span
+            className={`block h-full rounded-full bg-neutral-500 ${money.rupees > 0 ? "min-w-0.5" : ""}`}
+            style={{ width: `${barPercent(money.rupees, largestRupees)}%` }}
+          />
+        </span>
+      )}
+    </>
+  );
+}
+
+export function DeclaredAmount({
+  money,
+  declared,
+  locale,
+}: {
+  money: Money | null;
+  declared: DeclaredTotals | null;
+  locale: Locale;
+}) {
   const L = labels[locale];
   if (declared === null) return <span className="text-xs text-neutral-500">{L.noAffidavit}</span>;
   if (money === null) {
@@ -127,12 +151,6 @@ function Figure({
           </span>
         </>
       )}
-      <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-neutral-200">
-        <span
-          className={`block h-full rounded-full bg-neutral-500 ${money.rupees > 0 ? "min-w-0.5" : ""}`}
-          style={{ width: `${barPercent(money.rupees, largestRupees)}%` }}
-        />
-      </span>
     </>
   );
 }

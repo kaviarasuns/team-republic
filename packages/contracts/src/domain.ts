@@ -162,6 +162,7 @@ export const SeatHolder = Schema.Union([
     party: Schema.NullOr(Schema.String),
     electedIn: Schema.NullOr(Schema.Number),
     candidateId: Schema.NullOr(CandidateId),
+    photo: Schema.NullOr(CandidatePhoto),
   }),
   Schema.Struct({ status: Schema.Literal("vacant") }),
   Schema.Struct({ status: Schema.Literal("not_checked") }),

@@ -3,7 +3,7 @@ import { formatNumber, labels, type Locale, mpsAtom } from "@team-republic/clien
 import type { MpList, MpSeat } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { CheckedNote, mpName } from "../../components/mp.tsx";
+import { CheckedNote, MpAvatar, mpName } from "../../components/mp.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
@@ -71,10 +71,13 @@ function MpDirectory({ data, locale }: { data: MpList; locale: Locale }) {
               <Link
                 to="/mps/$constituencyId"
                 params={{ constituencyId: seat.constituency.id }}
-                className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-3 px-3.5 py-2.5 hover:bg-neutral-50"
+                className="grid grid-cols-[1.5rem_2rem_minmax(0,1fr)_auto] items-baseline gap-3 px-3.5 py-2.5 hover:bg-neutral-50"
               >
                 <span className="text-right text-xs text-neutral-500 tabular-nums">
                   {formatNumber(seat.constituency.number, locale)}
+                </span>
+                <span className="self-center">
+                  <MpAvatar mp={seat.mp} size="sm" locale={locale} />
                 </span>
                 <span className="min-w-0">
                   <span className="block font-medium break-words text-neutral-900">

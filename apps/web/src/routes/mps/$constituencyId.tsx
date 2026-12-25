@@ -46,7 +46,7 @@ function LokSabhaSeatPage() {
               constituency={data.result.constituency}
               locale={locale}
             />
-            <MpCard mp={data.mp} locale={locale} />
+            <MpCard mp={data.mp} candidates={data.result.candidates} locale={locale} />
             <CheckedNote check={data.check} locale={locale} />
             <Segments segments={data.segments} locale={locale} />
             <ConstituencyResultBody data={data.result} locale={locale} />
