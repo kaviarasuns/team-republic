@@ -34,9 +34,10 @@ The voter can find a constituency, check the candidates before polling day, and 
 - The app is in Tamil and in English. It stores a Tamil name and an English name for a candidate, a party, and a place when the government file contains that form. If the file has one language, that form is stored and the other name stays empty.
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
-- The web app shows the 234 constituencies on a map, for one election at a time. The voter can colour it by the winning party or by the winning margin, and can pick a seat to see its result. The phone app has the same map, with pinch to zoom and a search that jumps to a seat.
+- The web app shows the 234 constituencies on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
 - The map covers elections held on the 2008 boundaries, 2011 onward. It draws the DataMeet assembly boundaries (`India_AC`, CC BY 2.5 India, credited on the map) and joins them to results on the AC number. An election on earlier boundaries stays off the map.
 - On the map, the three parties with the most seats across the stored general elections from 2011 on each get a colour from a neutral set, not a party's own colours. Every other party is grey "Other". A legend and the seat panel name the exact party.
+- The change in vote share compares two consecutive general elections from 2011 on, so 2011 itself has none. A seat the party did not contest in one of them says so and never counts as 0%. The page says that parties contest different seats because of alliances, and lists the party's biggest gains and losses with both percentages.
 
 #### Candidate photos
 Decided 2026-11-30 (option G in `eci-photos-legal.md`). Sources and licences are in `candidate-photos.md`.
@@ -67,12 +68,12 @@ v1 leaves these out.
 - Lok Sabha elections before 2009, a Lok Sabha map, MPs' affidavits and photos, and MPs in the phone app.
 - Booth-level Form 20 views, exports, and an API.
 - Counting-day pages from results.eci.gov.in.
-- Candidate comparison, vote-swing maps, alliance history, a manifesto tracker, assembly attendance and questions, alerts, and shareable cards.
+- Candidate comparison, vote-swing maps in the phone app, alliance history, a manifesto tracker, assembly attendance and questions, alerts, and shareable cards.
 
 ### V2
 See Stages.
 ### Later
-Ideas still to discuss: candidate comparison, vote-swing maps, alliance history, a manifesto tracker, assembly and parliament attendance and questions, alerts, and shareable cards.
+Ideas still to discuss: candidate comparison, alliance history, a manifesto tracker, assembly and parliament attendance and questions, alerts, and shareable cards.
 
 ## Stages
 Decided 2026-12-23. No stage has a date yet.
@@ -175,3 +176,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-24: A vacant Assembly seat is marked as vacant, from the Assembly's members page, checked every week. The election result under it does not change (ADR 0015).
 - 2026-12-24: The site and app stay internal until the owner decides to publish, so the lawyer's answers no longer hold up internal work. The private site shows the photos candidates filed with ECI (Assembly 2021 and 2026, Lok Sabha 2024, and bye-elections since 2023). Before any public launch they go back off, and the lawyer's questions apply again.
 - 2026-12-24: A candidate page shows everything Part A of the affidavit declares, not only the four headline figures, starting with ten sitting members. Two AI readings must agree on a figure, and the page says nobody has checked it. Addresses, identity numbers and the names of family members stay out (ADR 0007).
+- 2026-12-25: The website map shows where a party gained or lost vote share between two consecutive general elections, ahead of the other V2 ideas (ADR 0008). The phone app follows later.

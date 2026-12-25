@@ -12,10 +12,12 @@ import {
   ElectionMap,
   LokSabhaSeat,
   MpList,
+  PartyId,
   PhotoCredits,
   PhotoId,
   PhotoReportReason,
   PhotoReporterRole,
+  VoteShareChange,
 } from "./domain.ts";
 import {
   CandidateNotFound,
@@ -42,6 +44,11 @@ export class ElectionRpcs extends RpcGroup.make(
   Rpc.make("GetElectionMap", {
     payload: { electionId: Schema.optional(ElectionId) },
     success: ElectionMap,
+    error: Schema.Union([ElectionNotFound, DataUnavailable]),
+  }),
+  Rpc.make("GetVoteShareChange", {
+    payload: { electionId: Schema.optional(ElectionId), partyId: Schema.optional(PartyId) },
+    success: VoteShareChange,
     error: Schema.Union([ElectionNotFound, DataUnavailable]),
   }),
   Rpc.make("GetConstituencyResult", {
