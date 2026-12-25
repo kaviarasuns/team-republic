@@ -49,6 +49,10 @@ export class ElectionRpcs extends RpcGroup.make(
     success: ConstituencyResult,
     error: ConstituencyNotFound,
   }),
+  Rpc.make("ListLokSabhaElections", {
+    payload: {},
+    success: ElectionList,
+  }),
   Rpc.make("ListMps", {
     payload: {},
     success: MpList,

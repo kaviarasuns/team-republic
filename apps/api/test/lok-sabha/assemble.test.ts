@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { assembleLokSabha, type LokSabhaReports } from "../../src/lok-sabha/assemble.ts";
-import type { ResultLine, SegmentLine } from "../../src/lok-sabha/parse-reports.ts";
+import { assembleLokSabha } from "../../src/lok-sabha/assemble.ts";
+import type { LokSabhaReports, ResultLine, SegmentLine } from "../../src/lok-sabha/report-lines.ts";
 
 const ACS = 234;
 
@@ -13,6 +13,7 @@ const candidate = (
 ): ResultLine => ({
   sheet: "Worksheet",
   row,
+  page: null,
   seat: "SAMPLE",
   name,
   party,
@@ -20,12 +21,9 @@ const candidate = (
   sex: null,
   age: null,
   category: null,
-  polled: 100_000,
-  valid: 0,
   general,
   postal,
   total: general + postal,
-  electors: 234_000,
 });
 
 const VOTES = [
@@ -38,17 +36,13 @@ const VOTES = [
 const reports = (): LokSabhaReports => {
   const lines = VOTES.map((v, i) => candidate(i + 4, v.name, v.party, v.each * ACS, v.postal));
   const valid = lines.reduce((total, line) => total + line.total, 0);
-  const results = [...lines, candidate(8, "NOTA", "NOTA", 3 * ACS, 2)].map((line) => ({
-    ...line,
-    valid,
-  }));
+  const results = [...lines, candidate(8, "NOTA", "NOTA", 3 * ACS, 2)];
   const segments: SegmentLine[] = Array.from({ length: ACS }, (_, ac) =>
     VOTES.map((v, i) => ({
       sheet: "Worksheet",
       row: 3 + ac * VOTES.length + i,
+      page: null,
       seatNumber: 1,
-      seat: "SAMPLE",
-      seatElectors: 234_000,
       acNumber: ac + 1,
       acName: `Seat ${ac + 1}`,
       electors: 1000,
@@ -61,13 +55,24 @@ const reports = (): LokSabhaReports => {
   return {
     results,
     segments,
+    unlistedParties: [],
+    seatsWithoutWinnerLine: [],
+    seats: [
+      {
+        sheet: "Worksheet",
+        row: 8,
+        page: null,
+        number: 1,
+        name: "SAMPLE",
+        reservation: "GEN",
+        electors: 234_000,
+        validVotes: valid,
+        polledVotes: 100_000,
+      },
+    ],
     winners: [
       {
-        row: 4,
-        number: 1,
         seat: "SAMPLE",
-        reservation: "GEN",
-        valid,
         winner: "ASHA",
         party: "AAA",
         votes: 20 * ACS + 9,
@@ -84,7 +89,7 @@ const reports = (): LokSabhaReports => {
 
 describe("assembleLokSabha", () => {
   it("joins the reports and leaves NOTA out of the candidates", () => {
-    const { assembled, segments } = assembleLokSabha(reports(), 1);
+    const { assembled, segments } = assembleLokSabha(reports(), 1, true);
     const [seat] = assembled.constituencies;
     expect(seat).toMatchObject({ number: 1, nameEn: "SAMPLE", notaVotes: 3 * ACS + 2 });
     expect(seat?.candidates.map((c) => [c.nameEn, c.rank, c.isWinner])).toEqual([
@@ -98,7 +103,7 @@ describe("assembleLokSabha", () => {
   });
 
   it("does not guess which of two namesakes a segment row is about", () => {
-    const [segment] = assembleLokSabha(reports(), 1).segments;
+    const [segment] = assembleLokSabha(reports(), 1, true).segments;
     expect(segment?.votes.map((vote) => vote.candidateIndex)).toEqual([0, 1, null, null]);
   });
 
@@ -143,6 +148,21 @@ describe("assembleLokSabha", () => {
       }),
     ],
     [
+      "the segments print other electors",
+      (r: LokSabhaReports) => ({
+        ...r,
+        segments: r.segments.map((line) => (line.acNumber === 1 ? { ...line, electors: 1 } : line)),
+      }),
+    ],
+    [
+      "more votes are counted than were polled",
+      (r: LokSabhaReports) => ({
+        ...r,
+        seats: r.seats.map((seat) => ({ ...seat, polledVotes: 10 })),
+      }),
+    ],
+    ["a seat is missing from the winners list", (r: LokSabhaReports) => ({ ...r, winners: [] })],
+    [
       "a party is not in the parties list",
       (r: LokSabhaReports) => ({
         ...r,
@@ -150,6 +170,6 @@ describe("assembleLokSabha", () => {
       }),
     ],
   ])("stops when %s", (_, change) => {
-    expect(() => assembleLokSabha(change(reports()), 1)).toThrow();
+    expect(() => assembleLokSabha(change(reports()), 1, true)).toThrow();
   });
 });

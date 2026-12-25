@@ -1,0 +1,122 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c8fb749b-4277-4d43-a033-886858453bc8",
+  "prevIds": [
+    "0d7ade45-1e21-4742-a5cc-e7d8ca7d5c29"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "assembly_segment",
+        "source_page"
+      ],
+      "writes": [
+        "s|col|public.assembly_segment.source_page",
+        "n|col|public.assembly_segment.source_page",
+        "e|col|public.assembly_segment.source_page"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "assembly_segment",
+        "electors"
+      ],
+      "writes": [
+        "s|colprop|public.assembly_segment.electors.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment",
+        "n|sch|public",
+        "n|col|public.assembly_segment.electors"
+      ],
+      "sqlHash": "c7ab6cb289fd8ac2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "assembly_segment",
+        "nota_votes"
+      ],
+      "writes": [
+        "s|colprop|public.assembly_segment.nota_votes.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment",
+        "n|sch|public",
+        "n|col|public.assembly_segment.nota_votes"
+      ],
+      "sqlHash": "ac3e83eb3dd7ee2e"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "assembly_segment",
+        "source_sheet"
+      ],
+      "writes": [
+        "s|colprop|public.assembly_segment.source_sheet.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.assembly_segment",
+        "n|sch|public",
+        "n|col|public.assembly_segment.source_sheet"
+      ],
+      "sqlHash": "f6fe0870ce188a53"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assembly_segment",
+        "name": "source_page",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"assembly_segment\",\"electors\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"assembly_segment\",\"nota_votes\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"assembly_segment\",\"source_sheet\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

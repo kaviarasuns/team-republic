@@ -31,11 +31,11 @@ const tidy = (value: Cell | undefined) =>
 
 export const bodyRows = (
   rows: readonly SheetRow[],
-  header: readonly string[],
+  header: readonly (string | null)[],
   what: string,
 ): readonly SheetRow[] => {
   const index = rows.findIndex(({ cells }) =>
-    header.every((expected, column) => tidy(cells[column]) === expected),
+    header.every((expected, column) => expected === null || tidy(cells[column]) === expected),
   );
   if (index === -1) ingestFail(`${what}: header row not found`);
   return rows.slice(index + 1);

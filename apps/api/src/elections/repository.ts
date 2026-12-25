@@ -149,6 +149,21 @@ export class ElectionRepository extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;
     readonly listVacancies: Effect.Effect<ReadonlyArray<VacancyRow>>;
     readonly lokSabhaElection: Effect.Effect<ElectionRow | null>;
+    readonly listLokSabhaElections: Effect.Effect<ReadonlyArray<ElectionRow>>;
+    readonly listLokSabhaWinners: (
+      number: number,
+      fromYear: number,
+      toYear: number,
+    ) => Effect.Effect<
+      ReadonlyArray<{
+        readonly election: ElectionRow;
+        readonly constituencyId: string;
+        readonly winner: Pick<
+          CandidacyRow,
+          "candidateId" | "candidateNameEn" | "candidateNameTa" | "party"
+        >;
+      }>
+    >;
     readonly listParliamentMembers: Effect.Effect<ReadonlyArray<ParliamentMemberRow>>;
     readonly findLokSabhaSeatOf: (acNumber: number) => Effect.Effect<ConstituencyRow | null>;
     readonly listSegments: (constituencyId: string) => Effect.Effect<ReadonlyArray<SegmentRow>>;

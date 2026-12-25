@@ -38,10 +38,11 @@ export interface AssembledSegment {
   readonly constituencyNumber: number;
   readonly acNumber: number;
   readonly acNameEn: string;
-  readonly electors: number;
-  readonly notaVotes: number;
-  readonly sourceSheet: string;
+  readonly electors: number | null;
+  readonly notaVotes: number | null;
+  readonly sourceSheet: string | null;
   readonly sourceRow: number;
+  readonly sourcePage: number | null;
   readonly votes: readonly AssembledSegmentVote[];
 }
 
@@ -65,6 +66,8 @@ export interface StoreInput {
     readonly file: ArchivedSourceFile;
     readonly rows: readonly AssembledSegment[];
   };
+  readonly seatFiles?: ReadonlyMap<number, ArchivedSourceFile>;
+  readonly partyFiles?: ReadonlyMap<string, ArchivedSourceFile>;
 }
 
 const sourceRow = (
@@ -179,6 +182,17 @@ export const storeElection = (input: StoreInput) =>
           });
         }
 
+        const seatDocumentIds = new Map<number, string>();
+        for (const [number, file] of input.seatFiles ?? []) {
+          const id = documentIds.get(file.sha256);
+          if (id === undefined) {
+            return yield* new IngestError({
+              message: `the file for constituency ${number} is not among the files given`,
+            });
+          }
+          seatDocumentIds.set(number, id);
+        }
+
         const previous = yield* tx
           .select({ candidateId: t.candidacy.candidateId })
           .from(t.candidacy)
@@ -258,7 +272,11 @@ export const storeElection = (input: StoreInput) =>
 
         const partyIds = new Map<string, string>();
         for (const party of assembled.parties) {
-          const id = yield* upsertParty(party, partiesId);
+          const ownFile = input.partyFiles?.get(party.key);
+          const id = yield* upsertParty(
+            party,
+            (ownFile === undefined ? undefined : documentIds.get(ownFile.sha256)) ?? partiesId,
+          );
           if (id === null) {
             return yield* new IngestError({
               message: `party upsert returned no row for ${party.key}`,
@@ -280,7 +298,7 @@ export const storeElection = (input: StoreInput) =>
               districtTa: null,
               electors: constituency.electors,
               notaVotes: constituency.notaVotes,
-              sourceDocumentId: resultsId,
+              sourceDocumentId: seatDocumentIds.get(constituency.number) ?? resultsId,
               sourceSheet: constituency.sourceSheet,
               sourceRow: constituency.sourceRow,
               sourcePage: constituency.sourcePage,
@@ -329,7 +347,7 @@ export const storeElection = (input: StoreInput) =>
               totalVotes: candidate.totalVotes,
               rank: candidate.rank,
               isWinner: candidate.isWinner,
-              sourceDocumentId: resultsId,
+              sourceDocumentId: seatDocumentIds.get(constituency.number) ?? resultsId,
               sourceSheet: candidate.sourceSheet,
               sourceRow: candidate.sourceRow,
               sourcePage: candidate.sourcePage,
@@ -367,9 +385,10 @@ export const storeElection = (input: StoreInput) =>
                 acNameEn: segment.acNameEn,
                 electors: segment.electors,
                 notaVotes: segment.notaVotes,
-                sourceDocumentId: segmentsId,
+                sourceDocumentId: seatDocumentIds.get(segment.constituencyNumber) ?? segmentsId,
                 sourceSheet: segment.sourceSheet,
                 sourceRow: segment.sourceRow,
+                sourcePage: segment.sourcePage,
               })
               .returning({ id: t.assemblySegment.id });
             if (row === undefined) {

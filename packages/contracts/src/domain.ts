@@ -204,9 +204,21 @@ export const AssemblySegment = Schema.Struct({
 });
 export type AssemblySegment = typeof AssemblySegment.Type;
 
+export const SeatWinner = Schema.Struct({
+  election: Election,
+  constituencyId: ConstituencyId,
+  winner: Schema.Struct({
+    candidateId: CandidateId,
+    name: LocalizedName,
+    party: Schema.NullOr(Party),
+  }),
+});
+export type SeatWinner = typeof SeatWinner.Type;
+
 export const LokSabhaSeat = Schema.Struct({
   result: ConstituencyResult,
-  mp: SeatHolder,
+  mp: Schema.NullOr(SeatHolder),
+  otherElections: Schema.Array(SeatWinner),
   check: Schema.NullOr(MemberListCheck),
   segments: Schema.Array(AssemblySegment),
 });

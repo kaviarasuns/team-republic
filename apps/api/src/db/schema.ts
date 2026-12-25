@@ -229,13 +229,14 @@ export const assemblySegment = pgTable(
       .references(() => constituency.id, { onDelete: "cascade" }),
     acNumber: integer("ac_number").notNull(),
     acNameEn: text("ac_name_en").notNull(),
-    electors: integer("electors").notNull(),
-    notaVotes: integer("nota_votes").notNull(),
+    electors: integer("electors"),
+    notaVotes: integer("nota_votes"),
     sourceDocumentId: uuid("source_document_id")
       .notNull()
       .references(() => sourceDocument.id),
-    sourceSheet: text("source_sheet").notNull(),
+    sourceSheet: text("source_sheet"),
     sourceRow: integer("source_row").notNull(),
+    sourcePage: integer("source_page"),
     createdAt: createdAt(),
   },
   (t) => [unique("assembly_segment_seat_unique").on(t.constituencyId, t.acNumber)],

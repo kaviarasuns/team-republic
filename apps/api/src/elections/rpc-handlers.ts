@@ -29,6 +29,7 @@ import {
 import { Effect } from "effect";
 import { PhotoConfig } from "../config.ts";
 import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
+import { yearsOnTheSameMap } from "../lok-sabha/election.ts";
 import { SITTING } from "../lok-sabha/parliament.ts";
 import { PhotoRepository } from "../photos/repository.ts";
 import {
@@ -468,6 +469,11 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
 
       GetConstituencyResult: ({ constituencyId }) => constituencyResult(constituencyId),
 
+      ListLokSabhaElections: () =>
+        repo.listLokSabhaElections.pipe(
+          Effect.map((rows) => ({ elections: rows.map(toElection) })),
+        ),
+
       ListMps: () =>
         Effect.gen(function* () {
           const election = yield* repo.lokSabhaElection;
@@ -502,10 +508,14 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
       GetLokSabhaSeat: ({ constituencyId }) =>
         Effect.gen(function* () {
           const constituency = yield* repo.findConstituency(constituencyId);
-          const election = yield* repo.lokSabhaElection;
-          if (constituency === null || constituency.electionId !== election?.id) {
+          const election =
+            constituency === null ? null : yield* repo.findElection(constituency.electionId);
+          if (constituency === null || election?.house !== "lok_sabha") {
             return yield* new ConstituencyNotFound({ constituencyId });
           }
+          const isCurrent = (yield* repo.lokSabhaElection)?.id === election.id;
+          const { from, to } = yearsOnTheSameMap(election.year);
+          const winners = yield* repo.listLokSabhaWinners(constituency.number, from, to);
           const [result, candidacies, members, segments, current] = yield* Effect.all([
             constituencyResult(constituencyId),
             repo.listCandidacies(constituencyId),
@@ -516,13 +526,26 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           const assemblySeats = current === null ? [] : yield* repo.listConstituencies(current.id);
           return {
             result,
-            mp: seatHolder(
-              election,
-              constituency,
-              candidacies.find((row) => row.isWinner) ?? null,
-              members,
-            ),
-            check: memberListCheck(members),
+            mp: isCurrent
+              ? seatHolder(
+                  election,
+                  constituency,
+                  candidacies.find((row) => row.isWinner) ?? null,
+                  members,
+                )
+              : null,
+            otherElections: winners
+              .filter((seat) => seat.election.id !== election.id)
+              .map((seat) => ({
+                election: toElection(seat.election),
+                constituencyId: seat.constituencyId as ConstituencyId,
+                winner: {
+                  candidateId: seat.winner.candidateId as CandidateId,
+                  name: { en: seat.winner.candidateNameEn, ta: seat.winner.candidateNameTa },
+                  party: toParty(seat.winner.party),
+                },
+              })),
+            check: isCurrent ? memberListCheck(members) : null,
             segments: segments.flatMap((segment) => toSegment(segment, candidacies, assemblySeats)),
           };
         }),

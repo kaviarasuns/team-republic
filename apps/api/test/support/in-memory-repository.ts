@@ -141,6 +141,24 @@ const electionRepository = (data: InMemoryData) =>
       lokSabhaElection: Effect.sync(
         () => data.elections.find((e) => e.house === "lok_sabha") ?? null,
       ),
+      listLokSabhaElections: Effect.sync(() =>
+        data.elections.filter((e) => e.house === "lok_sabha").sort((a, b) => b.year - a.year),
+      ),
+      listLokSabhaWinners: (number, fromYear, toYear) =>
+        Effect.sync(() =>
+          data.elections
+            .filter((e) => e.house === "lok_sabha" && e.year >= fromYear && e.year <= toYear)
+            .sort((a, b) => b.year - a.year)
+            .flatMap((election) =>
+              data.constituencies
+                .filter((c) => c.electionId === election.id && c.number === number)
+                .flatMap((c) =>
+                  data.candidacies
+                    .filter((row) => row.constituencyId === c.id && row.isWinner)
+                    .map((winner) => ({ election, constituencyId: c.id, winner })),
+                ),
+            ),
+        ),
       listParliamentMembers: Effect.sync(() => data.members ?? []),
       findLokSabhaSeatOf: (acNumber) =>
         Effect.sync(() => {

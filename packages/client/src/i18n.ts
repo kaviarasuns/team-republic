@@ -159,6 +159,15 @@ export const labels = {
     ledHere: "Led here",
     second: "Second",
     partyLed: (party: string, count: string) => `${party} led in ${count}`,
+    lokSabhaYear: "Lok Sabha election",
+    pastWinnersIntro: (year: number) =>
+      `Winners of the ${year} Lok Sabha election. They may not be MPs now.`,
+    searchWinners: "Search by winner, party or constituency",
+    noWinnerMatches: "No winner or constituency matches your search.",
+    wonBy: (votes: string) => `won by ${votes} votes`,
+    otherLokSabhaElections: "Other Lok Sabha elections in this constituency",
+    pastResultNote: (year: number) => `This is the ${year} result.`,
+    seeCurrentMp: "See the MP today",
   },
   ta: {
     appName: "டீம் ரிபப்ளிக்",
@@ -316,6 +325,15 @@ export const labels = {
     ledHere: "இங்கு முன்னிலை",
     second: "இரண்டாம் இடம்",
     partyLed: (party: string, count: string) => `${party}: ${count} தொகுதிகளில் முன்னிலை`,
+    lokSabhaYear: "மக்களவைத் தேர்தல்",
+    pastWinnersIntro: (year: number) =>
+      `${year} மக்களவைத் தேர்தலில் வென்றவர்கள். இவர்கள் இப்போது எம்.பி.யாக இல்லாமல் இருக்கலாம்.`,
+    searchWinners: "வென்றவர், கட்சி அல்லது தொகுதியைத் தேடவும்",
+    noWinnerMatches: "உங்கள் தேடலுக்குப் பொருந்தும் வெற்றியாளர் அல்லது தொகுதி இல்லை.",
+    wonBy: (votes: string) => `${votes} வாக்குகளில் வெற்றி`,
+    otherLokSabhaElections: "இந்தத் தொகுதியின் மற்ற மக்களவைத் தேர்தல்கள்",
+    pastResultNote: (year: number) => `இது ${year}-ஆம் ஆண்டின் முடிவு.`,
+    seeCurrentMp: "இன்றைய எம்.பி.யைப் பார்க்க",
   },
 } as const;
 
