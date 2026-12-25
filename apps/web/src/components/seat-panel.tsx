@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
+import { lockScroll, trapTab } from "../lib/modal.ts";
 import { displayName } from "../lib/names.ts";
 import { ConstituencyHeading, ConstituencyResultBody } from "./constituency-result.tsx";
 import { YourMp } from "./mp.tsx";
@@ -63,14 +64,9 @@ export function SeatPanel({
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus({ preventScroll: true });
-    const root = document.documentElement;
-    const scrollbar = window.innerWidth - root.clientWidth;
-    const before = { overflow: root.style.overflow, padding: document.body.style.paddingRight };
-    root.style.overflow = "hidden";
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+    const unlockScroll = lockScroll();
     return () => {
-      root.style.overflow = before.overflow;
-      document.body.style.paddingRight = before.padding;
+      unlockScroll();
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
@@ -78,26 +74,14 @@ export function SeatPanel({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.querySelector("dialog[open]") !== null) return;
       if (event.key === "Escape") {
         event.preventDefault();
         requestClose();
         return;
       }
       if (event.key === "Tab") {
-        const focusable = [
-          ...(panelRef.current?.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)") ??
-            []),
-        ];
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (first === undefined || last === undefined) return;
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+        trapTab(panelRef.current, event);
         return;
       }
       if (isTyping(event.target) || event.shiftKey) return;

@@ -1,0 +1,12 @@
+# A shared result is a picture that has to stand on its own
+
+A reader can save or share a seat's result as a PNG, for example on WhatsApp. Once sent, it has no links, no tooltips and no later corrections, so what it says must be true without the page around it.
+
+- **Only checked results.** The card shows ECI's votes, vote shares and margin. Affidavit figures and criminal cases stay off it: they are read by machine, and the picture would leave their warning behind. Photos, party symbols and party colours stay off too (ADR 0006, ADR 0008). `packages/client/src/share-card.ts` decides what goes on the card, and a test fails if a photo, an affidavit figure or a web address gets in.
+- **It says when the winner no longer holds the seat.** The card repeats the page's own sentence for a vacant seat or a later bye-election. A vacancy comes from the Assembly and not from ECI, and it can end, so its source and the date of the check are printed with it. For a Lok Sabha seat the same goes for a vacancy, or for a sitting MP who is not linked to the 2024 winner.
+- **Our title, ECI's name in the source line.** ECI's names for elections are in English only, and a bye-election's can name three other states. The card's title is ours ("Tamil Nadu Assembly bye-election 2026"). ECI's own name and the report title are in the source line, because a title such as "10-Detailed Results" or "1967" says little alone.
+- **The top four, and everyone tied for fourth.** Leaving out one of two candidates with equal votes would be our choice, not the voters'. The card says how many candidates stood.
+- **No web address.** The site is private for now. Neither the card, the file name nor the shared data carries one. Sharing passes the file alone.
+- **Drawn in the browser, on a canvas.** Nothing is uploaded and no library is added. The browser shapes Tamil in canvas text as it does on the page. The card uses the page's own font and waits for it, for at most five seconds; after that it uses the phone's font, because a blocked font must not block the picture.
+- **1080 × 1350, taller when needed.** Long names wrap. If they do not fit, the card grows; it never cuts a name or shrinks the text.
+- **The dialog is a native `<dialog>`.** Opened from the side panel it lies over another modal, so the panel ignores keys while a dialog is open. Otherwise Escape would close both. Focus is returned to the button by hand, because Safari does not focus a button when it is clicked. The same facts follow the picture as text for screen readers.
