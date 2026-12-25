@@ -172,4 +172,26 @@ describe("assembleLokSabha", () => {
   ])("stops when %s", (_, change) => {
     expect(() => assembleLokSabha(change(reports()), 1, true)).toThrow();
   });
+
+  it("takes an election as without segments only when none are printed", () => {
+    const without = { ...reports(), segments: [] };
+    expect(assembleLokSabha(without, 1, true, false).segments).toEqual([]);
+    expect(() => assembleLokSabha(without, 1, true)).toThrow();
+    expect(() => assembleLokSabha(reports(), 1, true, false)).toThrow();
+  });
+
+  it("needs general and postal votes when there are segments to check them with", () => {
+    const totals = reports();
+    const results = totals.results.map((line) => ({ ...line, general: null, postal: null }));
+    expect(() => assembleLokSabha({ ...totals, results }, 1, true)).toThrow();
+    const [seat] = assembleLokSabha({ ...totals, results, segments: [] }, 1, true, false).assembled
+      .constituencies;
+    expect(seat?.candidates[0]).toMatchObject({ generalVotes: null, postalVotes: null });
+  });
+
+  it("never accepts one half of a split", () => {
+    const half = reports();
+    const results = half.results.map((line) => ({ ...line, postal: null }));
+    expect(() => assembleLokSabha({ ...half, results, segments: [] }, 1, true, false)).toThrow();
+  });
 });

@@ -1,4 +1,4 @@
-import { read, utils } from "xlsx";
+import { read, utils, type WorkBook } from "xlsx";
 import { ingestFail } from "../ingest/errors.ts";
 
 export type Cell = string | number | boolean | null;
@@ -9,13 +9,12 @@ export interface SheetRow {
   readonly cells: readonly Cell[];
 }
 
-export const readOnlySheet = (bytes: Uint8Array, fileName: string): readonly SheetRow[] => {
-  const workbook = read(bytes, { type: "array", cellFormula: false, cellHTML: false });
-  const [name, ...others] = workbook.SheetNames;
-  const sheet = name === undefined ? undefined : workbook.Sheets[name];
-  if (name === undefined || sheet === undefined || others.length > 0) {
-    ingestFail(`${fileName}: expected 1 sheet, found ${workbook.SheetNames.length}`);
-  }
+const readWorkbook = (bytes: Uint8Array) =>
+  read(bytes, { type: "array", cellFormula: false, cellHTML: false });
+
+const sheetRows = (workbook: WorkBook, name: string, fileName: string): readonly SheetRow[] => {
+  const sheet = workbook.Sheets[name];
+  if (sheet === undefined) ingestFail(`${fileName}: no sheet ${name}`);
   if (!String(sheet["!ref"] ?? "").startsWith("A1:")) {
     ingestFail(`${fileName}: the sheet does not start at A1, so row numbers cannot be cited`);
   }
@@ -23,6 +22,21 @@ export const readOnlySheet = (bytes: Uint8Array, fileName: string): readonly She
     .sheet_to_json<Cell[]>(sheet, { header: 1, raw: true, defval: null, blankrows: true })
     .map((cells, index) => ({ sheet: name, row: index + 1, cells }));
 };
+
+export const readOnlySheet = (bytes: Uint8Array, fileName: string): readonly SheetRow[] => {
+  const workbook = readWorkbook(bytes);
+  const [name, ...others] = workbook.SheetNames;
+  if (name === undefined || others.length > 0) {
+    ingestFail(`${fileName}: expected 1 sheet, found ${workbook.SheetNames.length}`);
+  }
+  return sheetRows(workbook, name, fileName);
+};
+
+export const readNamedSheet = (
+  bytes: Uint8Array,
+  fileName: string,
+  name: string,
+): readonly SheetRow[] => sheetRows(readWorkbook(bytes), name, fileName);
 
 const tidy = (value: Cell | undefined) =>
   String(value ?? "")

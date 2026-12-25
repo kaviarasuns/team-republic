@@ -1,4 +1,5 @@
-import type { ListingSource } from "../ingest/elections.ts";
+import { type ListingSource, STATE_NAME } from "../ingest/elections.ts";
+import type { SeatMisprint } from "./seat-misprints.ts";
 
 export const LOK_SABHA_SEATS = 39;
 
@@ -131,7 +132,7 @@ export const OLD_LOK_SABHA_ELECTIONS: readonly OldLokSabhaElection[] = [
   },
 ];
 
-const FIRST_ELECTION_ON_EACH_MAP = [2009];
+const FIRST_ELECTION_ON_EACH_MAP = [1967, 1977, 2009];
 
 export const yearsOnTheSameMap = (year: number): { readonly from: number; readonly to: number } => {
   const from = FIRST_ELECTION_ON_EACH_MAP.findLast((first) => first <= year) ?? year;
@@ -139,7 +140,79 @@ export const yearsOnTheSameMap = (year: number): { readonly from: number; readon
   return { from, to: next === undefined ? Number.MAX_SAFE_INTEGER : next - 1 };
 };
 
+export interface VolumeLokSabhaElection {
+  readonly id: string;
+  readonly year: number;
+  readonly lokSabha: number;
+  readonly layout: "volumes-1967-1999" | "volumes-2004";
+  readonly landingUrl: string;
+  readonly nameEn: string;
+  readonly stateName: string;
+  readonly files: {
+    readonly volumeOne: OldFile;
+    readonly volumeTwo: OldFile;
+    readonly candidates: OldFile | null;
+  };
+  readonly misprints: readonly SeatMisprint[];
+  readonly candidatesNumberedOutOfOrder: readonly number[];
+}
+
+const volumes = (
+  year: number,
+  lokSabha: number,
+  docId: number,
+  details: Partial<
+    Pick<
+      VolumeLokSabhaElection,
+      "layout" | "stateName" | "misprints" | "candidatesNumberedOutOfOrder"
+    >
+  > & { readonly candidatesDocId?: number } = {},
+): VolumeLokSabhaElection => {
+  const { candidatesDocId, ...rest } = details;
+  return {
+    id: `tn-ls-${year}`,
+    year,
+    lokSabha,
+    layout: "volumes-1967-1999",
+    landingUrl: `https://www.eci.gov.in/statistical-report/ge/${year}/doc/${docId}`,
+    nameEn: `General Election to Lok Sabha ${year}`,
+    stateName: STATE_NAME.toUpperCase(),
+    files: {
+      volumeOne: oldFile(docId, `${year} (Vol I).pdf`),
+      volumeTwo: oldFile(docId, `${year} (Vol II).pdf`),
+      candidates: candidatesDocId === undefined ? null : oldFile(candidatesDocId, `GE_${year}.xls`),
+    },
+    misprints: [],
+    candidatesNumberedOutOfOrder: [],
+    ...rest,
+  };
+};
+
+export const VOLUME_LOK_SABHA_ELECTIONS: readonly VolumeLokSabhaElection[] = [
+  volumes(2004, 14, 4126, {
+    layout: "volumes-2004",
+    candidatesDocId: 4064,
+    misprints: [{ seat: 33, figure: "summary postal votes", printed: 2612, correct: 2614 }],
+  }),
+  volumes(1999, 13, 4125, { candidatesDocId: 4062 }),
+  volumes(1998, 12, 4124, { candidatesDocId: 4060 }),
+  volumes(1996, 11, 4123, { candidatesNumberedOutOfOrder: [1, 16] }),
+  volumes(1991, 10, 4121, {
+    candidatesNumberedOutOfOrder: [2, 3, 4, 10, 13, 15, 21, 23, 25, 26, 28, 29, 30],
+  }),
+  volumes(1989, 9, 4120, { candidatesNumberedOutOfOrder: [16] }),
+  volumes(1984, 8, 4118, { candidatesNumberedOutOfOrder: [1, 24] }),
+  volumes(1980, 7, 4117),
+  volumes(1977, 6, 4116, { candidatesNumberedOutOfOrder: [31] }),
+  volumes(1971, 5, 4115, {
+    stateName: "Tamil Nadu",
+    misprints: [{ seat: 6, figure: "summary contested", printed: 7, correct: 3 }],
+  }),
+  volumes(1967, 4, 4114, { stateName: "Madras" }),
+];
+
 export const LOK_SABHA_ELECTION_IDS: readonly string[] = [
   LOK_SABHA_ELECTION.id,
   ...OLD_LOK_SABHA_ELECTIONS.map((election) => election.id),
+  ...VOLUME_LOK_SABHA_ELECTIONS.map((election) => election.id),
 ];

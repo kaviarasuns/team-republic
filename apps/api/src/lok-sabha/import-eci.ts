@@ -17,6 +17,7 @@ import { readPdfLines } from "../ingest/pdf-text.ts";
 import { storeElection } from "../ingest/store.ts";
 import { ObjectStorageLive } from "../storage/object-storage.ts";
 import { assembleLokSabha } from "./assemble.ts";
+import { CANDIDATE_SHEET, checkCandidateSheet, ELECTORS_SHEET } from "./check-candidate-sheet.ts";
 import {
   LOK_SABHA_ELECTION,
   LOK_SABHA_ELECTION_IDS,
@@ -24,13 +25,16 @@ import {
   OLD_LOK_SABHA_ELECTIONS,
   type OldFile,
   type OldLokSabhaElection,
+  VOLUME_LOK_SABHA_ELECTIONS,
+  type VolumeLokSabhaElection,
 } from "./election.ts";
 import { read2009Reports } from "./read-2009.ts";
 import { read2014To2019Reports } from "./read-2014-2019.ts";
 import { read2024Reports } from "./read-2024.ts";
 import { addIndexCard, readIndexCard } from "./read-index-card.ts";
+import { readVolumes } from "./read-volumes.ts";
 import type { LokSabhaReports } from "./report-lines.ts";
-import { readOnlySheet } from "./spreadsheet.ts";
+import { readNamedSheet, readOnlySheet } from "./spreadsheet.ts";
 
 const FIRST_ELECTION_WITH_NOTA = 2014;
 
@@ -46,8 +50,8 @@ const pagesOf = ({ report, bytes }: DownloadedReport) => readPdfLines(bytes, rep
 interface LokSabhaFiles {
   readonly parties: DownloadedReport;
   readonly results: DownloadedReport;
-  readonly segments: DownloadedReport;
-  readonly winners: DownloadedReport;
+  readonly segments: DownloadedReport | null;
+  readonly others: readonly DownloadedReport[];
 }
 
 const storeLokSabha = (input: {
@@ -62,14 +66,19 @@ const storeLokSabha = (input: {
   Effect.gen(function* () {
     const { id, year, landingUrl, nameEn, files, seatFiles, reports } = input;
     const { assembled, segments } = yield* parseSync(() =>
-      assembleLokSabha(reports, LOK_SABHA_SEATS, year >= FIRST_ELECTION_WITH_NOTA),
+      assembleLokSabha(
+        reports,
+        LOK_SABHA_SEATS,
+        year >= FIRST_ELECTION_WITH_NOTA,
+        files.segments !== null,
+      ),
     );
     const store = ({ report, bytes }: DownloadedReport) =>
       archive(id, report, bytes, mediaTypeOf(report.fileName));
     const resultsFile = yield* store(files.results);
-    const partiesFile = yield* store(files.parties);
-    const segmentsFile = yield* store(files.segments);
-    const winnersFile = yield* store(files.winners);
+    const partiesFile = files.parties === files.results ? resultsFile : yield* store(files.parties);
+    const segmentsFile = files.segments === null ? null : yield* store(files.segments);
+    const otherFiles = yield* Effect.forEach(files.others, store);
     const storedSeatFiles = new Map(
       yield* Effect.forEach([...seatFiles], ([number, file]) =>
         store(file).pipe(Effect.map((stored) => [number, stored] as const)),
@@ -85,11 +94,19 @@ const storeLokSabha = (input: {
         landingUrl,
         nameEn,
       },
-      files: [resultsFile, partiesFile, segmentsFile, winnersFile, ...storedSeatFiles.values()],
+      files: [
+        ...new Set([
+          resultsFile,
+          partiesFile,
+          ...(segmentsFile === null ? [] : [segmentsFile]),
+          ...otherFiles,
+          ...storedSeatFiles.values(),
+        ]),
+      ],
       resultsFile,
       partiesFile,
       assembled,
-      segments: { file: segmentsFile, rows: segments },
+      ...(segmentsFile === null ? {} : { segments: { file: segmentsFile, rows: segments } }),
       seatFiles: storedSeatFiles,
       partyFiles: new Map(
         reports.unlistedParties.flatMap(({ name }) =>
@@ -118,7 +135,7 @@ const import2024 = Effect.gen(function* () {
     year,
     landingUrl,
     nameEn: electionName.replace(/\s*-\s*Statistical Reports$/, ""),
-    files,
+    files: { ...files, others: [files.winners] },
     seatFiles: new Map(),
     reports: yield* parseSync(() =>
       read2024Reports(
@@ -134,25 +151,29 @@ const import2024 = Effect.gen(function* () {
   });
 });
 
+const downloadOldFile = (id: string, { listing, fileName }: OldFile) =>
+  downloadReports(id, listing, [fileName], "file").pipe(
+    Effect.flatMap(({ downloaded }) => parseSync(() => pick(downloaded, fileName))),
+  );
+
 const importOld = (election: OldLokSabhaElection) =>
   Effect.gen(function* () {
     const { id, year, landingUrl, nameEn } = election;
-    const download = ({ listing, fileName }: OldFile) =>
-      downloadReports(id, listing, [fileName], "file").pipe(
-        Effect.flatMap(({ downloaded }) => parseSync(() => pick(downloaded, fileName))),
-      );
+    const download = (file: OldFile) => downloadOldFile(id, file);
+    const winners = yield* download(election.files.winners);
+    const segments = yield* download(election.files.segments);
     const files: LokSabhaFiles = {
       parties: yield* download(election.files.parties),
-      winners: yield* download(election.files.winners),
       results: yield* download(election.files.results),
-      segments: yield* download(election.files.segments),
+      segments,
+      others: [winners],
     };
     if (election.layout === "2009") {
       const pages = yield* Effect.all({
         parties: pagesOf(files.parties),
-        winners: pagesOf(files.winners),
+        winners: pagesOf(winners),
         results: pagesOf(files.results),
-        segments: pagesOf(files.segments),
+        segments: pagesOf(segments),
       });
       return yield* storeLokSabha({
         id,
@@ -169,8 +190,8 @@ const importOld = (election: OldLokSabhaElection) =>
       read2014To2019Reports(
         {
           results: rowsOf(files.results),
-          winners: rowsOf(files.winners),
-          segments: rowsOf(files.segments),
+          winners: rowsOf(winners),
+          segments: rowsOf(segments),
           parties: rowsOf(files.parties),
         },
         election,
@@ -202,10 +223,52 @@ const importOld = (election: OldLokSabhaElection) =>
     });
   });
 
+const importVolumes = (election: VolumeLokSabhaElection) =>
+  Effect.gen(function* () {
+    const { id, year, landingUrl, nameEn, stateName } = election;
+    const volumeOne = yield* downloadOldFile(id, election.files.volumeOne);
+    const volumeTwo = yield* downloadOldFile(id, election.files.volumeTwo);
+    const candidates =
+      election.files.candidates === null
+        ? null
+        : yield* downloadOldFile(id, election.files.candidates);
+    const one = yield* pagesOf(volumeOne);
+    const two = yield* pagesOf(volumeTwo);
+    const reports = yield* parseSync(() => {
+      const read = readVolumes({ one, two }, election);
+      if (candidates !== null) {
+        const sheet = (name: string) =>
+          readNamedSheet(candidates.bytes, candidates.report.fileName, name);
+        checkCandidateSheet(
+          read,
+          { candidates: sheet(CANDIDATE_SHEET), electors: sheet(ELECTORS_SHEET) },
+          stateName,
+        );
+      }
+      return read;
+    });
+    return yield* storeLokSabha({
+      id,
+      year,
+      landingUrl,
+      nameEn,
+      files: {
+        parties: volumeOne,
+        results: volumeOne,
+        segments: null,
+        others: [volumeTwo, ...(candidates === null ? [] : [candidates])],
+      },
+      seatFiles: new Map(),
+      reports,
+    });
+  });
+
 export const importLokSabha = (electionId: string) =>
   Effect.gen(function* () {
     yield* assertRepoRoot;
     if (electionId === LOK_SABHA_ELECTION.id) return yield* import2024;
+    const volumes = VOLUME_LOK_SABHA_ELECTIONS.find((entry) => entry.id === electionId);
+    if (volumes !== undefined) return yield* importVolumes(volumes);
     const election = OLD_LOK_SABHA_ELECTIONS.find((entry) => entry.id === electionId);
     if (election === undefined) {
       return yield* new IngestError({ message: `unknown Lok Sabha election ${electionId}` });
@@ -216,9 +279,9 @@ export const importLokSabha = (electionId: string) =>
 export const USAGE = `Usage: pnpm --filter @team-republic/api ingest:lok-sabha [election ...]
 
 Stores Lok Sabha results of Tamil Nadu's ${LOK_SABHA_SEATS} constituencies, and how each Assembly
-constituency inside them voted, from ECI's statistical reports. The reports of
-an election are checked against each other first; any difference stores nothing
-for that election. Re-running replaces it. Without arguments only the current
+constituency inside them voted (from 2009 on), from ECI's statistical reports.
+The reports of an election are checked against each other first; any difference
+stores nothing for that election. Re-running replaces it. Without arguments only the current
 one (${LOK_SABHA_ELECTION.id}) is stored; run mps:check after that one.
 
 Elections: ${LOK_SABHA_ELECTION_IDS.join(", ")}

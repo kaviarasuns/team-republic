@@ -13,6 +13,7 @@ export const RENAMED_ABBREVIATIONS: ReadonlyMap<string, string> = new Map([
   ["AIPMK", "AINPMK"],
   ["APEP", "APNP"],
   ["VTK", "VATAK"],
+  ["JNP (JP)", "JNP(JP)"],
 ]);
 
 const RENAMED_WITH_NAME: ReadonlyArray<{
@@ -24,6 +25,7 @@ const RENAMED_WITH_NAME: ReadonlyArray<{
   { abbreviation: "FBL", name: "all india forward bloc", later: "AIFB" },
   { abbreviation: "HMS", name: "akhil bharat hindu mahasabha", later: "ABHM" },
   { abbreviation: "LJNSP", name: "lok jan shakti party", later: "LJP" },
+  { abbreviation: "TMM", name: "tharasu makkal mandram", later: "THMM" },
   { abbreviation: "TNC", name: "tamil nadu congress (k)", later: "TNC(K)" },
 ];
 
@@ -33,6 +35,11 @@ export const REUSED_ABBREVIATIONS: ReadonlyArray<{
   readonly key: string;
 }> = [
   { abbreviation: "IJP", name: "indian justice party", key: "abbr:IJP/indian-justice-party" },
+  {
+    abbreviation: "KDC",
+    name: "kamaraj desiya congress",
+    key: "abbr:KDC/kamaraj-desiya-congress",
+  },
   { abbreviation: "MMKA", name: "makkal manadu katchi", key: "abbr:MMKA/makkal-manadu-katchi" },
   {
     abbreviation: "MUL",
@@ -53,6 +60,11 @@ export const REUSED_ABBREVIATIONS: ReadonlyArray<{
   {
     abbreviation: "TMK",
     name: "thayaka marumalarchi kazhagam",
+    key: "abbr:TMK/thayaka-marumalarchi-kazhagam",
+  },
+  {
+    abbreviation: "TMK",
+    name: "thayaga marumalrchi kazhagam",
     key: "abbr:TMK/thayaka-marumalarchi-kazhagam",
   },
 ];
@@ -86,6 +98,27 @@ const SPELLING_VARIANTS: ReadonlyMap<string, string> = new Map(
       "communist party of india (marxist-lenninist) (liberation)",
       "communist party of india (marxist-leninist) (liberation)",
     ],
+    [
+      "communist party of india (marxist-lenninist)(liberati",
+      "communist party of india (marxist-leninist) (liberation)",
+    ],
+    ["all india jutice party", "all india justice party"],
+    ["bharatiya jana sang", "bharatiya jana sangh"],
+    ["cummunist party of india", "communist party of india"],
+    ["cummunist party of india (marxist)", "communist party of india (marxist)"],
+    ["dravida mummetra kazhagam", "dravida munnetra kazhagam"],
+    ["dravida munnetra kazhagamq", "dravida munnetra kazhagam"],
+    ["forward block", "all india forward bloc"],
+    ["indian conress (j)", "indian congress (j)"],
+    ["indian national congress (org)", "indian national congress (organisation)"],
+    ["indian natioanl congress (i)", "indian national congress (i)"],
+    ["indian peoples fornt", "indian peoples front"],
+    ["janata pary (jp)", "janata party (jp)"],
+    ["mahabharat peples party", "mahabharat people's party"],
+    ["mahabharath people's party", "mahabharat people's party"],
+    ["sanghata socialist party", "samyukta socialist party"],
+    ["tharasu makkal mandaram", "tharasu makkal mandram"],
+    ["thayaga marumalrchi kazhagam", "thayaka marumalarchi kazhagam"],
   ].map(([variant = "", usual = ""]) => [comparable(variant), comparable(usual)]),
 );
 

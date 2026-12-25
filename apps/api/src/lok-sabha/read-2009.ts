@@ -101,12 +101,14 @@ const unwrap = ({ nameParts, partyParts }: Wrapped) => ({
   party: partyParts.join(""),
 });
 
+type SplitResultLine = ResultLine & { readonly general: number; readonly postal: number };
+
 interface SeatResult {
   readonly heading: Located;
   readonly number: number;
   readonly name: string;
   readonly electors: number;
-  readonly candidates: (ResultLine & Wrapped)[];
+  readonly candidates: (SplitResultLine & Wrapped)[];
   total: number | null;
 }
 
@@ -153,7 +155,7 @@ const readResults = (lines: readonly Located[], state: string): readonly SeatRes
     const total = RESULT_TOTAL.exec(line.text);
     if (total !== null) {
       const [general, postal, all] = total.slice(1).map((text) => parseCount(text, where));
-      const sum = (pick: (row: ResultLine) => number) =>
+      const sum = (pick: (row: SplitResultLine) => number) =>
         seat.candidates.reduce((votes, row) => votes + pick(row), 0);
       same(
         sum((row) => row.general),
