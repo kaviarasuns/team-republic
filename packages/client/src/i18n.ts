@@ -19,6 +19,13 @@ export const labels = {
     restOfTermMember: "Member for the rest of the term",
     replacedByByeElection:
       "A later bye-election filled this seat in the same Assembly term. Its winner replaced the winner below.",
+    replacedByLokSabhaByeElection:
+      "A later bye-election filled this seat in the same Lok Sabha term. Its winner replaced the winner below.",
+    unpublishedByeElection: (member: string) =>
+      `A later bye-election filled this seat in the same Lok Sabha term. Parliament lists ${member} as the member who followed. We found no result for it in the Election Commission's files.`,
+    byeElectionsInTerm: "Bye-elections before the next general election",
+    noPublishedResult: "no Election Commission result found",
+    parliamentMemberList: "Parliament's list of members",
     byeElectionNoWinner: "No winner recorded",
     margin: "Margin",
     nota: "None of the above (NOTA)",
@@ -237,6 +244,13 @@ export const labels = {
     restOfTermMember: "பதவிக்காலத்தின் எஞ்சிய காலத்துக்கான உறுப்பினர்",
     replacedByByeElection:
       "இதே சட்டமன்றப் பதவிக்காலத்தில் பின்னர் நடந்த இடைத்தேர்தல் இந்தத் தொகுதியை நிரப்பியது. அதன் வெற்றியாளர் கீழே உள்ள வெற்றியாளருக்குப் பதிலானார்.",
+    replacedByLokSabhaByeElection:
+      "இதே மக்களவைப் பதவிக்காலத்தில் பின்னர் நடந்த இடைத்தேர்தல் இந்தத் தொகுதியை நிரப்பியது. அதன் வெற்றியாளர் கீழே உள்ள வெற்றியாளருக்குப் பதிலானார்.",
+    unpublishedByeElection: (member: string) =>
+      `இதே மக்களவைப் பதவிக்காலத்தில் பின்னர் நடந்த இடைத்தேர்தல் இந்தத் தொகுதியை நிரப்பியது. அடுத்த உறுப்பினராக ${member} பெயரை நாடாளுமன்றப் பட்டியல் குறிப்பிடுகிறது. தேர்தல் ஆணையத்தின் கோப்புகளில் அதன் முடிவு எங்களுக்குக் கிடைக்கவில்லை.`,
+    byeElectionsInTerm: "அடுத்த பொதுத் தேர்தலுக்கு முன் நடந்த இடைத்தேர்தல்கள்",
+    noPublishedResult: "தேர்தல் ஆணைய முடிவு கிடைக்கவில்லை",
+    parliamentMemberList: "நாடாளுமன்ற உறுப்பினர் பட்டியல்",
     byeElectionNoWinner: "வெற்றியாளர் பதிவு இல்லை",
     margin: "வாக்கு வித்தியாசம்",
     nota: "மேற்கண்ட யாருமில்லை (நோட்டா)",

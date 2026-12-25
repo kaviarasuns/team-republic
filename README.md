@@ -130,6 +130,8 @@ pnpm --filter @team-republic/api mps:check          # who holds each seat today,
 
 Older elections, back to `tn-ls-1967`, are stored by name: `ingest:lok-sabha tn-ls-2019 tn-ls-2014 tn-ls-2009` and so on (`--help` lists them). Naming elections stores only those, so run the plain command too.
 
+`ingest:lok-sabha bye-elections` stores the ten Lok Sabha bye-elections since 1967 that ECI publishes a result for. Run it after the general elections.
+
 `pnpm --filter @team-republic/api lok-sabha-names:tn` gives the seats their Tamil names, from the TN Chief Electoral Officer's PC-wise electors page (ADR 0014). Run it after `districts:tn` and `ingest:lok-sabha`. Elections from 2009 on show them; older ones keep the printed English name.
 
 `mps:check` needs the results first. Until it has run, the pages say the MP is not checked yet.
@@ -138,7 +140,7 @@ Older elections, back to `tn-ls-1967`, are stored by name: `ingest:lok-sabha tn-
 
 **Not loaded yet.**
 
-- Bye-elections before 2021. ECI's bye-election index covers 1996 onward (plus a 1952–1995 Excel file); only the TN index cards from 2023 on are configured.
+- Assembly bye-elections before 2023. ECI's bye-election index covers 1996 onward (plus a 1952–1995 Excel file); only the TN index cards from 2023 on are configured.
 
 ## Candidate photos
 

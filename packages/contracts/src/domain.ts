@@ -216,8 +216,18 @@ export const SeatWinner = Schema.Struct({
 });
 export type SeatWinner = typeof SeatWinner.Type;
 
+export const UnpublishedByeElection = Schema.Struct({
+  termElectionId: ElectionId,
+  constituencyNumber: Schema.Number,
+  member: Schema.String,
+  sourceUrl: Schema.String,
+});
+export type UnpublishedByeElection = typeof UnpublishedByeElection.Type;
+
 export const LokSabhaSeat = Schema.Struct({
   result: ConstituencyResult,
+  generalElectionId: ElectionId,
+  unpublishedByeElection: Schema.NullOr(UnpublishedByeElection),
   mp: Schema.NullOr(SeatHolder),
   todaysSeatId: Schema.NullOr(ConstituencyId),
   otherElections: Schema.Array(SeatWinner),
@@ -237,10 +247,19 @@ export const PartySeats = Schema.Struct({
 });
 export type PartySeats = typeof PartySeats.Type;
 
+export const LokSabhaByeElection = Schema.Struct({
+  ...SeatWinner.fields,
+  termElectionId: ElectionId,
+  constituency: ConstituencySummary,
+});
+export type LokSabhaByeElection = typeof LokSabhaByeElection.Type;
+
 export const LokSabhaElectionList = Schema.Struct({
   elections: Schema.Array(Election),
   currentElectionId: Schema.NullOr(ElectionId),
   partySeatTotals: Schema.Array(PartySeats),
+  byeElections: Schema.Array(LokSabhaByeElection),
+  unpublishedByeElections: Schema.Array(UnpublishedByeElection),
 });
 export type LokSabhaElectionList = typeof LokSabhaElectionList.Type;
 

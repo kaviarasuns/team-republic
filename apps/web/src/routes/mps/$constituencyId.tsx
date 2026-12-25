@@ -12,12 +12,14 @@ import type {
   LokSabhaSeat,
   SeatWinner,
   SegmentCandidate,
+  UnpublishedByeElection,
 } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
   ConstituencyHeading,
   ConstituencyResultBody,
+  noticeBox,
 } from "../../components/constituency-result.tsx";
 import { CheckedNote, MpCard } from "../../components/mp.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
@@ -58,17 +60,25 @@ function LokSabhaSeatPage() {
               <MpCard mp={data.mp} candidates={data.result.candidates} locale={locale} />
             )}
             <CheckedNote check={data.check} locale={locale} />
+            {data.unpublishedByeElection === null ? null : (
+              <UnpublishedByeElectionNotice
+                byeElection={data.unpublishedByeElection}
+                locale={locale}
+              />
+            )}
             <Segments segments={data.segments} locale={locale} />
             <ConstituencyResultBody data={data.result} member={data} locale={locale} />
             <OtherElections elections={data.otherElections} locale={locale} />
             <p className="mt-6">
               <Link
                 to="/mps"
-                search={data.mp === null ? { election: data.result.election.id } : {}}
+                search={data.mp === null ? { election: data.generalElectionId } : {}}
                 className="text-sm text-neutral-600 underline hover:text-neutral-900"
               >
                 ← {L.mps}
-                {data.mp === null ? ` (${data.result.election.year})` : ""}
+                {data.mp === null && data.result.election.kind === "general"
+                  ? ` (${data.result.election.year})`
+                  : ""}
               </Link>
             </p>
           </>
@@ -97,6 +107,31 @@ function PastResultNote({ seat, locale }: { seat: LokSabhaSeat; locale: Locale }
   );
 }
 
+function UnpublishedByeElectionNotice({
+  byeElection,
+  locale,
+}: {
+  byeElection: UnpublishedByeElection;
+  locale: Locale;
+}) {
+  const L = labels[locale];
+  return (
+    <section aria-label={L.byeElection} className={`mt-4 ${noticeBox}`}>
+      <p>{L.unpublishedByeElection(byeElection.member)}</p>
+      <p className="mt-1 text-xs">
+        <a
+          href={byeElection.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={textLink}
+        >
+          {L.parliamentMemberList}
+        </a>
+      </p>
+    </section>
+  );
+}
+
 function OtherElections({
   elections,
   locale,
@@ -120,6 +155,9 @@ function OtherElections({
               <span className="text-neutral-600 tabular-nums">{election.year}</span>
               <span className="min-w-0 break-words text-neutral-900">
                 {displayName(winner.name, locale)}
+                {election.kind === "bye" ? (
+                  <span className="block text-xs text-neutral-600">{L.byeElection}</span>
+                ) : null}
               </span>
               <span className="font-medium text-neutral-800">
                 {partyShort(winner.party, locale)}

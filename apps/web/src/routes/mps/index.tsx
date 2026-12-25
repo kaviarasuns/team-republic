@@ -12,13 +12,16 @@ import {
 import type {
   ConstituencyId,
   ConstituencyOutcome,
+  ConstituencySummary,
   ElectionId,
   ElectionMap,
   LocalizedName,
+  LokSabhaByeElection,
   LokSabhaElectionList,
   MpList,
   MpSeat,
   SeatHolder,
+  UnpublishedByeElection,
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -114,7 +117,12 @@ function MpsPage() {
     <AsyncResultView
       result={useAtomValue(lokSabhaElectionsAtom)}
       locale={locale}
-      onSuccess={({ elections, currentElectionId }: LokSabhaElectionList) => {
+      onSuccess={({
+        elections,
+        currentElectionId,
+        byeElections,
+        unpublishedByeElections,
+      }: LokSabhaElectionList) => {
         const asked = elections.find((election) => election.id === search.election)?.id;
         const shown = asked ?? currentElectionId ?? elections[0]?.id ?? null;
         const mapped = elections.find((election) => election.id === shown && isOnMap(election));
@@ -149,7 +157,14 @@ function MpsPage() {
             {shown === null || shown === currentElectionId ? (
               <SittingMps locale={locale} />
             ) : (
-              <PastWinners id={shown} locale={locale} />
+              <PastWinners
+                id={shown}
+                byeElections={byeElections.filter((entry) => entry.termElectionId === shown)}
+                unpublished={unpublishedByeElections.filter(
+                  (entry) => entry.termElectionId === shown,
+                )}
+                locale={locale}
+              />
             )}
           </>
         );
@@ -182,7 +197,17 @@ function SittingMps({ locale }: { locale: Locale }) {
   );
 }
 
-function PastWinners({ id, locale }: { id: ElectionId; locale: Locale }) {
+function PastWinners({
+  id,
+  byeElections,
+  unpublished,
+  locale,
+}: {
+  id: ElectionId;
+  byeElections: ReadonlyArray<LokSabhaByeElection>;
+  unpublished: ReadonlyArray<UnpublishedByeElection>;
+  locale: Locale;
+}) {
   const L = labels[locale];
   const atom = useMemo(() => electionMapAtom(id), [id]);
   return (
@@ -201,6 +226,16 @@ function PastWinners({ id, locale }: { id: ElectionId; locale: Locale }) {
                 .map(([party, seats]) => `${party} ${formatNumber(seats, locale)}`)
                 .join(" · ")}
             </p>
+            <TermByeElections
+              byeElections={byeElections}
+              unpublished={unpublished.flatMap((entry) => {
+                const seat = data.constituencies.find(
+                  ({ constituency }) => constituency.number === entry.constituencyNumber,
+                )?.constituency;
+                return seat === undefined ? [] : [{ ...entry, seat }];
+              })}
+              locale={locale}
+            />
             <SeatDirectory
               rows={rows}
               searchLabel={L.searchWinners}
@@ -211,6 +246,45 @@ function PastWinners({ id, locale }: { id: ElectionId; locale: Locale }) {
         );
       }}
     />
+  );
+}
+
+function TermByeElections({
+  byeElections,
+  unpublished,
+  locale,
+}: {
+  byeElections: ReadonlyArray<LokSabhaByeElection>;
+  unpublished: ReadonlyArray<UnpublishedByeElection & { readonly seat: ConstituencySummary }>;
+  locale: Locale;
+}) {
+  const L = labels[locale];
+  if (byeElections.length + unpublished.length === 0) return null;
+  const link =
+    "font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800";
+  return (
+    <section className="mt-4 rounded-xl bg-white px-3.5 py-3 text-sm text-neutral-700 shadow-card">
+      <h2 className="font-semibold">{L.byeElectionsInTerm}</h2>
+      <ul className="mt-1.5 space-y-1">
+        {byeElections.map(({ election, constituencyId, constituency, winner }) => (
+          <li key={election.id}>
+            <Link to="/mps/$constituencyId" params={{ constituencyId }} className={link}>
+              {displayName(constituency.name, locale)}
+            </Link>
+            , {election.year}: {displayName(winner.name, locale)} (
+            {partyShort(winner.party, locale)})
+          </li>
+        ))}
+        {unpublished.map(({ seat, member }) => (
+          <li key={seat.id}>
+            <Link to="/mps/$constituencyId" params={{ constituencyId: seat.id }} className={link}>
+              {displayName(seat.name, locale)}
+            </Link>
+            : {member} ({L.noPublishedResult})
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

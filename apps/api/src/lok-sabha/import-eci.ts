@@ -17,6 +17,7 @@ import { readPdfLines } from "../ingest/pdf-text.ts";
 import { storeElection } from "../ingest/store.ts";
 import { ObjectStorageLive } from "../storage/object-storage.ts";
 import { assembleLokSabha } from "./assemble.ts";
+import { LOK_SABHA_BYE_ELECTIONS } from "./bye-elections.ts";
 import { CANDIDATE_SHEET, checkCandidateSheet, ELECTORS_SHEET } from "./check-candidate-sheet.ts";
 import {
   LOK_SABHA_ELECTION,
@@ -28,6 +29,7 @@ import {
   VOLUME_LOK_SABHA_ELECTIONS,
   type VolumeLokSabhaElection,
 } from "./election.ts";
+import { importLokSabhaByeElection } from "./import-bye-elections.ts";
 import { read2009Reports } from "./read-2009.ts";
 import { read2014To2019Reports } from "./read-2014-2019.ts";
 import { read2024Reports } from "./read-2024.ts";
@@ -267,6 +269,8 @@ export const importLokSabha = (electionId: string) =>
   Effect.gen(function* () {
     yield* assertRepoRoot;
     if (electionId === LOK_SABHA_ELECTION.id) return yield* import2024;
+    const bye = LOK_SABHA_BYE_ELECTIONS.find((entry) => entry.id === electionId);
+    if (bye !== undefined) return yield* importLokSabhaByeElection(bye);
     const volumes = VOLUME_LOK_SABHA_ELECTIONS.find((entry) => entry.id === electionId);
     if (volumes !== undefined) return yield* importVolumes(volumes);
     const election = OLD_LOK_SABHA_ELECTIONS.find((entry) => entry.id === electionId);
@@ -275,6 +279,8 @@ export const importLokSabha = (electionId: string) =>
     }
     return yield* importOld(election);
   });
+
+const ALL_BYE_ELECTIONS = "bye-elections";
 
 export const USAGE = `Usage: pnpm --filter @team-republic/api ingest:lok-sabha [election ...]
 
@@ -285,6 +291,8 @@ stores nothing for that election. Re-running replaces it. Without arguments only
 one (${LOK_SABHA_ELECTION.id}) is stored; run mps:check after that one.
 
 Elections: ${LOK_SABHA_ELECTION_IDS.join(", ")}
+Bye-elections (store the general election before them first), all with ${ALL_BYE_ELECTIONS}:
+  ${LOK_SABHA_BYE_ELECTIONS.map((election) => election.id).join(", ")}
 
 Options:
   -h, --help  show this help`;
@@ -292,9 +300,13 @@ Options:
 if (import.meta.main) {
   const parsed = parseCli(USAGE, (args) => {
     rejectUnknownFlags(args, []);
-    const unknown = args.find((id) => !LOK_SABHA_ELECTION_IDS.includes(id));
+    const byeElectionIds = LOK_SABHA_BYE_ELECTIONS.map((election) => election.id);
+    const ids = args.flatMap((id) => (id === ALL_BYE_ELECTIONS ? byeElectionIds : [id]));
+    const unknown = ids.find(
+      (id) => !LOK_SABHA_ELECTION_IDS.includes(id) && !byeElectionIds.includes(id),
+    );
     if (unknown !== undefined) throw new Error(`unknown Lok Sabha election ${unknown}`);
-    return { ids: args.length === 0 ? [LOK_SABHA_ELECTION.id] : args };
+    return { ids: ids.length === 0 ? [LOK_SABHA_ELECTION.id] : ids };
   });
   if (parsed !== null) {
     Effect.forEach(parsed.ids, importLokSabha).pipe(

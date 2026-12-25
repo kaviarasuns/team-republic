@@ -143,13 +143,15 @@ const electionRepository = (data: InMemoryData) =>
         () => data.elections.find((e) => e.house === "lok_sabha") ?? null,
       ),
       listLokSabhaElections: Effect.sync(() =>
-        data.elections.filter((e) => e.house === "lok_sabha").sort((a, b) => b.year - a.year),
+        data.elections
+          .filter((e) => e.house === "lok_sabha" && e.kind === "general")
+          .sort((a, b) => b.year - a.year),
       ),
       listLokSabhaWinners: (number, fromYear, toYear) =>
         Effect.sync(() =>
           data.elections
             .filter((e) => e.house === "lok_sabha" && e.year >= fromYear && e.year <= toYear)
-            .sort((a, b) => b.year - a.year)
+            .sort((a, b) => b.year - a.year || b.id.localeCompare(a.id))
             .flatMap((election) =>
               data.constituencies
                 .filter((c) => c.electionId === election.id && c.number === number)
@@ -160,6 +162,24 @@ const electionRepository = (data: InMemoryData) =>
                 ),
             ),
         ),
+      listLokSabhaByeElections: Effect.sync(() =>
+        data.elections
+          .filter((e) => e.house === "lok_sabha" && e.kind === "bye")
+          .flatMap((election) =>
+            data.constituencies
+              .filter((c) => c.electionId === election.id)
+              .flatMap((constituency) =>
+                data.candidacies
+                  .filter((row) => row.constituencyId === constituency.id && row.isWinner)
+                  .map((winner) => ({
+                    election,
+                    constituency,
+                    constituencyId: constituency.id,
+                    winner,
+                  })),
+              ),
+          ),
+      ),
       listParliamentMembers: Effect.sync(() => data.members ?? []),
       findLokSabhaSeatOf: (acNumber) =>
         Effect.sync(() => {

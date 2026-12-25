@@ -10,7 +10,7 @@ export const LOK_SABHA_SEATS = 39;
 
 const OLD_FILES = "https://www.eci.gov.in/eci-backend/public/api/old-site-statistical-report-data";
 
-const oldFile = (docId: number, fileName: string) => ({
+export const oldFile = (docId: number, fileName: string) => ({
   listing: { kind: "old-site", url: `${OLD_FILES}?docid=${docId}` } satisfies ListingSource,
   fileName,
 });

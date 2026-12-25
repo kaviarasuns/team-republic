@@ -103,6 +103,7 @@ const later: LaterByeElection = {
   winner: null,
 };
 const member = (mp: SeatMember["mp"]): SeatMember => ({
+  unpublishedByeElection: null,
   mp,
   check: { checkedAt: "2026-12-22T06:00:00.000Z", source },
 });
@@ -159,7 +160,11 @@ describe("buildShareCard", () => {
   });
 
   it("says nothing about today's MP on a past Lok Sabha result", () => {
-    const card = buildShareCard(result(), "en", { mp: null, check: null });
+    const card = buildShareCard(result(), "en", {
+      mp: null,
+      check: null,
+      unpublishedByeElection: null,
+    });
     expect(card.notices).toEqual([]);
   });
 
@@ -205,6 +210,29 @@ describe("who holds the seat now", () => {
   it("says a later bye-election replaced this winner", () => {
     const { notices } = buildShareCard(result({ laterByeElections: [later] }), "en");
     expect(notices).toEqual([{ text: labels.en.replacedByByeElection, source: null }]);
+  });
+
+  it("says a later bye-election to the Lok Sabha replaced this winner, with or without a result", () => {
+    const lokSabha = result({ election: { ...election, house: "lok_sabha", year: 1999 } });
+    const stored = buildShareCard({ ...lokSabha, laterByeElections: [later] }, "en").notices;
+    expect(stored).toEqual([{ text: labels.en.replacedByLokSabhaByeElection, source: null }]);
+    const unpublishedByeElection = {
+      termElectionId: lokSabha.election.id,
+      constituencyNumber: 1,
+      member: "A. Sample",
+      sourceUrl: "https://example.test",
+    };
+    const { notices } = buildShareCard(lokSabha, "en", {
+      mp: null,
+      check: null,
+      unpublishedByeElection,
+    });
+    expect(notices).toEqual([
+      {
+        text: labels.en.unpublishedByeElection("A. Sample"),
+        source: labels.en.parliamentMemberList,
+      },
+    ]);
   });
 
   it("says the seat is vacant, and when and where that was checked", () => {
