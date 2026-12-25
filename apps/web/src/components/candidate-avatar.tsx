@@ -5,6 +5,7 @@ import { displayName } from "../lib/names.ts";
 
 const SIZES = {
   sm: "h-10 w-8 text-xs",
+  md: "h-20 w-16 text-xl",
   lg: "h-40 w-32 text-3xl",
 } as const;
 

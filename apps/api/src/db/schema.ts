@@ -126,6 +126,26 @@ export const acDistrict = pgTable(
   (t) => [primaryKey({ columns: [t.stateCode, t.acNumber] })],
 );
 
+export const lokSabhaSeatName = pgTable(
+  "lok_sabha_seat_name",
+  {
+    stateCode: text("state_code").notNull(),
+    number: integer("number").notNull(),
+    fromElectionYear: integer("from_election_year").notNull(),
+    nameEn: text("name_en").notNull(),
+    nameTa: text("name_ta").notNull(),
+    reservation: text("reservation", { enum: ["GEN", "SC", "ST"] }).notNull(),
+    sourceDocumentEnId: uuid("source_document_en_id")
+      .notNull()
+      .references(() => sourceDocument.id),
+    sourceDocumentTaId: uuid("source_document_ta_id")
+      .notNull()
+      .references(() => sourceDocument.id),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.stateCode, t.number] })],
+);
+
 export const constituencyLineage = pgTable(
   "constituency_lineage",
   {

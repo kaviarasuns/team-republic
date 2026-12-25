@@ -30,7 +30,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - Affidavit profiles cover elections on the ECI affidavit portal, which opened on 10 March 2019. An earlier election is included only where old.eci.gov.in still links the affidavit. v1 does not add an affidavit profile when neither site has the file.
 - Whether a card shows a plain case count or only the declared list is open question 6.
 - The constituency shows the sitting MLA. That person is the latest general-election winner, or the winner of a later bye-election in the ECI reports. If the Assembly's own members page lists the seat as vacant, the constituency says so, with the reason, above the result.
-- On the website, a seat in the current Assembly also names its sitting MP, and an MPs page lists the 39 Lok Sabha constituencies. Each has a page with the MP, the 2024 result and how each Assembly constituency inside it voted. The MP is checked against Parliament's list of members every week, and a seat nobody holds shows as vacant. The page also lists the winners of the 14 earlier elections since 1967. A constituency links only to its results on the same boundaries: 1967 and 1971, 1977 to 2004, and 2009 on.
+- On the website, a seat in the current Assembly also names its sitting MP, and an MPs page lists the 39 Lok Sabha constituencies. Each has a page with the MP, the 2024 result and how each Assembly constituency inside it voted. The MP is checked against Parliament's list of members every week, and a seat nobody holds shows as vacant. For a member who won in 2024, the page also shows their photo, under the same photo rules as candidates, and the family assets and loans they declared, with a link to the full affidavit. The page also lists the winners of the 14 earlier elections since 1967. A constituency links only to its results on the same boundaries: 1967 and 1971, 1977 to 2004, and 2009 on.
 - The app is in Tamil and in English. It stores a Tamil name and an English name for a candidate, a party, and a place when the government file contains that form. If the file has one language, that form is stored and the other name stays empty.
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
@@ -66,7 +66,7 @@ v1 reads a data.gov.in dataset only when `data-sources.md` lists that dataset un
 
 v1 leaves these out.
 
-- Lok Sabha elections before 1967, a Lok Sabha map, MPs' affidavits and photos, and MPs in the phone app.
+- Lok Sabha elections before 1967, a Lok Sabha map, the affidavits of Lok Sabha candidates who did not win, and MPs in the phone app.
 - Booth-level Form 20 views, exports, and an API.
 - Counting-day pages from results.eci.gov.in.
 - Candidate comparison, vote-swing maps in the phone app, alliance history, a manifesto tracker, assembly attendance and questions, and alerts.
@@ -85,7 +85,7 @@ Decided 2026-12-23. No stage has a date yet.
 4. **Public launch.** The lawyer's answers (open questions 5, 8 and 13, and the favicon, which is also the app icon), then the app stores.
 5. **Before the next election.** Candidate lists before results exist, and screens that update by themselves when a result arrives. Both are on the v1 list above; they come after the public launch because they matter only when an election is near.
 6. **Paid tools.** Exports, an API and booth-level data for journalists and researchers.
-7. **Later.** The rest of Lok Sabha (older elections, a map, affidavits, the phone app), candidate comparison and alerts. The sitting MPs and the 2024 result came early, on the website (2026-12-24).
+7. **Later.** The rest of Lok Sabha (older elections, a map, the phone app), candidate comparison and alerts. The sitting MPs and the 2024 result came early, on the website (2026-12-24), and so did the MPs' photos and affidavits (2026-12-25).
 
 ## Data sources
 See `data-sources.md`. Key finding: MyNeta/ADR and TCPD Lok Dhaba are non-commercial only; PRS terms are contradictory. Commercial-safe core: ECI XLSX statistical reports, data.gov.in (GODL), TN Form 20 PDFs, own affidavit parsing from ECI portal, DataMeet maps (CC BY 4.0).
@@ -179,3 +179,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-24: A candidate page shows everything Part A of the affidavit declares, not only the four headline figures, starting with ten sitting members. Two AI readings must agree on a figure, and the page says nobody has checked it. Addresses, identity numbers and the names of family members stay out (ADR 0007).
 - 2026-12-25: A reader can save or share a seat's result as a picture, on the website first. It carries only checked ECI results. Affidavit figures stay off it, because they are read by machine and a picture leaves their warning behind. It names Team Republic but prints no web address while the site is private. If the seat is vacant or a later bye-election filled it, the picture says so (ADR 0016).
 - 2026-12-25: The website map shows where a party gained or lost vote share between two consecutive general elections, ahead of the other V2 ideas (ADR 0008). The phone app follows later.
+- 2026-12-25: The website shows the MPs' photos and what the 39 winners of 2024 declared in their affidavits, read by AI the same way as the Assembly winners' (ADR 0007). Only the winners' affidavits are read, so a Lok Sabha page does not compare candidates.

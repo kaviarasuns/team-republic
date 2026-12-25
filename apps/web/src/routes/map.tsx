@@ -11,6 +11,8 @@ import {
   hasEarlierMapElection,
   isOnMap,
   labels,
+  lokSabhaElectionsAtom,
+  lokSabhaFeaturedParties,
   type LegendRow,
   type Locale,
   localizedName,
@@ -27,7 +29,9 @@ import {
 import type {
   ConstituencyOutcome,
   ConstituencySummary,
+  Election,
   ElectionId,
+  House,
   PartyId,
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -98,11 +102,19 @@ function MapPage() {
   const onMap = data !== null && isOnMap(data.election);
 
   const elections = useAtomValue(electionsAtom);
+  const lokSabhaResult = useAtomValue(lokSabhaElectionsAtom);
+  const lokSabha = AsyncResult.isSuccess(lokSabhaResult) ? lokSabhaResult.value : null;
+  const house = houseOf(search.election, data?.election ?? null, lokSabha?.elections ?? []);
+  const elsewhere: Readonly<Record<House, ElectionId | null | undefined>> = {
+    assembly: undefined,
+    lok_sabha: lokSabha?.currentElectionId ?? lokSabha?.elections[0]?.id ?? null,
+  };
   const isFirstOnMap =
     onMap &&
+    house === "assembly" &&
     AsyncResult.isSuccess(elections) &&
     !hasEarlierMapElection(elections.value.elections, data.election);
-  const canCompare = onMap && !isFirstOnMap;
+  const canCompare = onMap && house === "assembly" && !isFirstOnMap;
   const requested = search.layer ?? "party";
   const layer: WebMapLayer = requested === "change" && !canCompare ? "party" : requested;
   const comparedElection = layer === "change" ? data?.election.id : undefined;
@@ -132,26 +144,33 @@ function MapPage() {
     previous: comparison?.previousElection.year ?? 0,
   };
 
-  const [boundaries, setBoundaries] = useState<SeatCollection | null>(null);
-  const [boundaryError, setBoundaryError] = useState(false);
+  const [shapes, setShapes] = useState<{
+    house: House;
+    boundaries: SeatCollection | null;
+  } | null>(null);
+  const loaded = shapes?.house === house ? shapes : null;
+  const isLoaded = loaded !== null;
   useEffect(() => {
+    if (house === null || isLoaded) return;
     const controller = new AbortController();
-    loadBoundaries(controller.signal)
-      .then(setBoundaries)
+    loadBoundaries(house, controller.signal)
+      .then((boundaries) => setShapes({ house, boundaries }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           console.error(error);
-          setBoundaryError(true);
+          setShapes({ house, boundaries: null });
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [house, isLoaded]);
 
-  const featured = useMemo(
-    () => featuredParties(data?.partySeatTotals ?? []),
-    [data?.partySeatTotals],
-  );
-  const byAc = useMemo(
+  const featured = useMemo(() => {
+    const assemblySeats = data?.partySeatTotals ?? [];
+    return house === "lok_sabha"
+      ? lokSabhaFeaturedParties(assemblySeats, lokSabha?.partySeatTotals ?? [])
+      : featuredParties(assemblySeats);
+  }, [data?.partySeatTotals, house, lokSabha]);
+  const bySeat = useMemo(
     () => new Map((data?.constituencies ?? []).map((item) => [item.constituency.number, item])),
     [data],
   );
@@ -164,47 +183,49 @@ function MapPage() {
       }
       return colors;
     }
-    for (const [ac, outcome] of byAc) {
-      colors.set(ac, layer === "party" ? partyColor(outcome, featured) : marginColor(outcome));
+    for (const [number, outcome] of bySeat) {
+      colors.set(number, layer === "party" ? partyColor(outcome, featured) : marginColor(outcome));
     }
     return colors;
-  }, [byAc, comparison, featured, layer, onMap]);
+  }, [bySeat, comparison, featured, layer, onMap]);
 
   const [hover, setHover] = useState<SeatHover | null>(null);
-  const [focus, setFocus] = useState<{ ac: number } | null>(null);
-  const changeByAc = useMemo(
+  const [focus, setFocus] = useState<{ seat: number } | null>(null);
+  const changeBySeat = useMemo(
     () => new Map((comparison?.seats ?? []).map((seat) => [seat.constituency.number, seat])),
     [comparison],
   );
-  const isKnownSeat = (ac: number) => byAc.has(ac) || (layer === "change" && changeByAc.has(ac));
+  const isKnownSeat = (number: number) =>
+    bySeat.has(number) || (layer === "change" && changeBySeat.has(number));
   const selected = search.seat !== undefined && isKnownSeat(search.seat) ? search.seat : null;
-  const selectedOutcome = selected === null ? null : (byAc.get(selected) ?? null);
-  const selectSeat = (ac: number | null, zoom = false) => {
-    update({ seat: ac ?? undefined }, true);
-    if (zoom && ac !== null) setFocus({ ac });
+  const selectedOutcome = selected === null ? null : (bySeat.get(selected) ?? null);
+  const selectSeat = (number: number | null, zoom = false) => {
+    update({ seat: number ?? undefined }, true);
+    if (zoom && number !== null) setFocus({ seat: number });
   };
 
-  const hovered = hover === null ? null : (byAc.get(hover.ac) ?? null);
-  const hoveredChange = hover === null ? undefined : changeByAc.get(hover.ac);
+  const hovered = hover === null ? null : (bySeat.get(hover.seat) ?? null);
+  const hoveredChange = hover === null ? undefined : changeBySeat.get(hover.seat);
 
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
       <section className="relative h-[58dvh] shrink-0 bg-[#fcfcfb] lg:order-2 lg:h-full lg:flex-1">
-        {boundaryError ? (
-          <p className="p-6 text-red-900" role="alert">
-            {L.loadFailed}
-          </p>
-        ) : boundaries === null ? (
+        {loaded === null ? (
           <p className="p-6 text-center text-neutral-600" role="status">
             {L.loading}
           </p>
+        ) : loaded.boundaries === null ? (
+          <p className="p-6 text-red-900" role="alert">
+            {L.loadFailed}
+          </p>
         ) : (
           <ElectionMap
-            boundaries={boundaries}
+            key={loaded.house}
+            boundaries={loaded.boundaries}
             fills={fills}
             selected={selected}
             focus={focus}
-            onSelect={(ac) => selectSeat(ac)}
+            onSelect={(number) => selectSeat(number)}
             onHover={setHover}
             attribution={`${L.boundaries}: ${BOUNDARIES_CREDIT} · ${L.results}: ${ECI_CREDIT}`}
             label={L.map}
@@ -228,10 +249,21 @@ function MapPage() {
         ) : null}
         {data !== null && !onMap ? (
           <p className="absolute inset-x-4 top-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 text-sm text-neutral-700 shadow-sm">
-            {data.election.kind === "general" ? L.mapUnavailable : L.mapByeElection}
+            {data.election.kind === "bye"
+              ? L.mapByeElection
+              : house === "lok_sabha"
+                ? L.lokSabhaMapUnavailable
+                : L.mapUnavailable}
           </p>
         ) : null}
         <YearBar
+          elections={
+            house === "lok_sabha"
+              ? (lokSabha?.elections ?? [])
+              : AsyncResult.isSuccess(elections)
+                ? elections.value.elections
+                : []
+          }
           selected={data?.election.id ?? null}
           onSelect={(election) => update({ election, seat: undefined })}
           locale={locale}
@@ -240,6 +272,16 @@ function MapPage() {
 
       <aside className="border-neutral-200 bg-white px-4 py-5 lg:order-1 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-r">
         <h1 className="text-2xl font-semibold text-neutral-900">{L.map}</h1>
+        <HouseSwitch
+          house={house}
+          elections={elsewhere}
+          onChange={(election) => {
+            setFocus(null);
+            setHover(null);
+            update({ election, seat: undefined, party: undefined });
+          }}
+          locale={locale}
+        />
         <AsyncResultView
           result={result}
           locale={locale}
@@ -251,6 +293,7 @@ function MapPage() {
               <LayerSwitch
                 layer={layer}
                 onChange={(next) => update({ layer: next })}
+                hasChange={house === "assembly"}
                 canCompare={canCompare}
                 firstYear={isFirstOnMap ? value.election.year : null}
                 locale={locale}
@@ -272,7 +315,7 @@ function MapPage() {
                       <>
                         <ComparisonNote comparison={comparison} years={years} locale={locale} />
                         <SeatChangeCard
-                          seat={selected === null ? null : (changeByAc.get(selected) ?? null)}
+                          seat={selected === null ? null : (changeBySeat.get(selected) ?? null)}
                           party={comparison.party}
                           years={years}
                           locale={locale}
@@ -290,7 +333,11 @@ function MapPage() {
                 />
               ) : (
                 <>
-                  <SeatCard outcome={selectedOutcome} locale={locale} />
+                  <SeatCard
+                    outcome={selectedOutcome}
+                    house={value.election.house}
+                    locale={locale}
+                  />
                   <Legend
                     rows={
                       layer === "party"
@@ -315,7 +362,7 @@ function MapPage() {
                 constituencies={(comparison?.seats ?? value.constituencies).map(
                   (item) => item.constituency,
                 )}
-                onPick={(ac) => selectSeat(ac, true)}
+                onPick={(number) => selectSeat(number, true)}
                 locale={locale}
               />
             </>
@@ -326,18 +373,71 @@ function MapPage() {
   );
 }
 
+const houseOf = (
+  asked: ElectionId | undefined,
+  shown: Election | null,
+  lokSabhaElections: ReadonlyArray<Election>,
+): House | null => {
+  if (asked === undefined) return "assembly";
+  return lokSabhaElections.some((election) => election.id === asked)
+    ? "lok_sabha"
+    : (shown?.house ?? null);
+};
+
+function HouseSwitch({
+  house,
+  elections,
+  onChange,
+  locale,
+}: {
+  house: House | null;
+  elections: Readonly<Record<House, ElectionId | null | undefined>>;
+  onChange: (election: ElectionId | undefined) => void;
+  locale: Locale;
+}) {
+  const L = labels[locale];
+  if (elections.lok_sabha === null) return null;
+  return (
+    <fieldset className="mt-3 mb-4">
+      <legend className="sr-only">{L.mapOf}</legend>
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-neutral-100 p-1">
+        {(["assembly", "lok_sabha"] as const).map((option) => (
+          <label
+            key={option}
+            className={`cursor-pointer rounded-md px-3 py-2 text-center text-sm has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${
+              house === option
+                ? "bg-white font-medium text-neutral-900 shadow-sm"
+                : "text-neutral-700 hover:text-neutral-900"
+            }`}
+          >
+            <input
+              type="radio"
+              name="map-house"
+              value={option}
+              checked={house === option}
+              onChange={() => onChange(elections[option] ?? undefined)}
+              className="sr-only"
+            />
+            {L.houses[option]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function YearBar({
+  elections,
   selected,
   onSelect,
   locale,
 }: {
+  elections: ReadonlyArray<Election>;
   selected: ElectionId | null;
   onSelect: (electionId: ElectionId) => void;
   locale: Locale;
 }) {
-  const result = useAtomValue(electionsAtom);
-  if (!AsyncResult.isSuccess(result)) return null;
-  const years = result.value.elections.filter(isOnMap).sort((a, b) => a.year - b.year);
+  const years = elections.filter(isOnMap).sort((a, b) => a.year - b.year);
   if (years.length === 0) return null;
 
   return (
@@ -374,12 +474,14 @@ function YearBar({
 function LayerSwitch({
   layer,
   onChange,
+  hasChange,
   canCompare,
   firstYear,
   locale,
 }: {
   layer: WebMapLayer;
   onChange: (layer: WebMapLayer) => void;
+  hasChange: boolean;
   canCompare: boolean;
   firstYear: number | null;
   locale: Locale;
@@ -389,7 +491,9 @@ function LayerSwitch({
   const options: ReadonlyArray<{ value: WebMapLayer; label: string; isDisabled: boolean }> = [
     { value: "party", label: L.layerParty, isDisabled: false },
     { value: "margin", label: L.layerMargin, isDisabled: false },
-    { value: "change", label: L.layerChange, isDisabled: !canCompare },
+    ...(hasChange
+      ? [{ value: "change" as const, label: L.layerChange, isDisabled: !canCompare }]
+      : []),
   ];
   const optionStyle = (option: (typeof options)[number]) => {
     if (option.isDisabled) return "cursor-not-allowed text-neutral-500";
@@ -404,7 +508,7 @@ function LayerSwitch({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`rounded-md px-3 py-2 text-center text-sm last:col-span-2 has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${optionStyle(option)}`}
+            className={`rounded-md px-3 py-2 text-center text-sm last:odd:col-span-2 has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${optionStyle(option)}`}
           >
             <input
               type="radio"
@@ -476,7 +580,15 @@ function Legend({
   );
 }
 
-function SeatCard({ outcome, locale }: { outcome: ConstituencyOutcome | null; locale: Locale }) {
+function SeatCard({
+  outcome,
+  house,
+  locale,
+}: {
+  outcome: ConstituencyOutcome | null;
+  house: House;
+  locale: Locale;
+}) {
   const L = labels[locale];
   if (outcome === null) {
     return (
@@ -523,7 +635,7 @@ function SeatCard({ outcome, locale }: { outcome: ConstituencyOutcome | null; lo
         </dl>
       )}
       <Link
-        to="/constituencies/$constituencyId"
+        to={house === "lok_sabha" ? "/mps/$constituencyId" : "/constituencies/$constituencyId"}
         params={{ constituencyId: constituency.id }}
         className="mt-3 inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900"
       >
@@ -539,7 +651,7 @@ function SeatSearch({
   locale,
 }: {
   constituencies: ReadonlyArray<ConstituencySummary>;
-  onPick: (ac: number) => void;
+  onPick: (number: number) => void;
   locale: Locale;
 }) {
   const L = labels[locale];

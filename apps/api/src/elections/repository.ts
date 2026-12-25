@@ -1,4 +1,4 @@
-import type { AffidavitDetails, Reservation } from "@team-republic/contracts";
+import type { AffidavitDetails, House, Reservation } from "@team-republic/contracts";
 import { Context, type Effect } from "effect";
 
 export interface SourceRow {
@@ -133,9 +133,9 @@ export class ElectionRepository extends Context.Service<
     readonly listElectionCandidacies: (
       electionId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;
-    readonly partySeatTotals: Effect.Effect<
-      ReadonlyArray<{ readonly party: PartyRow; readonly seats: number }>
-    >;
+    readonly partySeatTotals: (
+      house: House,
+    ) => Effect.Effect<ReadonlyArray<{ readonly party: PartyRow; readonly seats: number }>>;
     readonly listCandidacies: (
       constituencyId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;

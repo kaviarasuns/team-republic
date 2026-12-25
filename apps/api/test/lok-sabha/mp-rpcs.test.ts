@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { type ConstituencyId, ElectionRpcs } from "@team-republic/contracts";
-import { Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { RpcTest } from "effect/rpc";
 import type {
   CandidacyRow,
@@ -9,6 +9,7 @@ import type {
   ParliamentMemberRow,
 } from "../../src/elections/repository.ts";
 import { ElectionRpcsLive } from "../../src/elections/rpc-handlers.ts";
+import type { PhotoRecord } from "../../src/photos/selection.ts";
 import { type InMemoryData, inMemoryRepository } from "../support/in-memory-repository.ts";
 
 const source = {
@@ -101,10 +102,35 @@ const data: InMemoryData = {
   ]),
 };
 
-const client = (overrides: Partial<InMemoryData> = {}) =>
+const eciPhoto = (candidacyId: string, overrides: Partial<PhotoRecord> = {}): PhotoRecord => ({
+  id: `photo-${candidacyId}`,
+  candidacyId,
+  source: "eci",
+  sourcePageUrl: "https://example.test/profile",
+  width: 300,
+  height: 400,
+  licenceCode: "none",
+  licenceUrl: null,
+  creditText: "Test credit",
+  commercialOk: "unknown",
+  reviewStatus: "auto",
+  takedownStatus: "none",
+  storageKey: `photos/${candidacyId}.jpg`,
+  mediaType: "image/jpeg",
+  ...overrides,
+});
+
+const client = (overrides: Partial<InMemoryData> = {}, eciPhotos = false) =>
   RpcTest.makeClient(ElectionRpcs).pipe(
     Effect.provide(
-      ElectionRpcsLive.pipe(Layer.provide(inMemoryRepository({ ...data, ...overrides }))),
+      ElectionRpcsLive.pipe(
+        Layer.provide([
+          inMemoryRepository({ ...data, ...overrides }),
+          ConfigProvider.layer(
+            ConfigProvider.fromEnvRecord(eciPhotos ? { PHOTOS_ECI_ENABLED: "true" } : {}),
+          ),
+        ]),
+      ),
     ),
   );
 const id = (value: string) => value as ConstituencyId;
@@ -130,6 +156,7 @@ describe("MP RPCs", () => {
           party: "AAA",
           electedIn: 2024,
           candidateId: "p-aaa",
+          photo: null,
         },
       ]);
       expect(check?.checkedAt).toBe("2026-12-24T00:00:00.000Z");
@@ -156,7 +183,53 @@ describe("MP RPCs", () => {
         party: "NEW",
         electedIn: null,
         candidateId: null,
+        photo: null,
       });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("shows the winner's photo, under the photo policy, in every place an MP is named", () =>
+    Effect.gen(function* () {
+      const photoIds = (photos: ReadonlyArray<PhotoRecord>, eciPhotos: boolean) =>
+        Effect.gen(function* () {
+          const rpc = yield* client({ photos }, eciPhotos);
+          const listed = (yield* rpc.ListMps({})).seats[0]?.mp;
+          const own = (yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1") })).mp;
+          const yours = (yield* rpc.GetAssemblySeatMp({ constituencyId: id("ac-1") })).seat?.mp;
+          return [listed, own, yours].map((mp) =>
+            mp?.status === "sitting" ? (mp.photo?.id ?? null) : "nobody",
+          );
+        });
+      const winner = eciPhoto("c-aaa");
+      expect(yield* photoIds([winner, eciPhoto("c-bbb")], true)).toEqual([
+        winner.id,
+        winner.id,
+        winner.id,
+      ]);
+      expect(yield* photoIds([winner], true)).toEqual([winner.id, winner.id, winner.id]);
+      expect(yield* photoIds([winner], false)).toEqual([null, null, null]);
+      expect(yield* photoIds([{ ...winner, takedownStatus: "hidden" }], true)).toEqual([
+        null,
+        null,
+        null,
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("never gives the winner's photo to a successor or an empty seat", () =>
+    Effect.gen(function* () {
+      const died = { ...member, status: "Died" };
+      const mpWith = (members: ReadonlyArray<ParliamentMemberRow>) =>
+        client({ members, photos: [eciPhoto("c-aaa")] }, true).pipe(
+          Effect.flatMap((rpc) =>
+            Effect.all([rpc.ListMps({}), rpc.GetLokSabhaSeat({ constituencyId: id("ls-1") })]),
+          ),
+          Effect.map(([list, seat]) => [list.seats[0]?.mp, seat.mp]),
+        );
+      for (const mp of yield* mpWith([died, { ...member, isElectionWinner: false }])) {
+        expect(mp).toMatchObject({ status: "sitting", candidateId: null, photo: null });
+      }
+      for (const mp of yield* mpWith([died])) expect(mp).toEqual({ status: "vacant" });
     }).pipe(Effect.scoped),
   );
 
@@ -218,9 +291,16 @@ describe("MP RPCs", () => {
         ],
         candidacies: [...data.candidacies, won(2019, "CHITRA"), won(2009, "DEVI"), won(2004, "E")],
       });
-      const { elections, currentElectionId } = yield* rpc.ListLokSabhaElections({});
+      const { elections, currentElectionId, partySeatTotals } = yield* rpc.ListLokSabhaElections(
+        {},
+      );
       expect(elections.map((e) => e.year)).toEqual([2024, 2019, 2009, 2004]);
       expect(currentElectionId).toBe("ls-2024");
+      expect(partySeatTotals.map((entry) => entry.party.abbreviation)).toEqual([
+        "AAA",
+        "W2009",
+        "W2019",
+      ]);
 
       const past = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2019") });
       expect(past).toMatchObject({ mp: null, check: null, result: { election: { year: 2019 } } });

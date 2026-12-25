@@ -162,6 +162,7 @@ export const SeatHolder = Schema.Union([
     party: Schema.NullOr(Schema.String),
     electedIn: Schema.NullOr(Schema.Number),
     candidateId: Schema.NullOr(CandidateId),
+    photo: Schema.NullOr(CandidatePhoto),
   }),
   Schema.Struct({ status: Schema.Literal("vacant") }),
   Schema.Struct({ status: Schema.Literal("not_checked") }),
@@ -230,9 +231,16 @@ export const ElectionList = Schema.Struct({
 });
 export type ElectionList = typeof ElectionList.Type;
 
+export const PartySeats = Schema.Struct({
+  party: Party,
+  seats: Schema.Number,
+});
+export type PartySeats = typeof PartySeats.Type;
+
 export const LokSabhaElectionList = Schema.Struct({
   elections: Schema.Array(Election),
   currentElectionId: Schema.NullOr(ElectionId),
+  partySeatTotals: Schema.Array(PartySeats),
 });
 export type LokSabhaElectionList = typeof LokSabhaElectionList.Type;
 
@@ -260,12 +268,6 @@ export const ConstituencyOutcome = Schema.Struct({
   isVacant: Schema.Boolean,
 });
 export type ConstituencyOutcome = typeof ConstituencyOutcome.Type;
-
-export const PartySeats = Schema.Struct({
-  party: Party,
-  seats: Schema.Number,
-});
-export type PartySeats = typeof PartySeats.Type;
 
 export const ElectionMap = Schema.Struct({
   election: Election,

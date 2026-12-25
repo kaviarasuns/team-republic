@@ -29,7 +29,7 @@ export interface AcDistrictEntry {
   readonly districtTa: string;
 }
 
-interface Cell {
+export interface Cell {
   readonly heading: boolean;
   readonly text: string;
   readonly rowspan: number | null;
@@ -57,7 +57,7 @@ const decode = (markup: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-const cellsOf = (rowMarkup: string): Cell[] =>
+export const cellsOf = (rowMarkup: string): Cell[] =>
   [...rowMarkup.matchAll(/<(td|th)\b([^>]*)>([\s\S]*?)<\/\1>/gi)].map((match) => {
     const rowspan = /\browspan\s*=\s*["']?(\d+)/i.exec(match[2] ?? "")?.[1];
     return {
@@ -67,13 +67,13 @@ const cellsOf = (rowMarkup: string): Cell[] =>
     };
   });
 
-const count = (cell: Cell | undefined, where: string): number => {
+export const count = (cell: Cell | undefined, where: string): number => {
   const text = cell?.text ?? "";
   if (!/^\d+$/.test(text)) ingestFail(`${where}: expected a count, got ${JSON.stringify(text)}`);
   return Number(text);
 };
 
-const countsOf = (cells: ReadonlyArray<Cell>, where: string): ElectorCounts => {
+export const countsOf = (cells: ReadonlyArray<Cell>, where: string): ElectorCounts => {
   if (cells.length !== 4) ingestFail(`${where}: expected 4 elector counts, got ${cells.length}`);
   const [male, female, thirdGender, total] = cells.map((cell) => count(cell, where)) as [
     number,
@@ -87,7 +87,7 @@ const countsOf = (cells: ReadonlyArray<Cell>, where: string): ElectorCounts => {
   return { male, female, thirdGender, total };
 };
 
-const sumOf = (rows: ReadonlyArray<AcListRow>): ElectorCounts =>
+export const sumOf = (rows: ReadonlyArray<Pick<AcListRow, "electors">>): ElectorCounts =>
   rows.reduce(
     (sum, row) => ({
       male: sum.male + row.electors.male,
@@ -98,7 +98,7 @@ const sumOf = (rows: ReadonlyArray<AcListRow>): ElectorCounts =>
     { male: 0, female: 0, thirdGender: 0, total: 0 },
   );
 
-const sameCounts = (left: ElectorCounts, right: ElectorCounts) =>
+export const sameCounts = (left: ElectorCounts, right: ElectorCounts) =>
   left.male === right.male &&
   left.female === right.female &&
   left.thirdGender === right.thirdGender &&

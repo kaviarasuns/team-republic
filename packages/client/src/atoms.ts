@@ -33,7 +33,11 @@ export const constituencyResultAtom = (constituencyId: ConstituencyId) =>
 
 export const lokSabhaElectionsAtom = ElectionClient.query("ListLokSabhaElections", {});
 
-export const mpsAtom = ElectionClient.query("ListMps", {});
+export const mpsAtom = ElectionClient.query(
+  "ListMps",
+  {},
+  { reactivityKeys: PHOTO_REACTIVITY_KEYS },
+);
 
 export const lokSabhaSeatAtom = (constituencyId: ConstituencyId) =>
   ElectionClient.query(

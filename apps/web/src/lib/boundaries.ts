@@ -1,4 +1,9 @@
-export const BOUNDARIES_URL = "/maps/tn-ac-2008.geojson";
+import type { House } from "@team-republic/contracts";
+
+const FILES: Readonly<Record<House, { readonly url: string; readonly key: "ac" | "pc" }>> = {
+  assembly: { url: "/maps/tn-ac-2008.geojson", key: "ac" },
+  lok_sabha: { url: "/maps/tn-pc-2008.geojson", key: "pc" },
+};
 
 export const BOUNDARIES_CREDIT =
   '<a href="https://github.com/datameet/maps/tree/master/assembly-constituencies" target="_blank" rel="noopener noreferrer">DataMeet</a> (CC BY 2.5 IN)';
@@ -7,7 +12,7 @@ type Position = readonly [number, number];
 
 export interface SeatFeature {
   readonly type: "Feature";
-  readonly properties: { readonly ac: number };
+  readonly properties: { readonly seat: number };
   readonly geometry:
     | { readonly type: "Polygon"; readonly coordinates: readonly (readonly Position[])[] }
     | {
@@ -28,30 +33,42 @@ export const TAMIL_NADU_BOUNDS: Bounds = [
   [80.4, 13.6],
 ];
 
-const isSeatFeature = (value: unknown): value is SeatFeature => {
-  if (typeof value !== "object" || value === null) return false;
-  const feature = value as { properties?: { ac?: unknown }; geometry?: { type?: unknown } };
-  return (
-    typeof feature.properties?.ac === "number" &&
-    (feature.geometry?.type === "Polygon" || feature.geometry?.type === "MultiPolygon")
-  );
+const toSeatFeature = (value: unknown, key: "ac" | "pc"): SeatFeature => {
+  const feature = value as {
+    properties?: { ac?: unknown; pc?: unknown };
+    geometry?: { type?: unknown };
+  } | null;
+  const seat = feature?.properties?.[key];
+  const type = feature?.geometry?.type;
+  if (typeof seat !== "number" || (type !== "Polygon" && type !== "MultiPolygon")) {
+    throw new Error("Boundaries file has a feature without a seat number or polygon");
+  }
+  return {
+    type: "Feature",
+    properties: { seat },
+    geometry: feature?.geometry as SeatFeature["geometry"],
+  };
 };
 
-export const loadBoundaries = async (signal?: AbortSignal): Promise<SeatCollection> => {
-  const response = await fetch(BOUNDARIES_URL, signal === undefined ? {} : { signal });
+export const loadBoundaries = async (
+  house: House,
+  signal?: AbortSignal,
+): Promise<SeatCollection> => {
+  const { url, key } = FILES[house];
+  const response = await fetch(url, signal === undefined ? {} : { signal });
   if (!response.ok) throw new Error(`Boundaries request failed: HTTP ${response.status}`);
   const body = (await response.json()) as { type?: unknown; features?: unknown };
   if (body.type !== "FeatureCollection" || !Array.isArray(body.features)) {
     throw new Error("Boundaries file is not a GeoJSON FeatureCollection");
   }
-  if (!body.features.every(isSeatFeature)) {
-    throw new Error("Boundaries file has a feature without an AC number or polygon");
-  }
-  return { type: "FeatureCollection", features: body.features };
+  return {
+    type: "FeatureCollection",
+    features: body.features.map((feature) => toSeatFeature(feature, key)),
+  };
 };
 
-export const seatBounds = (collection: SeatCollection, ac: number): Bounds | null => {
-  const feature = collection.features.find((item) => item.properties.ac === ac);
+export const seatBounds = (collection: SeatCollection, seat: number): Bounds | null => {
+  const feature = collection.features.find((item) => item.properties.seat === seat);
   if (feature === undefined) return null;
   const rings =
     feature.geometry.type === "Polygon"

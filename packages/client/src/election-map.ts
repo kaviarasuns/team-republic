@@ -1,14 +1,22 @@
-import type { ConstituencyOutcome, Election, PartyId, PartySeats } from "@team-republic/contracts";
+import type {
+  ConstituencyOutcome,
+  Election,
+  House,
+  PartyId,
+  PartySeats,
+} from "@team-republic/contracts";
 import { formatPercent, labels, type Locale, partyText } from "./i18n.ts";
 
-export const FIRST_MAP_YEAR = 2011;
+const FIRST_MAP_YEAR: Readonly<Record<House, number>> = { assembly: 2011, lok_sabha: 2009 };
 
 export type MapLayer = "party" | "margin";
 
 export const isOnMap = (election: Election): boolean =>
-  election.kind === "general" && election.year >= FIRST_MAP_YEAR;
+  election.kind === "general" && election.year >= FIRST_MAP_YEAR[election.house];
 
 export const PARTY_SLOTS = ["#2a78d6", "#eb6834", "#1baf7a"] as const;
+
+export const LOK_SABHA_COLOR = "#a03c78";
 
 export const OTHER_COLOR = "#c3c2b7";
 
@@ -26,6 +34,19 @@ export const featuredParties = (
     const color = PARTY_SLOTS[index];
     if (color !== undefined) colors.set(entry.party.id, color);
   });
+  return colors;
+};
+
+export const lokSabhaFeaturedParties = (
+  assemblySeats: ReadonlyArray<PartySeats>,
+  lokSabhaSeats: ReadonlyArray<PartySeats>,
+): ReadonlyMap<PartyId, string> => {
+  const won = new Set(lokSabhaSeats.map((entry) => entry.party.id));
+  const colors = new Map([...featuredParties(assemblySeats)].filter(([party]) => won.has(party)));
+  const next = lokSabhaSeats.find((entry) => !colors.has(entry.party.id));
+  if (colors.size < PARTY_SLOTS.length && next !== undefined) {
+    colors.set(next.party.id, LOK_SABHA_COLOR);
+  }
   return colors;
 };
 

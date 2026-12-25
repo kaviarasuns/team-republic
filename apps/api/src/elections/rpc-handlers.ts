@@ -17,6 +17,7 @@ import {
   ElectionRpcs,
   type MemberListCheck,
   type Party,
+  type PartySeats,
   type PartyId,
   PHOTO_PATH_PREFIX,
   type PhotoId,
@@ -72,6 +73,22 @@ const toElection = (row: ElectionRow): Election => ({
   year: row.year,
   name: { en: row.nameEn, ta: row.nameTa },
 });
+
+const rankedSeats = (
+  totals: ReadonlyArray<{ readonly party: PartyRow; readonly seats: number }>,
+): ReadonlyArray<PartySeats> =>
+  [...totals]
+    .sort(
+      (a, b) =>
+        b.seats - a.seats ||
+        (a.party.abbreviation ?? a.party.nameEn ?? "").localeCompare(
+          b.party.abbreviation ?? b.party.nameEn ?? "",
+        ),
+    )
+    .flatMap(({ party, seats }) => {
+      const mapped = toParty(party);
+      return mapped === null ? [] : [{ party: mapped, seats }];
+    });
 
 const toConstituency = (row: ConstituencyRow): ConstituencySummary => ({
   id: row.id as ConstituencyId,
@@ -222,6 +239,7 @@ const seatHolder = (
   constituency: ConstituencyRow,
   winner: CandidacyRow | null,
   members: ReadonlyArray<ParliamentMemberRow>,
+  photoOf: ReadonlyMap<string, CandidatePhoto>,
 ): SeatHolder => {
   if (members.length === 0) return { status: "not_checked" };
   const sitting = members.find(
@@ -235,6 +253,7 @@ const seatHolder = (
         party: winner.party?.abbreviation ?? winner.party?.nameEn ?? null,
         electedIn: election.year,
         candidateId: winner.candidateId as CandidateId,
+        photo: photoOf.get(winner.candidacyId) ?? null,
       }
     : {
         status: "sitting",
@@ -242,6 +261,7 @@ const seatHolder = (
         party: sitting.partyAbbreviation,
         electedIn: null,
         candidateId: null,
+        photo: null,
       };
 };
 
@@ -361,6 +381,15 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         );
       });
 
+    const winnerPhotos = (rows: ReadonlyArray<CandidacyRow>) =>
+      Effect.gen(function* () {
+        const ids = rows.filter((row) => row.isWinner).map((row) => row.candidacyId);
+        const chosen = choosePhotos(ids, yield* photos.listForCandidacies(ids), policy);
+        return new Map(
+          chosen.flatMap((photo) => (photo === null ? [] : [[photo.candidacyId, toPhoto(photo)]])),
+        );
+      });
+
     const currentAssembly = repo.latestGeneralElection.pipe(
       Effect.map((election) =>
         election !== null && election.year >= FIRST_ELECTION_ON_2008_BOUNDARIES ? election : null,
@@ -438,7 +467,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           const [constituencies, candidacies, seatTotals, vacancies] = yield* Effect.all([
             repo.listConstituencies(election.id),
             repo.listElectionCandidacies(election.id),
-            repo.partySeatTotals,
+            repo.partySeatTotals("assembly"),
             repo.listVacancies,
           ]);
           const byConstituency = new Map<string, CandidacyRow[]>();
@@ -458,18 +487,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   vacancyOf(election, constituency, vacancies) !== null,
                 ),
               ),
-            partySeatTotals: [...seatTotals]
-              .sort(
-                (a, b) =>
-                  b.seats - a.seats ||
-                  (a.party.abbreviation ?? a.party.nameEn ?? "").localeCompare(
-                    b.party.abbreviation ?? b.party.nameEn ?? "",
-                  ),
-              )
-              .flatMap(({ party, seats }) => {
-                const mapped = toParty(party);
-                return mapped === null ? [] : [{ party: mapped, seats }];
-              }),
+            partySeatTotals: rankedSeats(seatTotals),
           };
         }),
 
@@ -506,13 +524,15 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
 
       ListLokSabhaElections: () =>
         Effect.gen(function* () {
-          const [elections, current] = yield* Effect.all([
+          const [elections, current, seatTotals] = yield* Effect.all([
             repo.listLokSabhaElections,
             repo.lokSabhaElection,
+            repo.partySeatTotals("lok_sabha"),
           ]);
           return {
             elections: elections.map(toElection),
             currentElectionId: current === null ? null : (current.id as ElectionId),
+            partySeatTotals: rankedSeats(seatTotals),
           };
         }),
 
@@ -527,6 +547,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             repo.listElectionCandidacies(election.id),
             repo.listParliamentMembers,
           ]);
+          const photoOf = yield* winnerPhotos(candidacies);
           const winners = new Map(
             candidacies.filter((row) => row.isWinner).map((row) => [row.constituencyId, row]),
           );
@@ -541,6 +562,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   constituency,
                   winners.get(constituency.id) ?? null,
                   members,
+                  photoOf,
                 ),
               })),
             check: memberListCheck(members),
@@ -575,6 +597,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   constituency,
                   candidacies.find((row) => row.isWinner) ?? null,
                   members,
+                  yield* winnerPhotos(candidacies),
                 )
               : null,
             todaysSeatId:
@@ -625,6 +648,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                 seat,
                 candidacies.find((row) => row.isWinner) ?? null,
                 members,
+                yield* winnerPhotos(candidacies),
               ),
             },
           };

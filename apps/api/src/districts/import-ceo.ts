@@ -1,4 +1,3 @@
-import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
 import { and, eq, gte, isNotNull } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -11,9 +10,8 @@ import {
   STATE_CODE,
 } from "../ingest/elections.ts";
 import { IngestError } from "../ingest/errors.ts";
-import { cachedFetch, repoRoot } from "../photos/fetch.ts";
-import { sha256Of } from "../photos/store-photo.ts";
-import { ObjectStorage, ObjectStorageLive } from "../storage/object-storage.ts";
+import { ObjectStorageLive } from "../storage/object-storage.ts";
+import { archiveCeoPages, fetchCeoPage, storeCeoDocuments, toIngestError } from "./ceo-pages.ts";
 import { type AcDistrictEntry, combineAcLists, parseAcList } from "./parse-ac-list.ts";
 import { correctTamilPage } from "./tamil-page-misprints.ts";
 
@@ -23,54 +21,23 @@ const PAGES = {
 } as const;
 
 const ROLL_DATE = "06/01/2025";
-const PUBLISHER = "Chief Electoral Officer, Tamil Nadu";
 const LICENCE_NOTE =
   "AC-wise electors page published by the Chief Electoral Officer, Tamil Nadu on " +
   "elections.tn.gov.in. No explicit open licence. Only each AC's number, name, reservation " +
   "and district are stored. See data-sources.md.";
-const USER_AGENT = "TeamRepublicDistrictImport/0.1";
-const cacheRoot = path.join(repoRoot, ".cache", "districts");
 
 type Language = keyof typeof PAGES;
-
-const toIngestError = (cause: unknown) =>
-  cause instanceof IngestError
-    ? cause
-    : new IngestError({ message: cause instanceof Error ? cause.message : String(cause) });
 
 const fetchPage = (language: Language, refresh: boolean) =>
   Effect.gen(function* () {
     const url = PAGES[language];
-    const { bytes, fromCache } = yield* cachedFetch("ceo", url, {
-      extension: ".html",
-      refresh,
-      accept: "text/html",
-      cacheRoot,
-      userAgent: USER_AGENT,
-    }).pipe(Effect.mapError(toIngestError));
-    yield* Effect.logInfo(fromCache ? "Using cached CEO page" : "Downloaded CEO page", { url });
+    const { bytes, html } = yield* fetchCeoPage(url, refresh);
     const rows = yield* Effect.try({
-      try: () => parseAcList(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
+      try: () => parseAcList(html),
       catch: (cause) => new IngestError({ message: `${url}: ${toIngestError(cause).message}` }),
     });
     return { language, url, bytes, rows };
   });
-
-const archive = (bytes: Uint8Array) =>
-  Effect.gen(function* () {
-    const storage = yield* ObjectStorage;
-    const sha256 = sha256Of(bytes);
-    const storageKey = `districts/tn-ceo/${sha256}.html`;
-    if (!(yield* storage.exists(storageKey))) {
-      yield* storage.put({ key: storageKey, body: bytes, contentType: "text/html", sha256 });
-    }
-    return { sha256, storageKey };
-  }).pipe(
-    Effect.mapError(
-      (error) =>
-        new IngestError({ message: `archive ${error.key} failed: ${String(error.cause)}` }),
-    ),
-  );
 
 const reservationMismatches = (entries: ReadonlyArray<AcDistrictEntry>) =>
   Effect.gen(function* () {
@@ -118,41 +85,19 @@ export const importDistricts = (refresh: boolean) =>
       });
     }
 
-    const pages = [english, tamil];
-    const archived = yield* Effect.forEach(pages, (page) => archive(page.bytes));
-    const retrievedAt = new Date();
+    const documents = yield* archiveCeoPages(
+      [english, tamil].map((page) => ({
+        url: page.url,
+        bytes: page.bytes,
+        title: `AC wise electors as on electoral roll ${ROLL_DATE} (${page.language === "en" ? "English" : "Tamil"})`,
+        fileName: `tn-ceo-ac-electors-${ROLL_DATE.replaceAll("/", "")}-${page.language}.html`,
+        licenceNote: LICENCE_NOTE,
+      })),
+    );
 
     yield* db.transaction((tx) =>
       Effect.gen(function* () {
-        const documentIds: string[] = [];
-        for (const [index, page] of pages.entries()) {
-          const file = archived[index];
-          if (file === undefined) {
-            return yield* new IngestError({ message: `${page.url} was not archived` });
-          }
-          const fields = {
-            publisher: PUBLISHER,
-            title: `AC wise electors as on electoral roll ${ROLL_DATE} (${page.language === "en" ? "English" : "Tamil"})`,
-            landingUrl: page.url,
-            downloadUrl: page.url,
-            fileName: `tn-ceo-ac-electors-${ROLL_DATE.replaceAll("/", "")}-${page.language}.html`,
-            mediaType: "text/html",
-            byteSize: page.bytes.byteLength,
-            storageKey: file.storageKey,
-            licenceNote: LICENCE_NOTE,
-            retrievedAt,
-          };
-          const [document] = yield* tx
-            .insert(t.sourceDocument)
-            .values({ ...fields, sha256: file.sha256 })
-            .onConflictDoUpdate({ target: t.sourceDocument.sha256, set: fields })
-            .returning({ id: t.sourceDocument.id });
-          if (document === undefined) {
-            return yield* new IngestError({ message: "source document upsert returned no row" });
-          }
-          documentIds.push(document.id);
-        }
-        const [englishId, tamilId] = documentIds as [string, string];
+        const [englishId, tamilId] = (yield* storeCeoDocuments(tx, documents)) as [string, string];
         yield* tx.delete(t.acDistrict).where(eq(t.acDistrict.stateCode, STATE_CODE));
         yield* tx.insert(t.acDistrict).values(
           entries.map((entry) => ({
