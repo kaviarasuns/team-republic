@@ -205,9 +205,22 @@ export const AssemblySegment = Schema.Struct({
 });
 export type AssemblySegment = typeof AssemblySegment.Type;
 
+export const SeatWinner = Schema.Struct({
+  election: Election,
+  constituencyId: ConstituencyId,
+  winner: Schema.Struct({
+    candidateId: CandidateId,
+    name: LocalizedName,
+    party: Schema.NullOr(Party),
+  }),
+});
+export type SeatWinner = typeof SeatWinner.Type;
+
 export const LokSabhaSeat = Schema.Struct({
   result: ConstituencyResult,
-  mp: SeatHolder,
+  mp: Schema.NullOr(SeatHolder),
+  todaysSeatId: Schema.NullOr(ConstituencyId),
+  otherElections: Schema.Array(SeatWinner),
   check: Schema.NullOr(MemberListCheck),
   segments: Schema.Array(AssemblySegment),
 });
@@ -217,6 +230,12 @@ export const ElectionList = Schema.Struct({
   elections: Schema.Array(Election),
 });
 export type ElectionList = typeof ElectionList.Type;
+
+export const LokSabhaElectionList = Schema.Struct({
+  elections: Schema.Array(Election),
+  currentElectionId: Schema.NullOr(ElectionId),
+});
+export type LokSabhaElectionList = typeof LokSabhaElectionList.Type;
 
 export const ConstituencyList = Schema.Struct({
   election: Election,
@@ -255,6 +274,38 @@ export const ElectionMap = Schema.Struct({
   partySeatTotals: Schema.Array(PartySeats),
 });
 export type ElectionMap = typeof ElectionMap.Type;
+
+export const PartySeatResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("contested"),
+    votes: Schema.Number,
+    voteShare: Schema.Number,
+  }),
+  Schema.Struct({ status: Schema.Literal("not_contested") }),
+  Schema.Struct({ status: Schema.Literal("no_result") }),
+]);
+export type PartySeatResult = typeof PartySeatResult.Type;
+
+export const SeatVoteShareChange = Schema.Struct({
+  constituency: ConstituencySummary,
+  current: PartySeatResult,
+  previous: PartySeatResult,
+  change: Schema.NullOr(Schema.Number),
+});
+export type SeatVoteShareChange = typeof SeatVoteShareChange.Type;
+
+export const VoteShareChange = Schema.Struct({
+  election: Election,
+  comparison: Schema.NullOr(
+    Schema.Struct({
+      previousElection: Election,
+      party: Party,
+      parties: Schema.Array(Party),
+      seats: Schema.Array(SeatVoteShareChange),
+    }),
+  ),
+});
+export type VoteShareChange = typeof VoteShareChange.Type;
 
 export const CriminalCase = Schema.Struct({
   description: Schema.String,

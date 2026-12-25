@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
@@ -374,6 +374,56 @@ export const ElectionRepositoryDrizzle = Layer.effect(
         db.select(electionColumns).from(t.election).where(eq(t.election.id, LOK_SABHA_ELECTION.id)),
       ).pipe(Effect.map((rows) => rows[0] ?? null)),
 
+      listLokSabhaElections: run(
+        db
+          .select(electionColumns)
+          .from(t.election)
+          .where(and(eq(t.election.house, "lok_sabha"), eq(t.election.kind, "general")))
+          .orderBy(desc(t.election.year)),
+      ),
+
+      listLokSabhaWinners: (number, fromYear, toYear) =>
+        run(
+          db
+            .select({
+              election: electionColumns,
+              constituencyId: t.constituency.id,
+              candidateId: t.candidate.id,
+              candidateNameEn: t.candidate.nameEn,
+              candidateNameTa: t.candidate.nameTa,
+              party: {
+                id: t.party.id,
+                abbreviation: t.party.abbreviation,
+                nameEn: t.party.nameEn,
+                nameTa: t.party.nameTa,
+              },
+            })
+            .from(t.candidacy)
+            .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
+            .innerJoin(t.constituency, eq(t.constituency.id, t.candidacy.constituencyId))
+            .innerJoin(t.candidate, eq(t.candidate.id, t.candidacy.candidateId))
+            .leftJoin(t.party, eq(t.party.id, t.candidacy.partyId))
+            .where(
+              and(
+                eq(t.election.house, "lok_sabha"),
+                eq(t.election.kind, "general"),
+                gte(t.election.year, fromYear),
+                lte(t.election.year, toYear),
+                eq(t.constituency.number, number),
+                eq(t.candidacy.isWinner, true),
+              ),
+            )
+            .orderBy(desc(t.election.year)),
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map(({ election, constituencyId, ...winner }) => ({
+              election,
+              constituencyId,
+              winner,
+            })),
+          ),
+        ),
+
       listParliamentMembers: run(
         db
           .select({ member: t.parliamentMember, document: t.sourceDocument })
@@ -448,7 +498,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
                       landingUrl: document.landingUrl,
                       sheet: segment.sourceSheet,
                       row: segment.sourceRow,
-                      page: null,
+                      page: segment.sourcePage,
                     },
                     votes: [],
                   };

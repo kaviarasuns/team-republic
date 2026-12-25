@@ -6,19 +6,23 @@ import {
 } from "../ingest/assemble.ts";
 import { CONSTITUENCY_COUNT } from "../ingest/elections.ts";
 import { ingestFail } from "../ingest/errors.ts";
-import type { ParsedParty } from "../ingest/parse-parties.ts";
-import { abbreviationKey, storedAbbreviation } from "../ingest/party-identity.ts";
+import {
+  abbreviationKey,
+  nameKey as partyNameKey,
+  storedAbbreviation,
+} from "../ingest/party-identity.ts";
 import type { AssembledSegment } from "../ingest/store.ts";
-import { isNotaLine, type ResultLine, type SegmentLine, type WinnerLine } from "./parse-reports.ts";
-
-const INDEPENDENT = "IND";
-
-export interface LokSabhaReports {
-  readonly results: readonly ResultLine[];
-  readonly winners: readonly WinnerLine[];
-  readonly segments: readonly SegmentLine[];
-  readonly parties: readonly ParsedParty[];
-}
+import {
+  type Cited,
+  INDEPENDENT,
+  isNotaLine,
+  type LokSabhaReports,
+  nameKey,
+  type ResultLine,
+  type SeatLine,
+  type SegmentLine,
+  type WinnerLine,
+} from "./report-lines.ts";
 
 const groupBy = <A, K>(items: readonly A[], keyOf: (item: A) => K): Map<K, A[]> => {
   const groups = new Map<K, A[]>();
@@ -36,7 +40,7 @@ const same = (where: string, what: string, left: number | string, right: number 
   if (left !== right) ingestFail(`${where}: ${what}: ${left} in one place, ${right} in another`);
 };
 
-const onlyValue = <A, V extends number | string>(
+const onlyValue = <A, V extends number | string | null>(
   items: readonly A[],
   pick: (item: A) => V,
   what: string,
@@ -56,21 +60,23 @@ const sameNumbers = (found: Iterable<number>, count: number, what: string) => {
   }
 };
 
-const candidateKey = (name: string, party: string) => `${name}\n${party}`;
+const candidateKey = (name: string, party: string) => `${nameKey(name)}\n${party}`;
+
+const readable = (key: string) => key.replace("\n", ", ");
+
+const cite = ({ sheet, row, page }: Cited) => ({
+  sourceSheet: page === null ? sheet : null,
+  sourceRow: row,
+  sourcePage: page,
+});
 
 const assembleSegments = (
-  winner: WinnerLine,
+  seat: SeatLine,
   candidates: readonly ResultLine[],
-  nota: ResultLine,
+  nota: ResultLine | null,
   lines: readonly SegmentLine[],
 ): readonly AssembledSegment[] => {
-  const where = `PC ${winner.number} ${winner.seat}`;
-  same(
-    where,
-    "electors",
-    nota.electors,
-    onlyValue(lines, (line) => line.seatElectors, where),
-  );
+  const where = `PC ${seat.number} ${seat.name}`;
   const indexes = new Map<string, number[]>();
   for (const [index, line] of candidates.entries()) {
     const key = candidateKey(line.name, line.party);
@@ -80,14 +86,14 @@ const assembleSegments = (
   for (const [key, own] of indexes) {
     same(
       where,
-      `EVM votes of ${key.replace("\n", ", ")}`,
+      `EVM votes of ${readable(key)}`,
       sum(own.map((index) => candidates[index]?.general ?? 0)),
       sum((byCandidate.get(key) ?? []).map((line) => line.votes)),
     );
   }
   for (const key of byCandidate.keys()) {
     if (!indexes.has(key)) {
-      ingestFail(`${where}: ${key.replace("\n", ", ")} is only in the Assembly segments file`);
+      ingestFail(`${where}: ${readable(key)} is only in the Assembly segments file`);
     }
   }
 
@@ -97,16 +103,15 @@ const assembleSegments = (
     if (first === undefined) ingestFail(`${at}: no rows`);
     const inSegment = groupBy(rows, (line) => candidateKey(line.candidate, line.party));
     for (const [key, own] of indexes) {
-      same(at, `rows for ${key.replace("\n", ", ")}`, inSegment.get(key)?.length ?? 0, own.length);
+      same(at, `rows for ${readable(key)}`, inSegment.get(key)?.length ?? 0, own.length);
     }
     return {
-      constituencyNumber: winner.number,
+      constituencyNumber: seat.number,
       acNumber,
       acNameEn: onlyValue(rows, (line) => line.acName, at),
       electors: onlyValue(rows, (line) => line.electors, at),
       notaVotes: onlyValue(rows, (line) => line.nota, at),
-      sourceSheet: first.sheet,
-      sourceRow: first.row,
+      ...cite(first),
       votes: rows.map((line) => {
         const own = indexes.get(candidateKey(line.candidate, line.party)) ?? [];
         return {
@@ -118,49 +123,81 @@ const assembleSegments = (
       }),
     };
   });
-  same(where, "NOTA votes on EVMs", nota.general, sum(segments.map((s) => s.notaVotes)));
+  const printedElectors = segments.flatMap(({ electors }) => (electors === null ? [] : [electors]));
+  if (printedElectors.length > 0) {
+    same(where, "electors", seat.electors, sum(printedElectors));
+  }
+  const printedNota = segments.flatMap(({ notaVotes }) => (notaVotes === null ? [] : [notaVotes]));
+  if (nota !== null && printedNota.length > 0) {
+    same(where, "NOTA votes on EVMs", nota.general ?? 0, sum(printedNota));
+  }
   return segments;
 };
 
 const checkWinner = (
-  winner: WinnerLine,
+  seat: SeatLine,
+  printed: WinnerLine | undefined,
   candidates: readonly ResultLine[],
   ranks: readonly number[],
 ) => {
-  const where = `PC ${winner.number} ${winner.seat}`;
+  const where = `PC ${seat.number} ${seat.name}`;
   const first = candidates[ranks.indexOf(1)];
   const second = candidates[ranks.indexOf(2)];
   if (first === undefined || second === undefined) {
     ingestFail(`${where}: no winner or no runner-up`);
   }
-  same(where, "winner", first.name, winner.winner);
-  same(where, "winner's party", first.party, winner.party);
-  same(where, "winner's votes", first.total, winner.votes);
-  same(where, "runner-up's votes", second.total, winner.runnerUpVotes);
-  same(where, "margin", first.total - second.total, winner.margin);
+  if (printed === undefined) return;
+  same(where, "winner", nameKey(first.name), nameKey(printed.winner));
+  same(where, "winner's party", first.party, printed.party);
+  if (printed.votes !== null) same(where, "winner's votes", first.total, printed.votes);
+  if (printed.runnerUpVotes !== null) {
+    same(where, "runner-up's votes", second.total, printed.runnerUpVotes);
+  }
+  if (printed.margin !== null) same(where, "margin", first.total - second.total, printed.margin);
+};
+
+const checkVoteSplit = ({ row, general, postal, total }: ResultLine, required: boolean) => {
+  if (general === null && postal === null && !required) return;
+  if (general === null || postal === null) {
+    ingestFail(`row ${row}: general or postal votes are missing`);
+  }
+  same(`row ${row}`, "general + postal", general + postal, total);
 };
 
 export const assembleLokSabha = (
   reports: LokSabhaReports,
   seats: number,
+  hasNota: boolean,
+  hasSegments = true,
 ): { readonly assembled: AssembledElection; readonly segments: readonly AssembledSegment[] } => {
   sameNumbers(
-    reports.winners.map((winner) => winner.number),
+    reports.seats.map((seat) => seat.number),
     seats,
     "Lok Sabha constituency numbers",
   );
-  sameNumbers(
-    new Set(reports.segments.map((line) => line.acNumber)),
-    CONSTITUENCY_COUNT,
-    "Assembly constituency numbers",
-  );
-  const bySeat = groupBy(reports.results, (line) => line.seat);
+  if (!hasSegments && reports.segments.length > 0) {
+    ingestFail("Assembly segments are printed for an election listed as having none");
+  }
+  const bySeat = groupBy(reports.results, (line) => nameKey(line.seat));
+  const winnersBySeat = groupBy(reports.winners, (line) => nameKey(line.seat));
   const segmentsBySeat = groupBy(reports.segments, (line) => line.seatNumber);
   same("Detailed Result", "constituencies", bySeat.size, seats);
+  same(
+    "Successful Candidates",
+    "constituencies",
+    winnersBySeat.size,
+    seats - reports.seatsWithoutWinnerLine.length,
+  );
 
   const parties = new Map<string, AssembledParty>();
   const partyKeyOf = (line: ResultLine): string | null => {
     if (line.party === INDEPENDENT) return null;
+    const unlisted = reports.unlistedParties.find((party) => party.name === line.party);
+    if (unlisted !== undefined) {
+      const key = partyNameKey(unlisted.name);
+      parties.set(key, { key, abbreviation: null, nameEn: unlisted.name, ...cite(unlisted) });
+      return key;
+    }
     const listed = reports.parties.filter((party) => party.abbreviation === line.party);
     const [party] = listed;
     if (party === undefined || listed.length !== 1) {
@@ -179,52 +216,49 @@ export const assembleLokSabha = (
   };
 
   const segments: AssembledSegment[] = [];
-  const constituencies = [...reports.winners]
+  const constituencies = [...reports.seats]
     .sort((a, b) => a.number - b.number)
-    .map((winner) => {
-      const where = `PC ${winner.number} ${winner.seat}`;
-      const lines = bySeat.get(winner.seat) ?? [];
+    .map((seat) => {
+      const where = `PC ${seat.number} ${seat.name}`;
+      const lines = bySeat.get(nameKey(seat.name)) ?? [];
       const candidates = lines.filter((line) => !isNotaLine(line));
-      const [nota, ...moreNota] = lines.filter(isNotaLine);
-      if (nota === undefined || moreNota.length > 0 || candidates.length < 2) {
-        ingestFail(`${where}: expected one NOTA row and at least 2 candidates`);
+      const [nota = null, ...moreNota] = lines.filter(isNotaLine);
+      if ((nota !== null) !== hasNota || moreNota.length > 0 || candidates.length < 2) {
+        ingestFail(
+          `${where}: expected ${hasNota ? "one NOTA row" : "no NOTA row"} and at least 2 candidates`,
+        );
       }
-      for (const line of lines) {
-        same(`row ${line.row}`, "general + postal", line.general + line.postal, line.total);
-      }
-      const valid = onlyValue(lines, (line) => line.valid, `${where} valid votes`);
-      const polled = onlyValue(lines, (line) => line.polled, `${where} votes polled`);
-      onlyValue(lines, (line) => line.electors, `${where} electors`);
-      same(where, "valid votes", sum(candidates.map((line) => line.total)), valid);
-      same(where, "valid votes", valid, winner.valid);
-      if (polled < valid + nota.total) {
-        ingestFail(`${where}: ${polled} votes polled, fewer than valid votes plus NOTA`);
+      for (const line of lines) checkVoteSplit(line, hasSegments);
+      const valid = sum(candidates.map((line) => line.total));
+      if (seat.validVotes !== null) same(where, "valid votes", valid, seat.validVotes);
+      const polled = valid + (nota?.total ?? 0);
+      if (polled > Math.min(seat.polledVotes ?? seat.electors, seat.electors)) {
+        ingestFail(`${where}: ${polled} votes counted, more than were polled or could vote`);
       }
       const ranks = competitionRanks(
         candidates.map((line) => line.total),
         where,
       );
-      checkWinner(winner, candidates, ranks);
-
-      const ownSegments = segmentsBySeat.get(winner.number) ?? [];
-      same(
-        where,
-        "name",
-        winner.seat,
-        onlyValue(ownSegments, (line) => line.seat, where),
-      );
-      segments.push(...assembleSegments(winner, candidates, nota, ownSegments));
+      const [winner, ...moreWinners] = winnersBySeat.get(nameKey(seat.name)) ?? [];
+      const isUnlisted = reports.seatsWithoutWinnerLine.includes(seat.number);
+      if (moreWinners.length > 0 || (winner === undefined) !== isUnlisted) {
+        ingestFail(`${where}: expected ${isUnlisted ? "no line" : "one line"} in the winners list`);
+      }
+      checkWinner(seat, winner, candidates, ranks);
+      if (hasSegments) {
+        segments.push(
+          ...assembleSegments(seat, candidates, nota, segmentsBySeat.get(seat.number) ?? []),
+        );
+      }
 
       return {
-        number: winner.number,
-        nameEn: winner.seat,
-        reservation: winner.reservation,
+        number: seat.number,
+        nameEn: seat.name,
+        reservation: seat.reservation,
         districtEn: null,
-        electors: nota.electors,
-        notaVotes: nota.total,
-        sourceSheet: nota.sheet,
-        sourceRow: nota.row,
-        sourcePage: null,
+        electors: seat.electors,
+        notaVotes: nota?.total ?? null,
+        ...cite(seat),
         candidates: candidates.map((line, index) => {
           const rank = ranks[index];
           if (rank === undefined) ingestFail(`row ${line.row}: no rank`);
@@ -240,17 +274,17 @@ export const assembleLokSabha = (
             totalVotes: line.total,
             rank,
             isWinner: rank === 1,
-            sourceSheet: line.sheet,
-            sourceRow: line.row,
-            sourcePage: null,
+            ...cite(line),
           };
         }),
       };
     });
-  sameNumbers(
-    segments.map((segment) => segment.acNumber),
-    CONSTITUENCY_COUNT,
-    "Assembly constituencies, each in one Lok Sabha constituency,",
-  );
+  if (hasSegments) {
+    sameNumbers(
+      segments.map((segment) => segment.acNumber),
+      CONSTITUENCY_COUNT,
+      "Assembly constituencies, each in one Lok Sabha constituency,",
+    );
+  }
   return { assembled: { constituencies, parties: [...parties.values()] }, segments };
 };

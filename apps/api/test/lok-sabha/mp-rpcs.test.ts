@@ -274,4 +274,42 @@ describe("MP RPCs", () => {
       expect((yield* rpc.GetAssemblySeatMp({ constituencyId: id("ls-1") })).seat).toBeNull();
     }).pipe(Effect.scoped),
   );
+
+  it.effect("shows an older election's seat without a member, and links the years", () =>
+    Effect.gen(function* () {
+      const older = (year: number) => election(`ls-${year}`, "lok_sabha", year);
+      const won = (year: number, name: string) => ({
+        ...candidacy(`w${year}`, name, 500, 1),
+        constituencyId: `ls-1-${year}`,
+        electionId: `ls-${year}`,
+      });
+      const rpc = yield* client({
+        elections: [...data.elections, older(2019), older(2009), older(2004)],
+        constituencies: [
+          ...data.constituencies,
+          ...[2019, 2009, 2004].map((year) => seat(`ls-1-${year}`, `ls-${year}`, "Sample Town")),
+        ],
+        candidacies: [...data.candidacies, won(2019, "CHITRA"), won(2009, "DEVI"), won(2004, "E")],
+      });
+      const { elections, currentElectionId } = yield* rpc.ListLokSabhaElections({});
+      expect(elections.map((e) => e.year)).toEqual([2024, 2019, 2009, 2004]);
+      expect(currentElectionId).toBe("ls-2024");
+
+      const past = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2019") });
+      expect(past).toMatchObject({ mp: null, check: null, result: { election: { year: 2019 } } });
+      expect(past.otherElections.map((e) => [e.election.year, e.winner.name.en])).toEqual([
+        [2024, "ASHA S"],
+        [2009, "DEVI"],
+      ]);
+
+      expect(past.todaysSeatId).toBe("ls-1");
+
+      const beforeTheMap = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2004") });
+      expect(beforeTheMap).toMatchObject({ todaysSeatId: null, otherElections: [] });
+
+      const today = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1") });
+      expect(today.mp).toMatchObject({ status: "sitting" });
+      expect(today.otherElections.map((e) => e.election.year)).toEqual([2019, 2009]);
+    }).pipe(Effect.scoped),
+  );
 });

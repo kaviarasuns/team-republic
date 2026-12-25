@@ -17,4 +17,13 @@ The 1967–2001 reports (compared 2026-12-23) add:
 
 The 2006 report (compared 2026-12-23) adds one reused abbreviation, IJP: All India Justice Party in 1991 and Indian Justice Party in 2006, which gets its own key. It cuts the name of VCK to "Viduthalai Chiruthaigal Katch", accepted as a spelling variant.
 
+The 1967–2004 Lok Sabha reports (compared 2026-12-25 with each other and with every Assembly list) add:
+
+- Renamed: TMM (1989, 1991) → THMM (1999), both "Tharasu Makkal Mandram". "JNP (JP)" (1989) is JNP(JP) of 1980 with a space.
+- Reused: KDC is Kamaraj Desiya Congress in 1989 and Kamarajar Deseeya Congress in 2021 and 2026. The names mean the same, but no report links two parties 32 years apart, so the older one gets its own key.
+- SSP is "Sanghata Socialist Party" in the 1967 Assembly report and "Samyukta Socialist Party" in the Lok Sabha report of the same month. Both list it as a national party, right after PSP, so it is one party under two translations.
+- TMK "Thayaga Marumalrchi Kazhagam" (1991 Lok Sabha) is the Thayaka Marumalarchi Kazhagam of the 1991 Assembly report.
+- Misspelt or cut names accepted as variants: "Cummunist", "Bharatiya Jana Sang", "Kazhagamq", "Mummetra", "Jutice", "Natioanl", "Conress", "Fornt", "Pary", "Mandaram", "Peples", "Mahabharath", "(Org)" for "(Organisation)", "Forward Block", and CPI(ML)(L) cut to "(Liberati". A name on this list never replaces a good one, and a good one replaces it whatever the year; otherwise "Janata Pary (JP)" of 1989 would rename the Janata Party (JP) of 1980.
+- Left apart because the reports do not show they are one party: JNP(S) and JNP(SR) in 1980, TLJ and THMM of 1998 and 1999 and the unnamed TLJ and THMM of the 1996 Assembly report, BMC likewise, and MHA (1991) and MELPHC (1996).
+
 Any other key that arrives with a different full name stops the import (`checkSameParty`), so a new change is found instead of two parties merging. An existing party keeps the name and source it was first stored with: the 2026 list prints names in another case ("Communist Party Of India (marxist)"), and overwriting would change how earlier elections show the party. The exception is a party stored only from reports up to 2006 (`LAST_OLD_REPORT_YEAR`): a later election replaces its name and source, so that DMK is not shown as the 1967 report's "DRAVIDA MUNITRA KAZHAGAM" or VCK under its cut-off 2006 name when elections are loaded oldest first. A party no candidacy names any more (say, one now mapped by `RENAMED_ABBREVIATIONS` to another key) is deleted.

@@ -39,6 +39,32 @@ export const labels = {
     colourBy: "Colour by",
     layerParty: "Winning party",
     layerMargin: "Winning margin",
+    layerChange: "Change in vote share",
+    changeUnavailable: (year: number) =>
+      `No change in vote share for ${year}: it is the first election on these constituency boundaries, so there is no earlier result to compare.`,
+    changeIntro: (previous: number, current: number) =>
+      `General election of ${current} compared with ${previous}. Bye-elections are left out.`,
+    allianceNote:
+      "Parties contest different seats in each election because of alliances, so a change here does not prove that voters switched.",
+    changeLegendTitle: "Change (percentage points)",
+    seats: "Seats",
+    changeUnder: (points: number) => `Less than ${points} up or down`,
+    changeOrMore: (points: string) => `${points} or more`,
+    changeBetween: (from: string, to: string) => `${from} to ${to}`,
+    points: (value: string) => `${value} points`,
+    change: "Change",
+    didNotContest: (year: number) => `Did not contest in ${year}`,
+    didNotContestEither: (previous: number, current: number) =>
+      `Did not contest in ${previous} or ${current}`,
+    noResultIn: (year: number) => `No result in ${year}`,
+    nothingToCompare: (party: string, previous: number, current: number) =>
+      `${party} contested no seat in both ${previous} and ${current}, so there is no change to show.`,
+    comparedSeats: (party: string, count: string) =>
+      `Seats ${party} contested in both elections: ${count}`,
+    biggestGains: "Biggest gains",
+    biggestLosses: "Biggest losses",
+    noGains: "No gain in any seat.",
+    noLosses: "No loss in any seat.",
     otherParties: "Other parties and independents",
     noResult: "No result recorded",
     seatsWon: "Seats won",
@@ -161,6 +187,34 @@ export const labels = {
     ledHere: "Led here",
     second: "Second",
     partyLed: (party: string, count: string) => `${party} led in ${count}`,
+    lokSabhaYear: "Lok Sabha election",
+    pastWinnersIntro: (year: number) =>
+      `Winners of the ${year} Lok Sabha election. They may not be MPs now.`,
+    searchWinners: "Search by winner, party or constituency",
+    noWinnerMatches: "No winner or constituency matches your search.",
+    wonBy: (votes: string) => `won by ${votes} votes`,
+    otherLokSabhaElections: "Other Lok Sabha elections in this constituency",
+    pastResultNote: (year: number) => `This is the ${year} result.`,
+    seeCurrentMp: "See the MP today",
+    electionTitle: {
+      assembly: {
+        general: (year: number) => `Tamil Nadu Assembly election ${year}`,
+        bye: (year: number) => `Tamil Nadu Assembly bye-election ${year}`,
+      },
+      lok_sabha: {
+        general: (year: number) => `Lok Sabha election ${year}`,
+        bye: (year: number) => `Lok Sabha bye-election ${year}`,
+      },
+    },
+    topCandidates: (shown: string, total: string) => `Top ${shown} of ${total} candidates`,
+    eciSource: (report: string) => `Source: Election Commission of India, ${report}`,
+    shareResult: "Share result",
+    savePicture: "Save picture",
+    share: "Share",
+    makingPicture: "Making the picture…",
+    pictureFailed: "The picture could not be made. Please close this and try again.",
+    shareFailed: "The picture could not be shared. You can save it instead.",
+    pictureOfResult: "Picture of this result. The same facts follow as text.",
   },
   ta: {
     appName: "டீம் ரிபப்ளிக்",
@@ -198,6 +252,32 @@ export const labels = {
     colourBy: "நிறம் காட்டுவது",
     layerParty: "வென்ற கட்சி",
     layerMargin: "வெற்றி வித்தியாசம்",
+    layerChange: "வாக்கு சதவீத மாற்றம்",
+    changeUnavailable: (year: number) =>
+      `${year}-க்கு வாக்கு சதவீத மாற்றம் இல்லை: இந்தத் தொகுதி எல்லைகளில் நடந்த முதல் தேர்தல் இதுவே; ஒப்பிட முந்தைய முடிவு இல்லை.`,
+    changeIntro: (previous: number, current: number) =>
+      `${current} பொதுத் தேர்தல், ${previous} தேர்தலுடன் ஒப்பிடப்படுகிறது. இடைத்தேர்தல்கள் சேர்க்கப்படவில்லை.`,
+    allianceNote:
+      "கூட்டணிகளால் கட்சிகள் ஒவ்வொரு தேர்தலிலும் வெவ்வேறு தொகுதிகளில் போட்டியிடுகின்றன. எனவே இந்த மாற்றத்தை மட்டும் வைத்து, வாக்காளர்கள் கட்சி மாறிவிட்டனர் என்று சொல்ல முடியாது.",
+    changeLegendTitle: "மாற்றம் (சதவீதப் புள்ளிகள்)",
+    seats: "தொகுதிகள்",
+    changeUnder: (points: number) => `${points} புள்ளிக்கும் குறைவான மாற்றம்`,
+    changeOrMore: (points: string) => `${points} அல்லது அதற்கு மேல்`,
+    changeBetween: (from: string, to: string) => `${from} முதல் ${to} வரை`,
+    points: (value: string) => `${value} புள்ளிகள்`,
+    change: "மாற்றம்",
+    didNotContest: (year: number) => `${year}-இல் போட்டியிடவில்லை`,
+    didNotContestEither: (previous: number, current: number) =>
+      `${previous}, ${current} இரண்டிலும் போட்டியிடவில்லை`,
+    noResultIn: (year: number) => `${year}-இல் முடிவு இல்லை`,
+    nothingToCompare: (party: string, previous: number, current: number) =>
+      `${previous}, ${current} ஆகிய இரு தேர்தல்களிலும் ${party} போட்டியிட்ட தொகுதி எதுவும் இல்லை; எனவே காட்ட மாற்றம் இல்லை.`,
+    comparedSeats: (party: string, count: string) =>
+      `இரு தேர்தல்களிலும் ${party} போட்டியிட்ட தொகுதிகள்: ${count}`,
+    biggestGains: "அதிக ஏற்றம்",
+    biggestLosses: "அதிக இறக்கம்",
+    noGains: "எந்தத் தொகுதியிலும் ஏற்றம் இல்லை.",
+    noLosses: "எந்தத் தொகுதியிலும் இறக்கம் இல்லை.",
     otherParties: "பிற கட்சிகள், சுயேச்சைகள்",
     noResult: "முடிவு பதிவாகவில்லை",
     seatsWon: "வென்ற இடங்கள்",
@@ -320,6 +400,34 @@ export const labels = {
     ledHere: "இங்கு முன்னிலை",
     second: "இரண்டாம் இடம்",
     partyLed: (party: string, count: string) => `${party}: ${count} தொகுதிகளில் முன்னிலை`,
+    lokSabhaYear: "மக்களவைத் தேர்தல்",
+    pastWinnersIntro: (year: number) =>
+      `${year} மக்களவைத் தேர்தலில் வென்றவர்கள். இவர்கள் இப்போது எம்.பி.யாக இல்லாமல் இருக்கலாம்.`,
+    searchWinners: "வென்றவர், கட்சி அல்லது தொகுதியைத் தேடவும்",
+    noWinnerMatches: "உங்கள் தேடலுக்குப் பொருந்தும் வெற்றியாளர் அல்லது தொகுதி இல்லை.",
+    wonBy: (votes: string) => `${votes} வாக்குகளில் வெற்றி`,
+    otherLokSabhaElections: "இந்தத் தொகுதியின் மற்ற மக்களவைத் தேர்தல்கள்",
+    pastResultNote: (year: number) => `இது ${year}-ஆம் ஆண்டின் முடிவு.`,
+    seeCurrentMp: "இன்றைய எம்.பி.யைப் பார்க்க",
+    electionTitle: {
+      assembly: {
+        general: (year: number) => `தமிழ்நாடு சட்டமன்றத் தேர்தல் ${year}`,
+        bye: (year: number) => `தமிழ்நாடு சட்டமன்ற இடைத்தேர்தல் ${year}`,
+      },
+      lok_sabha: {
+        general: (year: number) => `மக்களவைத் தேர்தல் ${year}`,
+        bye: (year: number) => `மக்களவை இடைத்தேர்தல் ${year}`,
+      },
+    },
+    topCandidates: (shown: string, total: string) => `${total} வேட்பாளர்களில் முதல் ${shown} பேர்`,
+    eciSource: (report: string) => `ஆதாரம்: இந்தியத் தேர்தல் ஆணையம், ${report}`,
+    shareResult: "முடிவைப் பகிர்",
+    savePicture: "படத்தைச் சேமி",
+    share: "பகிர்",
+    makingPicture: "படம் தயாராகிறது…",
+    pictureFailed: "படத்தை உருவாக்க முடியவில்லை. இதை மூடிவிட்டு மீண்டும் முயலவும்.",
+    shareFailed: "படத்தைப் பகிர முடியவில்லை. அதற்குப் பதிலாகப் படத்தைச் சேமிக்கலாம்.",
+    pictureOfResult: "இந்த முடிவின் படம். அதே விவரங்கள் அடுத்து உரையாக உள்ளன.",
   },
 } as const;
 
@@ -353,13 +461,22 @@ export const formatPercent = (value: number, locale: Locale): string =>
     maximumFractionDigits: 2,
   }).format(value)}%`;
 
-const graphemes = (text: string): string[] => {
+export const formatPoints = (value: number, locale: Locale): string =>
+  new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  })
+    .format(value)
+    .replace("-", "−");
+
+export const graphemes = (text: string): string[] => {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].map(
       (part) => part.segment,
     );
   }
-  return Array.from(text);
+  return text.match(/\P{M}\p{M}*|\p{M}+/gu) ?? [];
 };
 
 export const initials = (name: LocalizedName, locale: Locale): string => {

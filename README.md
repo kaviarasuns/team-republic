@@ -125,6 +125,8 @@ pnpm --filter @team-republic/api ingest:lok-sabha   # 2024 results, and votes by
 pnpm --filter @team-republic/api mps:check          # who holds each seat today, from Parliament's list; run weekly
 ```
 
+Older elections, back to `tn-ls-1967`, are stored by name: `ingest:lok-sabha tn-ls-2019 tn-ls-2014 tn-ls-2009` and so on (`--help` lists them). Naming elections stores only those, so run the plain command too.
+
 `mps:check` needs the results first. Until it has run, the pages say the MP is not checked yet.
 
 **Vacant Assembly seats.** `pnpm --filter @team-republic/api vacancies:check` marks the seats that the Assembly's members page lists as vacant (ADR 0015). It needs `tn-ae-2026` first. Run it weekly, with `mps:check`, and after storing a bye-election, which clears that seat's vacancy.

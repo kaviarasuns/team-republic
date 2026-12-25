@@ -29,6 +29,7 @@ import {
 import { Effect } from "effect";
 import { PhotoConfig } from "../config.ts";
 import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
+import { yearsOnTheSameMap } from "../lok-sabha/election.ts";
 import { SITTING } from "../lok-sabha/parliament.ts";
 import { PhotoRepository } from "../photos/repository.ts";
 import {
@@ -52,6 +53,7 @@ import {
   type VacancyRow,
 } from "./repository.ts";
 import { constituencyTotal, margin, voteShare } from "./result-math.ts";
+import { partyChange, previousGeneralElection } from "./vote-share-change.ts";
 
 const toSourceRef = (source: SourceRow, page: number | null = source.page): SourceRef => ({
   sourceDocumentId: source.sourceDocumentId as SourceDocumentId,
@@ -82,14 +84,13 @@ const toConstituency = (row: ConstituencyRow): ConstituencySummary => ({
       : { en: row.districtEn, ta: row.districtTa },
 });
 
-const toParty = (row: PartyRow | null): Party | null =>
-  row === null
-    ? null
-    : {
-        id: row.id as PartyId,
-        abbreviation: row.abbreviation,
-        name: { en: row.nameEn, ta: row.nameTa },
-      };
+const toNamedParty = (row: PartyRow): Party => ({
+  id: row.id as PartyId,
+  abbreviation: row.abbreviation,
+  name: { en: row.nameEn, ta: row.nameTa },
+});
+
+const toParty = (row: PartyRow | null): Party | null => (row === null ? null : toNamedParty(row));
 
 export const pdfPageUrl = (pdfUrl: string, page: number | null): string =>
   page === null ? pdfUrl : `${pdfUrl}#page=${page}`;
@@ -329,6 +330,12 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         return election;
       });
 
+    const electionResults = (electionId: string) =>
+      Effect.all({
+        constituencies: repo.listConstituencies(electionId),
+        candidacies: repo.listElectionCandidacies(electionId),
+      });
+
     const laterByeElections = (election: ElectionRow, constituency: ConstituencyRow) =>
       Effect.gen(function* () {
         const termElectionId = election.kind === "general" ? election.id : election.termElectionId;
@@ -478,7 +485,48 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           };
         }),
 
+      GetVoteShareChange: ({ electionId, partyId }) =>
+        Effect.gen(function* () {
+          const election = yield* resolveElection(electionId);
+          const previous = previousGeneralElection(yield* repo.listElections, election);
+          const change =
+            previous === null
+              ? null
+              : partyChange(
+                  yield* electionResults(election.id),
+                  yield* electionResults(previous.id),
+                  partyId,
+                );
+          return {
+            election: toElection(election),
+            comparison:
+              previous === null || change === null
+                ? null
+                : {
+                    previousElection: toElection(previous),
+                    party: toNamedParty(change.party),
+                    parties: change.parties.map(toNamedParty),
+                    seats: change.seats.map((seat) => ({
+                      ...seat,
+                      constituency: toConstituency(seat.constituency),
+                    })),
+                  },
+          };
+        }),
+
       GetConstituencyResult: ({ constituencyId }) => constituencyResult(constituencyId),
+
+      ListLokSabhaElections: () =>
+        Effect.gen(function* () {
+          const [elections, current] = yield* Effect.all([
+            repo.listLokSabhaElections,
+            repo.lokSabhaElection,
+          ]);
+          return {
+            elections: elections.map(toElection),
+            currentElectionId: current === null ? null : (current.id as ElectionId),
+          };
+        }),
 
       ListMps: () =>
         Effect.gen(function* () {
@@ -516,10 +564,15 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
       GetLokSabhaSeat: ({ constituencyId }) =>
         Effect.gen(function* () {
           const constituency = yield* repo.findConstituency(constituencyId);
-          const election = yield* repo.lokSabhaElection;
-          if (constituency === null || constituency.electionId !== election?.id) {
+          const election =
+            constituency === null ? null : yield* repo.findElection(constituency.electionId);
+          if (constituency === null || election?.house !== "lok_sabha") {
             return yield* new ConstituencyNotFound({ constituencyId });
           }
+          const currentId = (yield* repo.lokSabhaElection)?.id;
+          const isCurrent = currentId === election.id;
+          const { from, to } = yearsOnTheSameMap(election.year);
+          const winners = yield* repo.listLokSabhaWinners(constituency.number, from, to);
           const [result, candidacies, members, segments, current] = yield* Effect.all([
             constituencyResult(constituencyId),
             repo.listCandidacies(constituencyId),
@@ -530,14 +583,31 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           const assemblySeats = current === null ? [] : yield* repo.listConstituencies(current.id);
           return {
             result,
-            mp: seatHolder(
-              election,
-              constituency,
-              candidacies.find((row) => row.isWinner) ?? null,
-              members,
-              yield* winnerPhotos(candidacies),
-            ),
-            check: memberListCheck(members),
+            mp: isCurrent
+              ? seatHolder(
+                  election,
+                  constituency,
+                  candidacies.find((row) => row.isWinner) ?? null,
+                  members,
+                  yield* winnerPhotos(candidacies),
+                )
+              : null,
+            todaysSeatId:
+              (winners.find((seat) => seat.election.id === currentId)?.constituencyId as
+                | ConstituencyId
+                | undefined) ?? null,
+            otherElections: winners
+              .filter((seat) => seat.election.id !== election.id)
+              .map((seat) => ({
+                election: toElection(seat.election),
+                constituencyId: seat.constituencyId as ConstituencyId,
+                winner: {
+                  candidateId: seat.winner.candidateId as CandidateId,
+                  name: { en: seat.winner.candidateNameEn, ta: seat.winner.candidateNameTa },
+                  party: toParty(seat.winner.party),
+                },
+              })),
+            check: isCurrent ? memberListCheck(members) : null,
             segments: segments.flatMap((segment) => toSegment(segment, candidacies, assemblySeats)),
           };
         }),

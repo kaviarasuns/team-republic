@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   abbreviationKey,
   checkSameParty,
+  isMisspelt,
   nameKey,
   storedAbbreviation,
 } from "../../src/ingest/party-identity.ts";
@@ -94,5 +95,39 @@ describe("checkSameParty", () => {
     expect(() => checkSameParty("abbr:ZZZ", "Old Party", "New Party")).toThrow(
       /REUSED_ABBREVIATIONS/,
     );
+  });
+});
+
+describe("party keys in the 1967 to 2004 Lok Sabha reports", () => {
+  it.each([
+    ["DMK", "DRAVIDA MUNNETRA KAZHAGAMQ", "DMK", "Dravida Munnetra Kazhagam"],
+    ["CPM", "CUMMUNIST PARTY OF INDIA (MARXIST)", "CPM", "Communist Party of India (Marxist)"],
+    ["SSP", "SANGHATA SOCIALIST PARTY", "SSP", "SAMYUKTA SOCIALIST PARTY"],
+    ["TMM", "THARASU MAKKAL MANDARAM", "THMM", "Tharasu Makkal Mandram"],
+    ["JNP (JP)", "JANATA PARY (JP)", "JNP(JP)", "JANATA PARTY (JP)"],
+    ["TMK", "Thayaga Marumalrchi Kazhagam", "TMK", "THAYAKA MARUMALARCHI KAZHAGAM"],
+    ["NCO", "INDIAN NATIONAL CONGRESS (ORG)", "NCO", "INDIAN NATIONAL CONGRESS (ORGANISATION)"],
+  ])("reads %s %s as one party with %s %s", (abbreviation, name, later, laterName) => {
+    const key = abbreviationKey(abbreviation, name);
+    expect(key).toBe(abbreviationKey(later, laterName));
+    expect(() => checkSameParty(key, name, laterName)).not.toThrow();
+  });
+
+  it("keeps apart parties the reports do not show to be one", () => {
+    expect(abbreviationKey("KDC", "KAMARAJ DESIYA CONGRESS")).not.toBe(
+      abbreviationKey("KDC", "Kamarajar Deseeya Congress"),
+    );
+    expect(abbreviationKey("JNP(S)", "JANTA PARTY (SECULAR)")).not.toBe(
+      abbreviationKey("JNP(SR)", "JANATA PARTY (SECULAR) RAJ NARAIN"),
+    );
+    expect(abbreviationKey("THMM", null)).not.toBe(
+      abbreviationKey("THMM", "Tharasu Makkal Mandram"),
+    );
+  });
+
+  it("knows which of two spellings is the misprint", () => {
+    expect(isMisspelt("JANATA PARY (JP)")).toBe(true);
+    expect(isMisspelt("JANATA PARTY (JP)")).toBe(false);
+    expect(isMisspelt(null)).toBe(false);
   });
 });

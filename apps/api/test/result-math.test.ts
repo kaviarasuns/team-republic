@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { constituencyTotal, margin, voteShare } from "../src/elections/result-math.ts";
+import { constituencyTotal, margin, shareChange, voteShare } from "../src/elections/result-math.ts";
 
 describe("result math", () => {
   it("includes NOTA in the constituency total", () => {
@@ -13,6 +13,12 @@ describe("result math", () => {
   it("rounds vote share to two decimals", () => {
     expect(voteShare(1, 3)).toBe(33.33);
     expect(voteShare(0, 0)).toBe(0);
+  });
+
+  it("subtracts the rounded shares a reader sees, without floating-point noise", () => {
+    expect(shareChange(40.1, 33.33)).toBe(6.77);
+    expect(shareChange(0.3, 0.1)).toBe(0.2);
+    expect(shareChange(20, 20)).toBe(0);
   });
 
   it("computes margin from the top two candidates regardless of order", () => {
