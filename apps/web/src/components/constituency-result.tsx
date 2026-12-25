@@ -6,6 +6,7 @@ import {
   labels,
   type Locale,
   partyText,
+  type SeatMember,
 } from "@team-republic/client";
 import type {
   ConstituencyResult,
@@ -21,6 +22,7 @@ import { displayName } from "../lib/names.ts";
 import { SourceLink } from "../lib/source-link.tsx";
 import { AssetComparisonTable } from "./asset-comparison.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
+import { ShareResult } from "./share-result.tsx";
 
 const numberLink =
   "text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800";
@@ -75,10 +77,12 @@ export function ConstituencyHeading({
 
 export function ConstituencyResultBody({
   data,
+  member = null,
   locale,
   level = 1,
 }: {
   data: ConstituencyResult;
+  member?: SeatMember | null;
   locale: Locale;
   level?: 1 | 2;
 }) {
@@ -138,6 +142,11 @@ export function ConstituencyResultBody({
           </dd>
         </div>
       </dl>
+      {data.election.house === "lok_sabha" && member === null ? null : (
+        <div className="mt-3">
+          <ShareResult data={data} member={member} locale={locale} />
+        </div>
+      )}
 
       <div className="mt-6 mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <SectionHeading className="text-sm font-semibold text-neutral-700">

@@ -185,6 +185,25 @@ export const labels = {
     ledHere: "Led here",
     second: "Second",
     partyLed: (party: string, count: string) => `${party} led in ${count}`,
+    electionTitle: {
+      assembly: {
+        general: (year: number) => `Tamil Nadu Assembly election ${year}`,
+        bye: (year: number) => `Tamil Nadu Assembly bye-election ${year}`,
+      },
+      lok_sabha: {
+        general: (year: number) => `Lok Sabha election ${year}`,
+        bye: (year: number) => `Lok Sabha bye-election ${year}`,
+      },
+    },
+    topCandidates: (shown: string, total: string) => `Top ${shown} of ${total} candidates`,
+    eciSource: (report: string) => `Source: Election Commission of India, ${report}`,
+    shareResult: "Share result",
+    savePicture: "Save picture",
+    share: "Share",
+    makingPicture: "Making the picture…",
+    pictureFailed: "The picture could not be made. Please close this and try again.",
+    shareFailed: "The picture could not be shared. You can save it instead.",
+    pictureOfResult: "Picture of this result. The same facts follow as text.",
   },
   ta: {
     appName: "டீம் ரிபப்ளிக்",
@@ -368,6 +387,25 @@ export const labels = {
     ledHere: "இங்கு முன்னிலை",
     second: "இரண்டாம் இடம்",
     partyLed: (party: string, count: string) => `${party}: ${count} தொகுதிகளில் முன்னிலை`,
+    electionTitle: {
+      assembly: {
+        general: (year: number) => `தமிழ்நாடு சட்டமன்றத் தேர்தல் ${year}`,
+        bye: (year: number) => `தமிழ்நாடு சட்டமன்ற இடைத்தேர்தல் ${year}`,
+      },
+      lok_sabha: {
+        general: (year: number) => `மக்களவைத் தேர்தல் ${year}`,
+        bye: (year: number) => `மக்களவை இடைத்தேர்தல் ${year}`,
+      },
+    },
+    topCandidates: (shown: string, total: string) => `${total} வேட்பாளர்களில் முதல் ${shown} பேர்`,
+    eciSource: (report: string) => `ஆதாரம்: இந்தியத் தேர்தல் ஆணையம், ${report}`,
+    shareResult: "முடிவைப் பகிர்",
+    savePicture: "படத்தைச் சேமி",
+    share: "பகிர்",
+    makingPicture: "படம் தயாராகிறது…",
+    pictureFailed: "படத்தை உருவாக்க முடியவில்லை. இதை மூடிவிட்டு மீண்டும் முயலவும்.",
+    shareFailed: "படத்தைப் பகிர முடியவில்லை. அதற்குப் பதிலாகப் படத்தைச் சேமிக்கலாம்.",
+    pictureOfResult: "இந்த முடிவின் படம். அதே விவரங்கள் அடுத்து உரையாக உள்ளன.",
   },
 } as const;
 
@@ -410,13 +448,13 @@ export const formatPoints = (value: number, locale: Locale): string =>
     .format(value)
     .replace("-", "−");
 
-const graphemes = (text: string): string[] => {
+export const graphemes = (text: string): string[] => {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     return [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].map(
       (part) => part.segment,
     );
   }
-  return Array.from(text);
+  return text.match(/\P{M}\p{M}*|\p{M}+/gu) ?? [];
 };
 
 export const initials = (name: LocalizedName, locale: Locale): string => {

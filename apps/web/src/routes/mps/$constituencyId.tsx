@@ -49,7 +49,7 @@ function LokSabhaSeatPage() {
             <MpCard mp={data.mp} locale={locale} />
             <CheckedNote check={data.check} locale={locale} />
             <Segments segments={data.segments} locale={locale} />
-            <ConstituencyResultBody data={data.result} locale={locale} />
+            <ConstituencyResultBody data={data.result} member={data} locale={locale} />
           </>
         )}
       />
