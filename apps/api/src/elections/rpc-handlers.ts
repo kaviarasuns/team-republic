@@ -52,6 +52,7 @@ import {
   type VacancyRow,
 } from "./repository.ts";
 import { constituencyTotal, margin, voteShare } from "./result-math.ts";
+import { partyChange, previousGeneralElection } from "./vote-share-change.ts";
 
 const toSourceRef = (source: SourceRow, page: number | null = source.page): SourceRef => ({
   sourceDocumentId: source.sourceDocumentId as SourceDocumentId,
@@ -82,14 +83,13 @@ const toConstituency = (row: ConstituencyRow): ConstituencySummary => ({
       : { en: row.districtEn, ta: row.districtTa },
 });
 
-const toParty = (row: PartyRow | null): Party | null =>
-  row === null
-    ? null
-    : {
-        id: row.id as PartyId,
-        abbreviation: row.abbreviation,
-        name: { en: row.nameEn, ta: row.nameTa },
-      };
+const toNamedParty = (row: PartyRow): Party => ({
+  id: row.id as PartyId,
+  abbreviation: row.abbreviation,
+  name: { en: row.nameEn, ta: row.nameTa },
+});
+
+const toParty = (row: PartyRow | null): Party | null => (row === null ? null : toNamedParty(row));
 
 export const pdfPageUrl = (pdfUrl: string, page: number | null): string =>
   page === null ? pdfUrl : `${pdfUrl}#page=${page}`;
@@ -326,6 +326,12 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         return election;
       });
 
+    const electionResults = (electionId: string) =>
+      Effect.all({
+        constituencies: repo.listConstituencies(electionId),
+        candidacies: repo.listElectionCandidacies(electionId),
+      });
+
     const laterByeElections = (election: ElectionRow, constituency: ConstituencyRow) =>
       Effect.gen(function* () {
         const termElectionId = election.kind === "general" ? election.id : election.termElectionId;
@@ -463,6 +469,35 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                 const mapped = toParty(party);
                 return mapped === null ? [] : [{ party: mapped, seats }];
               }),
+          };
+        }),
+
+      GetVoteShareChange: ({ electionId, partyId }) =>
+        Effect.gen(function* () {
+          const election = yield* resolveElection(electionId);
+          const previous = previousGeneralElection(yield* repo.listElections, election);
+          const change =
+            previous === null
+              ? null
+              : partyChange(
+                  yield* electionResults(election.id),
+                  yield* electionResults(previous.id),
+                  partyId,
+                );
+          return {
+            election: toElection(election),
+            comparison:
+              previous === null || change === null
+                ? null
+                : {
+                    previousElection: toElection(previous),
+                    party: toNamedParty(change.party),
+                    parties: change.parties.map(toNamedParty),
+                    seats: change.seats.map((seat) => ({
+                      ...seat,
+                      constituency: toConstituency(seat.constituency),
+                    })),
+                  },
           };
         }),
 

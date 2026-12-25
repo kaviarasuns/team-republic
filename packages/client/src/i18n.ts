@@ -39,6 +39,32 @@ export const labels = {
     colourBy: "Colour by",
     layerParty: "Winning party",
     layerMargin: "Winning margin",
+    layerChange: "Change in vote share",
+    changeUnavailable: (year: number) =>
+      `No change in vote share for ${year}: it is the first election on these constituency boundaries, so there is no earlier result to compare.`,
+    changeIntro: (previous: number, current: number) =>
+      `General election of ${current} compared with ${previous}. Bye-elections are left out.`,
+    allianceNote:
+      "Parties contest different seats in each election because of alliances, so a change here does not prove that voters switched.",
+    changeLegendTitle: "Change (percentage points)",
+    seats: "Seats",
+    changeUnder: (points: number) => `Less than ${points} up or down`,
+    changeOrMore: (points: string) => `${points} or more`,
+    changeBetween: (from: string, to: string) => `${from} to ${to}`,
+    points: (value: string) => `${value} points`,
+    change: "Change",
+    didNotContest: (year: number) => `Did not contest in ${year}`,
+    didNotContestEither: (previous: number, current: number) =>
+      `Did not contest in ${previous} or ${current}`,
+    noResultIn: (year: number) => `No result in ${year}`,
+    nothingToCompare: (party: string, previous: number, current: number) =>
+      `${party} contested no seat in both ${previous} and ${current}, so there is no change to show.`,
+    comparedSeats: (party: string, count: string) =>
+      `Seats ${party} contested in both elections: ${count}`,
+    biggestGains: "Biggest gains",
+    biggestLosses: "Biggest losses",
+    noGains: "No gain in any seat.",
+    noLosses: "No loss in any seat.",
     otherParties: "Other parties and independents",
     noResult: "No result recorded",
     seatsWon: "Seats won",
@@ -196,6 +222,32 @@ export const labels = {
     colourBy: "நிறம் காட்டுவது",
     layerParty: "வென்ற கட்சி",
     layerMargin: "வெற்றி வித்தியாசம்",
+    layerChange: "வாக்கு சதவீத மாற்றம்",
+    changeUnavailable: (year: number) =>
+      `${year}-க்கு வாக்கு சதவீத மாற்றம் இல்லை: இந்தத் தொகுதி எல்லைகளில் நடந்த முதல் தேர்தல் இதுவே; ஒப்பிட முந்தைய முடிவு இல்லை.`,
+    changeIntro: (previous: number, current: number) =>
+      `${current} பொதுத் தேர்தல், ${previous} தேர்தலுடன் ஒப்பிடப்படுகிறது. இடைத்தேர்தல்கள் சேர்க்கப்படவில்லை.`,
+    allianceNote:
+      "கூட்டணிகளால் கட்சிகள் ஒவ்வொரு தேர்தலிலும் வெவ்வேறு தொகுதிகளில் போட்டியிடுகின்றன. எனவே இந்த மாற்றத்தை மட்டும் வைத்து, வாக்காளர்கள் கட்சி மாறிவிட்டனர் என்று சொல்ல முடியாது.",
+    changeLegendTitle: "மாற்றம் (சதவீதப் புள்ளிகள்)",
+    seats: "தொகுதிகள்",
+    changeUnder: (points: number) => `${points} புள்ளிக்கும் குறைவான மாற்றம்`,
+    changeOrMore: (points: string) => `${points} அல்லது அதற்கு மேல்`,
+    changeBetween: (from: string, to: string) => `${from} முதல் ${to} வரை`,
+    points: (value: string) => `${value} புள்ளிகள்`,
+    change: "மாற்றம்",
+    didNotContest: (year: number) => `${year}-இல் போட்டியிடவில்லை`,
+    didNotContestEither: (previous: number, current: number) =>
+      `${previous}, ${current} இரண்டிலும் போட்டியிடவில்லை`,
+    noResultIn: (year: number) => `${year}-இல் முடிவு இல்லை`,
+    nothingToCompare: (party: string, previous: number, current: number) =>
+      `${previous}, ${current} ஆகிய இரு தேர்தல்களிலும் ${party} போட்டியிட்ட தொகுதி எதுவும் இல்லை; எனவே காட்ட மாற்றம் இல்லை.`,
+    comparedSeats: (party: string, count: string) =>
+      `இரு தேர்தல்களிலும் ${party} போட்டியிட்ட தொகுதிகள்: ${count}`,
+    biggestGains: "அதிக ஏற்றம்",
+    biggestLosses: "அதிக இறக்கம்",
+    noGains: "எந்தத் தொகுதியிலும் ஏற்றம் இல்லை.",
+    noLosses: "எந்தத் தொகுதியிலும் இறக்கம் இல்லை.",
     otherParties: "பிற கட்சிகள், சுயேச்சைகள்",
     noResult: "முடிவு பதிவாகவில்லை",
     seatsWon: "வென்ற இடங்கள்",
@@ -348,6 +400,15 @@ export const formatPercent = (value: number, locale: Locale): string =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value)}%`;
+
+export const formatPoints = (value: number, locale: Locale): string =>
+  new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  })
+    .format(value)
+    .replace("-", "−");
 
 const graphemes = (text: string): string[] => {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
