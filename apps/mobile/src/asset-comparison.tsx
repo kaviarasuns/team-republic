@@ -12,15 +12,10 @@ import type { ComponentRef, Ref } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { displayName } from "./display-name";
+import { figuresFitSideBySide } from "./figures-fit";
 import { SourceLink } from "./source-link";
 
-const SPACE_AROUND_COLUMNS = 82;
-const LONGEST_AMOUNT_WIDTH = 120;
-
-const useStackedFigures = (): boolean => {
-  const { width, fontScale } = useWindowDimensions();
-  return width < SPACE_AROUND_COLUMNS + 2 * LONGEST_AMOUNT_WIDTH * fontScale;
-};
+const rupeesText = (rupees: number, locale: Locale): string => `₹${formatNumber(rupees, locale)}`;
 
 const Figure = ({
   label,
@@ -43,7 +38,7 @@ const Figure = ({
         accessibilityLabel={`${label}: ${L.noAffidavit}`}
         className="min-h-11 justify-center"
       >
-        <Text className="text-sm text-neutral-600 dark:text-neutral-400">{L.noAffidavit}</Text>
+        <Text className="text-xs text-neutral-600 dark:text-neutral-400">{L.noAffidavit}</Text>
       </View>
     );
   }
@@ -51,14 +46,14 @@ const Figure = ({
     return (
       <SourceLink
         accessibilityLabel={`${label}: ${L.notRead}`}
-        className="text-sm text-neutral-600 underline dark:text-neutral-400"
+        className="text-xs text-neutral-600 underline dark:text-neutral-400"
         source={declared.document}
       >
         {L.notRead}
       </SourceLink>
     );
   }
-  const amount = `₹${formatNumber(money.rupees, locale)}`;
+  const amount = rupeesText(money.rupees, locale);
   const page = money.source.page === null ? null : L.page(money.source.page);
   return (
     <>
@@ -143,8 +138,13 @@ export const AssetComparisonTable = ({
   readonly headingRef: Ref<ComponentRef<typeof Text>>;
 }) => {
   const L = labels[locale];
-  const stacked = useStackedFigures();
+  const { width, fontScale } = useWindowDimensions();
   const { candidates, largestRupees, hasUnreviewed } = comparison;
+  const stacked = !figuresFitSideBySide({
+    windowWidth: width,
+    fontScale,
+    longestAmount: rupeesText(largestRupees, locale),
+  });
   return (
     <View className="pt-6">
       <Text
