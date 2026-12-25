@@ -218,8 +218,9 @@ describe("MP RPCs", () => {
         ],
         candidacies: [...data.candidacies, won(2019, "CHITRA"), won(2009, "DEVI"), won(2004, "E")],
       });
-      const { elections } = yield* rpc.ListLokSabhaElections({});
+      const { elections, currentElectionId } = yield* rpc.ListLokSabhaElections({});
       expect(elections.map((e) => e.year)).toEqual([2024, 2019, 2009, 2004]);
+      expect(currentElectionId).toBe("ls-2024");
 
       const past = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2019") });
       expect(past).toMatchObject({ mp: null, check: null, result: { election: { year: 2019 } } });
@@ -227,6 +228,11 @@ describe("MP RPCs", () => {
         [2024, "ASHA S"],
         [2009, "DEVI"],
       ]);
+
+      expect(past.todaysSeatId).toBe("ls-1");
+
+      const beforeTheMap = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2004") });
+      expect(beforeTheMap).toMatchObject({ todaysSeatId: null, otherElections: [] });
 
       const today = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1") });
       expect(today.mp).toMatchObject({ status: "sitting" });

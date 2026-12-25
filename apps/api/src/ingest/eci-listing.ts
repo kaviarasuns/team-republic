@@ -67,6 +67,17 @@ const addReport = (reports: Map<string, ListedReport>, report: ListedReport) => 
   reports.set(report.title, report);
 };
 
+const assertHttps = (downloadUrl: string, what: string): URL => {
+  let url: URL;
+  try {
+    url = new URL(downloadUrl);
+  } catch {
+    ingestFail(`ECI listing: ${what} is not a URL`);
+  }
+  if (url.protocol !== "https:") ingestFail(`ECI listing: ${what} is not https`);
+  return url;
+};
+
 const parseOldSite = (body: unknown): ParsedListing => {
   const record = asRecord(body, "the response");
   const electionName = nonEmptyString(record.title_headline, "title_headline");
@@ -85,6 +96,7 @@ const parseOldSite = (body: unknown): ParsedListing => {
     const fileName = nonEmptyString(entry.record_realname, "record_realname");
     const downloadUrl = nonEmptyString(entry.record_location, "record_location");
     assertSingleSegment(fileName);
+    assertHttps(downloadUrl, `record_location of ${fileName}`);
     listed.push({ title: fileName.replace(/\.[^.]+$/, ""), fileName, downloadUrl });
     if (!isXlsx(fileName)) continue;
     addReport(reports, {
@@ -110,13 +122,7 @@ const parseReportIndex = (body: unknown): ParsedListing => {
     const rawUrl = entry.xlsx_url;
     if (rawUrl === null || rawUrl === undefined || rawUrl === "") continue;
     const downloadUrl = nonEmptyString(rawUrl, `xlsx_url of ${title}`);
-    let url: URL;
-    try {
-      url = new URL(downloadUrl);
-    } catch {
-      ingestFail(`ECI listing: xlsx_url of ${title} is not a URL`);
-    }
-    if (url.protocol !== "https:") ingestFail(`ECI listing: xlsx_url of ${title} is not https`);
+    const url = assertHttps(downloadUrl, `xlsx_url of ${title}`);
     const lastSegment = url.pathname.split("/").at(-1) ?? "";
     let fileName: string;
     try {

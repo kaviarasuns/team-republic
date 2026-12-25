@@ -121,9 +121,11 @@ When a stored party and a new file share a key but the full names differ (beyond
 **Lok Sabha.** The website names each current Assembly seat's MP and has a page for each of Tamil Nadu's 39 Lok Sabha constituencies (ADR 0014).
 
 ```sh
-pnpm --filter @team-republic/api ingest:lok-sabha   # 2024 results, and votes by Assembly constituency; add tn-ls-2019 tn-ls-2014 tn-ls-2009 for older ones
+pnpm --filter @team-republic/api ingest:lok-sabha   # 2024 results, and votes by Assembly constituency
 pnpm --filter @team-republic/api mps:check          # who holds each seat today, from Parliament's list; run weekly
 ```
+
+Older elections are stored one by one: `ingest:lok-sabha tn-ls-2019 tn-ls-2014 tn-ls-2009`. Naming elections stores only those, so run the plain command too.
 
 `mps:check` needs the results first. Until it has run, the pages say the MP is not checked yet.
 

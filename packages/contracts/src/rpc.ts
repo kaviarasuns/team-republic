@@ -10,6 +10,7 @@ import {
   ElectionId,
   ElectionList,
   ElectionMap,
+  LokSabhaElectionList,
   LokSabhaSeat,
   MpList,
   PartyId,
@@ -58,7 +59,7 @@ export class ElectionRpcs extends RpcGroup.make(
   }),
   Rpc.make("ListLokSabhaElections", {
     payload: {},
-    success: ElectionList,
+    success: LokSabhaElectionList,
   }),
   Rpc.make("ListMps", {
     payload: {},
