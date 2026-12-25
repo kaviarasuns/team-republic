@@ -1,54 +1,32 @@
-import { isReservation, type Reservation } from "../ingest/constituency-name.ts";
+import { isReservation } from "../ingest/constituency-name.ts";
 import { ingestFail } from "../ingest/errors.ts";
 import type { ParsedParty } from "../ingest/parse-parties.ts";
+import {
+  isNotaLine,
+  type LokSabhaReports,
+  NOTA,
+  type ResultLine,
+  type SeatLine,
+  type SegmentLine,
+  type WinnerLine,
+} from "./report-lines.ts";
 import { bodyRows, countAt, type SheetRow, textAt } from "./spreadsheet.ts";
 
-const NOTA = "NOTA";
-
-export interface ResultLine {
-  readonly sheet: string;
-  readonly row: number;
-  readonly seat: string;
-  readonly name: string;
-  readonly party: string;
-  readonly symbol: string | null;
-  readonly sex: string | null;
-  readonly age: number | null;
-  readonly category: string | null;
+interface ResultRow extends ResultLine {
   readonly polled: number;
   readonly valid: number;
-  readonly general: number;
-  readonly postal: number;
-  readonly total: number;
   readonly electors: number;
 }
 
-export interface WinnerLine {
-  readonly row: number;
+interface WinnerRow extends WinnerLine {
   readonly number: number;
-  readonly seat: string;
-  readonly reservation: Reservation;
+  readonly reservation: SeatLine["reservation"];
   readonly valid: number;
-  readonly winner: string;
-  readonly party: string;
-  readonly votes: number;
-  readonly runnerUpVotes: number;
-  readonly margin: number;
 }
 
-export interface SegmentLine {
-  readonly sheet: string;
-  readonly row: number;
-  readonly seatNumber: number;
+interface SegmentRow extends SegmentLine {
   readonly seat: string;
   readonly seatElectors: number;
-  readonly acNumber: number;
-  readonly acName: string;
-  readonly electors: number;
-  readonly nota: number;
-  readonly candidate: string;
-  readonly party: string;
-  readonly votes: number;
 }
 
 const RESULT_HEADER = [
@@ -110,13 +88,10 @@ const PARTY_SUMMARY = "Summary Statement";
 const PARTY_SUMMARY_HEADER = ["Sl. No.", "Party Type", "No of Parties Participated"];
 const NOT_PARTIES = new Set(["IND", NOTA]);
 
-const inState = (rows: readonly SheetRow[], column: number, state: string) =>
+export const inState = (rows: readonly SheetRow[], column: number, state: string) =>
   rows.filter(({ cells }) => String(cells[column] ?? "").trim() === state);
 
-export const parseResultLines = (
-  rows: readonly SheetRow[],
-  state: string,
-): readonly ResultLine[] => {
+const parseResultLines = (rows: readonly SheetRow[], state: string): readonly ResultRow[] => {
   const body = bodyRows(rows, RESULT_HEADER, "Detailed Result");
   return inState(body, 0, state).map((line) => {
     const party = textAt(line, 6, "party");
@@ -124,6 +99,7 @@ export const parseResultLines = (
     return {
       sheet: line.sheet,
       row: line.row,
+      page: null,
       seat: textAt(line, 1, "constituency"),
       name: textAt(line, 2, "candidate"),
       party,
@@ -141,12 +117,7 @@ export const parseResultLines = (
   });
 };
 
-export const isNotaLine = (line: ResultLine) => line.party === NOTA;
-
-export const parseWinnerLines = (
-  rows: readonly SheetRow[],
-  state: string,
-): readonly WinnerLine[] => {
+const parseWinnerLines = (rows: readonly SheetRow[], state: string): readonly WinnerRow[] => {
   const body = bodyRows(rows, WINNER_HEADER, "Successful Candidates");
   return inState(body, 1, state).map((line) => {
     const reservation = textAt(line, 4, "constituency type");
@@ -154,7 +125,6 @@ export const parseWinnerLines = (
       ingestFail(`row ${line.row}: constituency type ${JSON.stringify(reservation)} is unknown`);
     }
     return {
-      row: line.row,
       number: countAt(line, 2, "constituency number"),
       seat: textAt(line, 3, "constituency"),
       reservation,
@@ -168,14 +138,12 @@ export const parseWinnerLines = (
   });
 };
 
-export const parseSegmentLines = (
-  rows: readonly SheetRow[],
-  state: string,
-): readonly SegmentLine[] => {
+const parseSegmentLines = (rows: readonly SheetRow[], state: string): readonly SegmentRow[] => {
   const body = bodyRows(rows, SEGMENT_HEADER, "Assembly Segments");
   return inState(body, 0, state).map((line) => ({
     sheet: line.sheet,
     row: line.row,
+    page: null,
     seatNumber: countAt(line, 1, "PC number"),
     seat: textAt(line, 2, "PC name"),
     seatElectors: countAt(line, 3, "electors in PC"),
@@ -189,7 +157,7 @@ export const parseSegmentLines = (
   }));
 };
 
-export const parsePartyLines = (rows: readonly SheetRow[]): readonly ParsedParty[] => {
+const parsePartyLines = (rows: readonly SheetRow[]): readonly ParsedParty[] => {
   const body = bodyRows(rows, PARTY_HEADER, "Political Parties");
   const end = body.findIndex(({ cells }) => cells[0] === PARTY_SUMMARY);
   if (end === -1) ingestFail(`Political Parties: no ${PARTY_SUMMARY}`);
@@ -210,4 +178,63 @@ export const parsePartyLines = (rows: readonly SheetRow[]): readonly ParsedParty
     ingestFail(`Political Parties: ${parties.length} listed, the summary counts ${printed}`);
   }
   return parties;
+};
+
+const everyLineSays = <A>(lines: readonly A[], pick: (line: A) => number, what: string): number => {
+  const values = [...new Set(lines.map(pick))];
+  const [value] = values;
+  if (value === undefined || values.length !== 1) {
+    ingestFail(`${what}: expected one value, found ${values.join(", ") || "none"}`);
+  }
+  return value;
+};
+
+export const read2024Reports = (
+  rows: {
+    readonly results: readonly SheetRow[];
+    readonly winners: readonly SheetRow[];
+    readonly segments: readonly SheetRow[];
+    readonly parties: readonly SheetRow[];
+  },
+  state: string,
+): LokSabhaReports => {
+  const results = parseResultLines(rows.results, state);
+  const winners = parseWinnerLines(rows.winners, state);
+  const segments = parseSegmentLines(rows.segments, state);
+  return {
+    results,
+    winners,
+    segments,
+    parties: parsePartyLines(rows.parties),
+    unlistedParties: [],
+    seatsWithoutWinnerLine: [],
+    seats: winners.map(({ number, seat, reservation, valid }) => {
+      const where = `PC ${number} ${seat}`;
+      const lines = results.filter((line) => line.seat === seat);
+      const own = segments.filter((line) => line.seatNumber === number);
+      const nota = lines.find(isNotaLine);
+      if (nota === undefined) ingestFail(`${where}: no NOTA row`);
+      const electors = everyLineSays(lines, (line) => line.electors, `${where} electors`);
+      if (everyLineSays(own, (line) => line.seatElectors, `${where} electors`) !== electors) {
+        ingestFail(`${where}: the reports print different electors`);
+      }
+      if (everyLineSays(lines, (line) => line.valid, `${where} valid votes`) !== valid) {
+        ingestFail(`${where}: the reports print different valid votes`);
+      }
+      if (own.some((line) => line.seat !== seat)) {
+        ingestFail(`${where}: the segments file names it ${own[0]?.seat}`);
+      }
+      return {
+        sheet: nota.sheet,
+        row: nota.row,
+        page: null,
+        number,
+        name: seat,
+        reservation,
+        electors,
+        validVotes: valid,
+        polledVotes: everyLineSays(lines, (line) => line.polled, `${where} votes polled`),
+      };
+    }),
+  };
 };

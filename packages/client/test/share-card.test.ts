@@ -158,6 +158,11 @@ describe("buildShareCard", () => {
     expect(card.source).toBe("Source: Election Commission of India, Tamil Nadu 1967");
   });
 
+  it("says nothing about today's MP on a past Lok Sabha result", () => {
+    const card = buildShareCard(result(), "en", { mp: null, check: null });
+    expect(card.notices).toEqual([]);
+  });
+
   it("keeps every candidate tied for fourth place", () => {
     const tied = [row(1), row(2), row(3), row(4), row(4), row(6)];
     const card = buildShareCard(result({ candidates: tied }), "en");

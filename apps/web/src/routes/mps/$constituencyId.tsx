@@ -6,7 +6,13 @@ import {
   lokSabhaSeatAtom,
   partyShort,
 } from "@team-republic/client";
-import type { AssemblySegment, ConstituencyId, SegmentCandidate } from "@team-republic/contracts";
+import type {
+  AssemblySegment,
+  ConstituencyId,
+  LokSabhaSeat,
+  SeatWinner,
+  SegmentCandidate,
+} from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
@@ -46,19 +52,83 @@ function LokSabhaSeatPage() {
               constituency={data.result.constituency}
               locale={locale}
             />
-            <MpCard mp={data.mp} locale={locale} />
+            {data.mp === null ? (
+              <PastResultNote seat={data} locale={locale} />
+            ) : (
+              <MpCard mp={data.mp} locale={locale} />
+            )}
             <CheckedNote check={data.check} locale={locale} />
             <Segments segments={data.segments} locale={locale} />
             <ConstituencyResultBody data={data.result} member={data} locale={locale} />
+            <OtherElections elections={data.otherElections} locale={locale} />
+            <p className="mt-6">
+              <Link
+                to="/mps"
+                search={data.mp === null ? { election: data.result.election.id } : {}}
+                className="text-sm text-neutral-600 underline hover:text-neutral-900"
+              >
+                ← {L.mps}
+                {data.mp === null ? ` (${data.result.election.year})` : ""}
+              </Link>
+            </p>
           </>
         )}
       />
-      <p className="mt-6">
-        <Link to="/mps" className="text-sm text-neutral-600 underline hover:text-neutral-900">
-          ← {L.mps}
-        </Link>
-      </p>
     </div>
+  );
+}
+
+function PastResultNote({ seat, locale }: { seat: LokSabhaSeat; locale: Locale }) {
+  const L = labels[locale];
+  const { year } = seat.result.election;
+  return (
+    <p className="mt-4 text-sm text-neutral-700">
+      {L.pastResultNote(year)}{" "}
+      {seat.todaysSeatId === null ? null : (
+        <Link
+          to="/mps/$constituencyId"
+          params={{ constituencyId: seat.todaysSeatId }}
+          className={textLink}
+        >
+          {L.seeCurrentMp}
+        </Link>
+      )}
+    </p>
+  );
+}
+
+function OtherElections({
+  elections,
+  locale,
+}: {
+  elections: ReadonlyArray<SeatWinner>;
+  locale: Locale;
+}) {
+  const L = labels[locale];
+  if (elections.length === 0) return null;
+  return (
+    <section className="mt-8">
+      <h2 className="text-sm font-semibold text-neutral-700">{L.otherLokSabhaElections}</h2>
+      <ul className="mt-2 overflow-hidden rounded-xl bg-white shadow-card">
+        {elections.map(({ election, constituencyId, winner }) => (
+          <li key={election.id} className="[&+&]:shadow-[0_-1px_0_rgba(0,0,0,0.07)]">
+            <Link
+              to="/mps/$constituencyId"
+              params={{ constituencyId }}
+              className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-baseline gap-3 px-3.5 py-2.5 text-sm hover:bg-neutral-50"
+            >
+              <span className="text-neutral-600 tabular-nums">{election.year}</span>
+              <span className="min-w-0 break-words text-neutral-900">
+                {displayName(winner.name, locale)}
+              </span>
+              <span className="font-medium text-neutral-800">
+                {partyShort(winner.party, locale)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -64,8 +64,9 @@ const seatNotices = (
   if (laterByeElections.length > 0) {
     notices.push({ text: L.replacedByByeElection, source: null });
   }
-  if (member === null) return notices;
-  const { mp, check } = member;
+  const mp = member?.mp ?? null;
+  if (mp === null) return notices;
+  const check = member?.check ?? null;
   const source = check === null ? null : L.mpListChecked(formatDate(check.checkedAt, locale));
   if (mp.status === "vacant") {
     notices.push({ text: L.seatVacant, source });

@@ -30,7 +30,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - Affidavit profiles cover elections on the ECI affidavit portal, which opened on 10 March 2019. An earlier election is included only where old.eci.gov.in still links the affidavit. v1 does not add an affidavit profile when neither site has the file.
 - Whether a card shows a plain case count or only the declared list is open question 6.
 - The constituency shows the sitting MLA. That person is the latest general-election winner, or the winner of a later bye-election in the ECI reports. If the Assembly's own members page lists the seat as vacant, the constituency says so, with the reason, above the result.
-- On the website, a seat in the current Assembly also names its sitting MP, and an MPs page lists the 39 Lok Sabha constituencies. Each has a page with the MP, the 2024 result and how each Assembly constituency inside it voted. The MP is checked against Parliament's list of members every week, and a seat nobody holds shows as vacant.
+- On the website, a seat in the current Assembly also names its sitting MP, and an MPs page lists the 39 Lok Sabha constituencies. Each has a page with the MP, the 2024 result and how each Assembly constituency inside it voted. The MP is checked against Parliament's list of members every week, and a seat nobody holds shows as vacant. The page also lists the winners of the 2009, 2014 and 2019 elections, fought on the same constituencies.
 - The app is in Tamil and in English. It stores a Tamil name and an English name for a candidate, a party, and a place when the government file contains that form. If the file has one language, that form is stored and the other name stays empty.
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
@@ -66,7 +66,7 @@ v1 reads a data.gov.in dataset only when `data-sources.md` lists that dataset un
 
 v1 leaves these out.
 
-- Lok Sabha elections other than 2024, a Lok Sabha map, MPs' affidavits and photos, and MPs in the phone app.
+- Lok Sabha elections before 2009, a Lok Sabha map, MPs' affidavits and photos, and MPs in the phone app.
 - Booth-level Form 20 views, exports, and an API.
 - Counting-day pages from results.eci.gov.in.
 - Candidate comparison, vote-swing maps in the phone app, alliance history, a manifesto tracker, assembly attendance and questions, and alerts.
@@ -134,7 +134,7 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 ## Open questions
 1. Who is the primary user?
 2. What's the one job they hire this app for?
-7. Should Lok Sabha Tamil Nadu results be V2 or later? **Resolved: the 39 sitting MPs and the 2024 result are on the website (see 2026-12-24 decision); the rest is later.**
+7. Should Lok Sabha Tamil Nadu results be V2 or later? **Resolved: the 39 sitting MPs and the results of 2024, 2019, 2014 and 2009 are on the website (see 2026-12-24 decision); the rest is later.**
 6. How to show criminal cases (strictly as declared vs plain count on cards)? User is thinking about it.
 3. Free/non-commercial or commercial? Decides whether MyNeta/TCPD data can be used.
 4. Seek written permission from ADR and TCPD? (not contacted yet)

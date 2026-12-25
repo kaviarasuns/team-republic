@@ -1,94 +1,258 @@
 import { useAtomValue } from "@effect/atom-react";
-import { formatNumber, labels, type Locale, mpsAtom } from "@team-republic/client";
-import type { MpList, MpSeat } from "@team-republic/contracts";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import {
+  electionMapAtom,
+  formatNumber,
+  labels,
+  type Locale,
+  lokSabhaElectionsAtom,
+  mpsAtom,
+  partyShort,
+} from "@team-republic/client";
+import type {
+  ConstituencyId,
+  ConstituencyOutcome,
+  ElectionId,
+  ElectionMap,
+  LocalizedName,
+  LokSabhaElectionList,
+  MpList,
+  MpSeat,
+} from "@team-republic/contracts";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { CheckedNote, mpName } from "../../components/mp.tsx";
+import { ElectionSelect } from "../../components/year-picker.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
 
+export interface MpsSearch {
+  readonly election?: ElectionId | undefined;
+}
+
 export const Route = createFileRoute("/mps/")({
+  validateSearch: (search: Record<string, unknown>): MpsSearch =>
+    typeof search.election === "string" && search.election !== ""
+      ? { election: search.election as ElectionId }
+      : {},
   component: MpsPage,
 });
 
-const searchText = ({ constituency, mp }: MpSeat): string =>
-  [
-    constituency.name.en,
-    constituency.name.ta,
-    ...(mp.status === "sitting" ? [mp.name.en, mp.name.ta, mp.party] : []),
-  ]
+interface SeatRow {
+  readonly id: ConstituencyId;
+  readonly number: number;
+  readonly name: LocalizedName;
+  readonly person: string;
+  readonly detail: string | null;
+  readonly party: string | null;
+  readonly searchText: string;
+}
+
+const searchText = (parts: ReadonlyArray<string | null>): string =>
+  parts
     .filter((text) => text !== null)
     .join(" ")
     .toLowerCase();
 
+const sittingRow = ({ constituency, mp }: MpSeat, locale: Locale): SeatRow => ({
+  id: constituency.id,
+  number: constituency.number,
+  name: constituency.name,
+  person: mpName(mp, locale),
+  detail: null,
+  party: mp.status === "sitting" ? (mp.party ?? labels[locale].independentShort) : null,
+  searchText: searchText([
+    constituency.name.en,
+    constituency.name.ta,
+    ...(mp.status === "sitting" ? [mp.name.en, mp.name.ta, mp.party] : []),
+  ]),
+});
+
+const winnerRow = (
+  { constituency, winner, margin }: ConstituencyOutcome,
+  locale: Locale,
+): SeatRow => ({
+  id: constituency.id,
+  number: constituency.number,
+  name: constituency.name,
+  person: winner === null ? "" : displayName(winner.name, locale),
+  detail: margin === null ? null : labels[locale].wonBy(formatNumber(margin, locale)),
+  party: winner === null ? null : partyShort(winner.party, locale),
+  searchText: searchText([
+    constituency.name.en,
+    constituency.name.ta,
+    ...(winner === null
+      ? []
+      : [
+          winner.name.en,
+          winner.name.ta,
+          partyShort(winner.party, locale),
+          winner.party?.name.en ?? null,
+        ]),
+  ]),
+});
+
+const seatsByParty = (rows: ReadonlyArray<SeatRow>): ReadonlyArray<readonly [string, number]> => {
+  const counts = new Map<string, number>();
+  for (const { party } of rows) {
+    if (party !== null) counts.set(party, (counts.get(party) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+};
+
 function MpsPage() {
   const { locale } = useLocale();
   const L = labels[locale];
-  const result = useAtomValue(mpsAtom);
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
   return (
-    <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.mps}</h1>
-      <p className="mt-1 text-sm text-neutral-600">{L.mpsIntro}</p>
-      <AsyncResultView
-        result={result}
-        locale={locale}
-        onSuccess={(data) => <MpDirectory data={data} locale={locale} />}
-      />
-    </div>
+    <AsyncResultView
+      result={useAtomValue(lokSabhaElectionsAtom)}
+      locale={locale}
+      onSuccess={({ elections, currentElectionId }: LokSabhaElectionList) => {
+        const asked = elections.find((election) => election.id === search.election)?.id;
+        const shown = asked ?? currentElectionId ?? elections[0]?.id ?? null;
+        return (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.mps}</h1>
+              <ElectionSelect
+                className=""
+                label={L.lokSabhaYear}
+                elections={elections}
+                selected={shown}
+                onSelect={(id) =>
+                  void navigate({
+                    search: id === currentElectionId ? {} : { election: id },
+                    replace: true,
+                  })
+                }
+              />
+            </div>
+            {shown === null || shown === currentElectionId ? (
+              <SittingMps locale={locale} />
+            ) : (
+              <PastWinners id={shown} locale={locale} />
+            )}
+          </>
+        );
+      }}
+    />
   );
 }
 
-function MpDirectory({ data, locale }: { data: MpList; locale: Locale }) {
+function SittingMps({ locale }: { locale: Locale }) {
   const L = labels[locale];
-  const [query, setQuery] = useState("");
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = data.seats.filter((seat) => {
-    const text = searchText(seat);
-    return words.every((word) => text.includes(word));
-  });
   return (
     <>
-      <CheckedNote check={data.check} locale={locale} />
+      <p className="mt-1 text-sm text-neutral-600">{L.mpsIntro}</p>
+      <AsyncResultView
+        result={useAtomValue(mpsAtom)}
+        locale={locale}
+        onSuccess={(data: MpList) => (
+          <>
+            <CheckedNote check={data.check} locale={locale} />
+            <SeatDirectory
+              rows={data.seats.map((seat) => sittingRow(seat, locale))}
+              searchLabel={L.searchMps}
+              nothingFound={L.noMpMatches}
+              locale={locale}
+            />
+          </>
+        )}
+      />
+    </>
+  );
+}
+
+function PastWinners({ id, locale }: { id: ElectionId; locale: Locale }) {
+  const L = labels[locale];
+  const atom = useMemo(() => electionMapAtom(id), [id]);
+  return (
+    <AsyncResultView
+      result={useAtomValue(atom)}
+      locale={locale}
+      onSuccess={(data: ElectionMap) => {
+        const rows = data.constituencies.map((seat) => winnerRow(seat, locale));
+        return (
+          <>
+            <p className="mt-1 text-sm text-neutral-600">
+              {L.pastWinnersIntro(data.election.year)}
+            </p>
+            <p className="mt-2 text-sm text-neutral-900 tabular-nums">
+              {seatsByParty(rows)
+                .map(([party, seats]) => `${party} ${formatNumber(seats, locale)}`)
+                .join(" · ")}
+            </p>
+            <SeatDirectory
+              rows={rows}
+              searchLabel={L.searchWinners}
+              nothingFound={L.noWinnerMatches}
+              locale={locale}
+            />
+          </>
+        );
+      }}
+    />
+  );
+}
+
+function SeatDirectory({
+  rows,
+  searchLabel,
+  nothingFound,
+  locale,
+}: {
+  rows: ReadonlyArray<SeatRow>;
+  searchLabel: string;
+  nothingFound: string;
+  locale: Locale;
+}) {
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = rows.filter((row) => words.every((word) => row.searchText.includes(word)));
+  return (
+    <>
       <input
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder={L.searchMps}
-        aria-label={L.searchMps}
+        placeholder={searchLabel}
+        aria-label={searchLabel}
         autoComplete="off"
         spellCheck={false}
         className="mt-4 h-10 w-full rounded-xl bg-white px-3.5 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:text-sm"
       />
       {shown.length === 0 ? (
         <p className="py-8 text-center text-neutral-600" role="status">
-          {L.noMpMatches}
+          {nothingFound}
         </p>
       ) : (
         <ul className="mt-4 overflow-hidden rounded-xl bg-white shadow-card">
-          {shown.map((seat) => (
-            <li key={seat.constituency.id} className="[&+&]:shadow-[0_-1px_0_rgba(0,0,0,0.07)]">
+          {shown.map((row) => (
+            <li key={row.id} className="[&+&]:shadow-[0_-1px_0_rgba(0,0,0,0.07)]">
               <Link
                 to="/mps/$constituencyId"
-                params={{ constituencyId: seat.constituency.id }}
+                params={{ constituencyId: row.id }}
                 className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-3 px-3.5 py-2.5 hover:bg-neutral-50"
               >
                 <span className="text-right text-xs text-neutral-500 tabular-nums">
-                  {formatNumber(seat.constituency.number, locale)}
+                  {formatNumber(row.number, locale)}
                 </span>
                 <span className="min-w-0">
                   <span className="block font-medium break-words text-neutral-900">
-                    {displayName(seat.constituency.name, locale)}
+                    {displayName(row.name, locale)}
                   </span>
-                  <span className="block text-sm break-words text-neutral-700">
-                    {mpName(seat.mp, locale)}
-                  </span>
+                  <span className="block text-sm break-words text-neutral-700">{row.person}</span>
+                  {row.detail === null ? null : (
+                    <span className="block text-xs text-neutral-600 tabular-nums">
+                      {row.detail}
+                    </span>
+                  )}
                 </span>
-                {seat.mp.status === "sitting" ? (
-                  <span className="text-sm font-medium text-neutral-800">
-                    {seat.mp.party ?? L.independentShort}
-                  </span>
-                ) : null}
+                {row.party === null ? null : (
+                  <span className="text-sm font-medium text-neutral-800">{row.party}</span>
+                )}
               </Link>
             </li>
           ))}
