@@ -86,6 +86,20 @@ export const CandidatePhoto = Schema.Struct({
 });
 export type CandidatePhoto = typeof CandidatePhoto.Type;
 
+export const Money = Schema.Struct({
+  rupees: Schema.Number,
+  source: SourceRef,
+});
+export type Money = typeof Money.Type;
+
+export const DeclaredTotals = Schema.Struct({
+  assets: Schema.NullOr(Money),
+  liabilities: Schema.NullOr(Money),
+  reviewed: Schema.Boolean,
+  document: SourceRef,
+});
+export type DeclaredTotals = typeof DeclaredTotals.Type;
+
 export const ResultRow = Schema.Struct({
   candidateId: CandidateId,
   name: LocalizedName,
@@ -98,6 +112,7 @@ export const ResultRow = Schema.Struct({
   isWinner: Schema.Boolean,
   source: SourceRef,
   photo: Schema.NullOr(CandidatePhoto),
+  declared: Schema.NullOr(DeclaredTotals),
 });
 export type ResultRow = typeof ResultRow.Type;
 
@@ -240,11 +255,6 @@ export const ElectionMap = Schema.Struct({
 });
 export type ElectionMap = typeof ElectionMap.Type;
 
-export const Money = Schema.Struct({
-  rupees: Schema.Number,
-  source: SourceRef,
-});
-
 export const CriminalCase = Schema.Struct({
   description: Schema.String,
   status: Schema.Literals(["pending", "convicted"]),
@@ -356,13 +366,10 @@ export const Affidavit = Schema.Union([
   Schema.Struct({ status: Schema.Literal("not_available") }),
   Schema.Struct({
     status: Schema.Literal("available"),
-    assets: Schema.NullOr(Money),
-    liabilities: Schema.NullOr(Money),
+    ...DeclaredTotals.fields,
     education: Schema.NullOr(Schema.Struct({ declared: Schema.String, source: SourceRef })),
     criminalCases: CriminalCases,
     details: Schema.NullOr(AffidavitDetails),
-    reviewed: Schema.Boolean,
-    document: SourceRef,
   }),
 ]);
 export type Affidavit = typeof Affidavit.Type;

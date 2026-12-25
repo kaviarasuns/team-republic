@@ -9,10 +9,49 @@ import { LOK_SABHA_ELECTION } from "../lok-sabha/election.ts";
 import {
   type CandidacyRow,
   type ConstituencyRow,
+  type DeclaredTotalsRow,
   ElectionRepository,
   type SegmentRow,
   type SourceRow,
 } from "./repository.ts";
+
+const affidavitSource = alias(t.sourceDocument, "affidavit_source");
+
+const declaredTotalsColumns = {
+  assetsRupees: t.affidavit.assetsRupees,
+  assetsPage: t.affidavit.assetsPage,
+  liabilitiesRupees: t.affidavit.liabilitiesRupees,
+  liabilitiesPage: t.affidavit.liabilitiesPage,
+  reviewStatus: t.affidavit.reviewStatus,
+  downloadUrl: affidavitSource.downloadUrl,
+  sourceDocumentId: affidavitSource.id,
+  publisher: affidavitSource.publisher,
+  title: affidavitSource.title,
+  landingUrl: affidavitSource.landingUrl,
+};
+
+type DeclaredTotalsSelect = Omit<DeclaredTotalsRow, "document" | "pdfUrl"> &
+  Pick<SourceRow, "sourceDocumentId" | "publisher" | "title" | "landingUrl"> & {
+    readonly downloadUrl: string;
+  };
+
+const toDeclaredTotalsRow = (row: DeclaredTotalsSelect): DeclaredTotalsRow => ({
+  document: {
+    sourceDocumentId: row.sourceDocumentId,
+    publisher: row.publisher,
+    title: row.title,
+    landingUrl: row.landingUrl,
+    sheet: null,
+    row: null,
+    page: null,
+  },
+  pdfUrl: row.downloadUrl,
+  assetsRupees: row.assetsRupees,
+  assetsPage: row.assetsPage,
+  liabilitiesRupees: row.liabilitiesRupees,
+  liabilitiesPage: row.liabilitiesPage,
+  reviewStatus: row.reviewStatus,
+});
 
 const candidacyColumns = {
   candidacyId: t.candidacy.id,
@@ -182,8 +221,6 @@ export const ElectionRepositoryDrizzle = Layer.effect(
         .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
         .innerJoin(t.election, eq(t.election.id, t.constituency.electionId))
         .leftJoin(t.acDistrict, currentDistrict);
-
-    const affidavitSource = alias(t.sourceDocument, "affidavit_source");
 
     return ElectionRepository.of({
       listElections: run(
@@ -427,27 +464,34 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             )
           : Effect.succeed([]),
 
+      listDeclaredTotals: (constituencyId) =>
+        isUuid(constituencyId)
+          ? run(
+              db
+                .select({ ...declaredTotalsColumns, candidacyId: t.affidavit.candidacyId })
+                .from(t.affidavit)
+                .innerJoin(affidavitSource, eq(affidavitSource.id, t.affidavit.sourceDocumentId))
+                .innerJoin(t.candidacy, eq(t.candidacy.id, t.affidavit.candidacyId))
+                .where(eq(t.candidacy.constituencyId, constituencyId)),
+            ).pipe(
+              Effect.map(
+                (rows) => new Map(rows.map((row) => [row.candidacyId, toDeclaredTotalsRow(row)])),
+              ),
+            )
+          : Effect.succeed(new Map()),
+
       findAffidavit: (candidacyId) =>
         Effect.gen(function* () {
           const rows = yield* run(
             db
               .select({
+                ...declaredTotalsColumns,
                 id: t.affidavit.id,
-                assetsRupees: t.affidavit.assetsRupees,
-                assetsPage: t.affidavit.assetsPage,
-                liabilitiesRupees: t.affidavit.liabilitiesRupees,
-                liabilitiesPage: t.affidavit.liabilitiesPage,
                 education: t.affidavit.education,
                 educationPage: t.affidavit.educationPage,
                 criminalCasesStatus: t.affidavit.criminalCasesStatus,
                 criminalCasesPage: t.affidavit.criminalCasesPage,
                 details: t.affidavit.details,
-                reviewStatus: t.affidavit.reviewStatus,
-                downloadUrl: affidavitSource.downloadUrl,
-                sourceDocumentId: affidavitSource.id,
-                publisher: affidavitSource.publisher,
-                title: affidavitSource.title,
-                landingUrl: affidavitSource.landingUrl,
               })
               .from(t.affidavit)
               .innerJoin(affidavitSource, eq(affidavitSource.id, t.affidavit.sourceDocumentId))
@@ -467,27 +511,13 @@ export const ElectionRepositoryDrizzle = Layer.effect(
               .orderBy(t.affidavitCriminalCase.page, t.affidavitCriminalCase.createdAt),
           );
           return {
-            document: {
-              sourceDocumentId: row.sourceDocumentId,
-              publisher: row.publisher,
-              title: row.title,
-              landingUrl: row.landingUrl,
-              sheet: null,
-              row: null,
-              page: null,
-            },
-            assetsRupees: row.assetsRupees,
-            assetsPage: row.assetsPage,
-            liabilitiesRupees: row.liabilitiesRupees,
-            liabilitiesPage: row.liabilitiesPage,
+            ...toDeclaredTotalsRow(row),
             education: row.education,
             educationPage: row.educationPage,
-            pdfUrl: row.downloadUrl,
             criminalCasesStatus: row.criminalCasesStatus,
             criminalCasesPage: row.criminalCasesPage,
             criminalCases: cases,
             details: row.details,
-            reviewStatus: row.reviewStatus,
           };
         }),
     });

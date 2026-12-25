@@ -20,6 +20,7 @@ import {
   pdfPageTexts,
   pdfScannedPageCount,
 } from "./pdf-text.ts";
+import { isAnotherPersonsForm } from "./wrong-forms.ts";
 
 export class AffidavitImportError extends Data.TaggedError("AffidavitImportError")<{
   readonly message: string;
@@ -51,7 +52,7 @@ export interface ReportEntry {
   readonly candidacyId: string;
   readonly constituency: string;
   readonly listedName: string;
-  readonly outcome: "stored" | "no_affidavit" | "failed";
+  readonly outcome: "stored" | "no_affidavit" | "wrong_form" | "failed";
   readonly portalAffidavitId?: string;
   readonly affidavitsOnProfile?: number;
   readonly counterAffidavits?: number;
@@ -154,6 +155,14 @@ const importOne = (
       return yield* new AffidavitImportError({
         message: `affidavit ${chosen.affidavitId} is not a PDF (rerun with --refresh)`,
       });
+    }
+    if (isAnotherPersonsForm(sha256Of(pdf.bytes))) {
+      return {
+        ...base,
+        outcome: "wrong_form",
+        portalAffidavitId: chosen.affidavitId,
+        problems: ["the portal serves another person's form for this candidate"],
+      } satisfies ReportEntry;
     }
     const archived = yield* archivePdf(pdf.bytes);
     const pages = yield* pdfPageTexts(pdf.bytes).pipe(Effect.mapError(toImportError));

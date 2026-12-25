@@ -150,6 +150,17 @@ const electionRepository = (data: InMemoryData) =>
           return data.constituencies.find((c) => c.id === found?.[0]) ?? null;
         }),
       listSegments: (constituencyId) => Effect.sync(() => data.segments?.get(constituencyId) ?? []),
+      listDeclaredTotals: (constituencyId) =>
+        Effect.sync(
+          () =>
+            new Map(
+              [...(data.affidavits ?? [])].filter(([id]) =>
+                data.candidacies.some(
+                  (c) => c.candidacyId === id && c.constituencyId === constituencyId,
+                ),
+              ),
+            ),
+        ),
       findAffidavit: (candidacyId) => Effect.sync(() => data.affidavits?.get(candidacyId) ?? null),
     }),
   );

@@ -10,6 +10,7 @@ import {
   type ConstituencyOutcome,
   type ConstituencySummary,
   DataUnavailable,
+  type DeclaredTotals,
   type Election,
   type ElectionId,
   ElectionNotFound,
@@ -41,6 +42,7 @@ import {
   type AffidavitRow,
   type CandidacyRow,
   type ConstituencyRow,
+  type DeclaredTotalsRow,
   type ElectionRow,
   ElectionRepository,
   type ParliamentMemberRow,
@@ -117,26 +119,37 @@ const toCriminalCases = (
   }
 };
 
-const toAffidavit = (row: AffidavitRow | null): Affidavit => {
-  if (row === null) return { status: "not_available" };
-  const at = (page: number | null): SourceRef => ({
+const affidavitPage =
+  (row: DeclaredTotalsRow) =>
+  (page: number | null): SourceRef => ({
     ...toSourceRef(row.document, page),
     url: pdfPageUrl(row.pdfUrl, page),
   });
+
+const toDeclaredTotals = (row: DeclaredTotalsRow): DeclaredTotals => {
+  const at = affidavitPage(row);
   return {
-    status: "available",
     assets:
       row.assetsRupees === null ? null : { rupees: row.assetsRupees, source: at(row.assetsPage) },
     liabilities:
       row.liabilitiesRupees === null
         ? null
         : { rupees: row.liabilitiesRupees, source: at(row.liabilitiesPage) },
+    reviewed: row.reviewStatus === "verified",
+    document: at(null),
+  };
+};
+
+const toAffidavit = (row: AffidavitRow | null): Affidavit => {
+  if (row === null) return { status: "not_available" };
+  const at = affidavitPage(row);
+  return {
+    status: "available",
+    ...toDeclaredTotals(row),
     education:
       row.education === null ? null : { declared: row.education, source: at(row.educationPage) },
     criminalCases: toCriminalCases(row, at),
     details: row.details,
-    reviewed: row.reviewStatus === "verified",
-    document: at(null),
   };
 };
 
@@ -359,6 +372,11 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         const shown = allOrNone(
           choosePhotos(candidacyIds, yield* photos.listForCandidacies(candidacyIds), policy),
         );
+        const declared = yield* repo.listDeclaredTotals(constituencyId);
+        const declaredBy = (candidacyId: string) => {
+          const totals = declared.get(candidacyId);
+          return totals === undefined ? null : toDeclaredTotals(totals);
+        };
         return {
           election: toElection(election),
           constituency: toConstituency(constituency),
@@ -374,6 +392,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             isWinner: row.isWinner,
             source: toSourceRef(row.source),
             photo: toPhotoOrNull(shown[index]),
+            declared: declaredBy(row.candidacyId),
           })),
           notaVotes: constituency.notaVotes,
           totalVotes: total,
