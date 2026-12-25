@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { getPriority, setPriority } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const BUILD_TOOLS = "37.0.0";
@@ -20,6 +21,10 @@ if (keystore.startsWith(`${realpathSync(root)}/android/`)) {
 }
 required("ANDROID_KEYSTORE_PASSWORD");
 const alias = required("ANDROID_KEY_ALIAS");
+const workers = process.env["ANDROID_BUILD_WORKERS"] ?? "2";
+if (!/^[1-9][0-9]*$/.test(workers)) throw new Error("ANDROID_BUILD_WORKERS must be a whole number");
+
+setPriority(Math.max(getPriority(), 10));
 
 const run = (cwd: string, command: string, args: readonly string[], env = {}) => {
   const { status } = spawnSync(command, args, {
@@ -44,6 +49,8 @@ run(
   "./gradlew",
   [
     ":app:assembleRelease",
+    "--no-daemon",
+    `--max-workers=${workers}`,
     `-PreactNativeArchitectures=${process.env["ANDROID_ARCHITECTURES"] ?? "armeabi-v7a,arm64-v8a"}`,
   ],
   { NODE_ENV: "production" },
