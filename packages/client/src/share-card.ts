@@ -46,7 +46,7 @@ export interface ShareCard {
   readonly appName: string;
 }
 
-export type SeatMember = Pick<LokSabhaSeat, "mp" | "check">;
+export type SeatMember = Pick<LokSabhaSeat, "mp" | "check" | "unpublishedByeElection">;
 
 const seatNotices = (
   { election, laterByeElections, vacancy }: ConstituencyResult,
@@ -66,6 +66,13 @@ const seatNotices = (
       text:
         election.house === "lok_sabha" ? L.replacedByLokSabhaByeElection : L.replacedByByeElection,
       source: null,
+    });
+  }
+  const unpublished = member?.unpublishedByeElection ?? null;
+  if (unpublished !== null) {
+    notices.push({
+      text: L.unpublishedByeElection(unpublished.member),
+      source: L.parliamentMemberList,
     });
   }
   const mp = member?.mp ?? null;
