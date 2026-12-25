@@ -6,3 +6,4 @@ export * from "./i18n.ts";
 export * from "./report-payload.ts";
 export * from "./rpc-client.ts";
 export * from "./share-card.ts";
+export * from "./vote-share-change.ts";

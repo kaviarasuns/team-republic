@@ -255,6 +255,38 @@ export const ElectionMap = Schema.Struct({
 });
 export type ElectionMap = typeof ElectionMap.Type;
 
+export const PartySeatResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("contested"),
+    votes: Schema.Number,
+    voteShare: Schema.Number,
+  }),
+  Schema.Struct({ status: Schema.Literal("not_contested") }),
+  Schema.Struct({ status: Schema.Literal("no_result") }),
+]);
+export type PartySeatResult = typeof PartySeatResult.Type;
+
+export const SeatVoteShareChange = Schema.Struct({
+  constituency: ConstituencySummary,
+  current: PartySeatResult,
+  previous: PartySeatResult,
+  change: Schema.NullOr(Schema.Number),
+});
+export type SeatVoteShareChange = typeof SeatVoteShareChange.Type;
+
+export const VoteShareChange = Schema.Struct({
+  election: Election,
+  comparison: Schema.NullOr(
+    Schema.Struct({
+      previousElection: Election,
+      party: Party,
+      parties: Schema.Array(Party),
+      seats: Schema.Array(SeatVoteShareChange),
+    }),
+  ),
+});
+export type VoteShareChange = typeof VoteShareChange.Type;
+
 export const CriminalCase = Schema.Struct({
   description: Schema.String,
   status: Schema.Literals(["pending", "convicted"]),

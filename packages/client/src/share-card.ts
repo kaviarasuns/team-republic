@@ -14,7 +14,7 @@ import {
   partyText,
 } from "./i18n.ts";
 
-const LAST_RANK_SHOWN = 4;
+const CANDIDATES_SHOWN = 4;
 
 export interface ShareCardRow {
   readonly rank: string;
@@ -90,9 +90,9 @@ export const buildShareCard = (
   const L = labels[locale];
   const { election, constituency, candidates, margin, source } = result;
   const text = (name: LocalizedName) => localizedName(name, locale) ?? L.nameNotInSource;
-  const rows = candidates
-    .filter((row) => row.rank <= LAST_RANK_SHOWN)
-    .sort((a, b) => a.rank - b.rank);
+  const byRank = [...candidates].sort((a, b) => a.rank - b.rank);
+  const fewestVotesShown = byRank[CANDIDATES_SHOWN - 1]?.totalVotes ?? 0;
+  const rows = byRank.filter((row) => row.totalVotes >= fewestVotesShown);
   return {
     election: L.electionTitle[election.house][election.kind](election.year),
     seatNumber: formatNumber(constituency.number, locale),

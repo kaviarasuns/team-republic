@@ -1,10 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  changeColor,
+  changeLegend,
+  type ComparedYears,
   electionMapAtom,
   electionsAtom,
   featuredParties,
   formatNumber,
   formatPercent,
+  hasEarlierMapElection,
   isOnMap,
   labels,
   type LegendRow,
@@ -17,32 +21,58 @@ import {
   OTHER_COLOR,
   partyColor,
   partyLegend,
+  voteShareChangeAtom,
   winnerPartyLabel,
 } from "@team-republic/client";
-import type { ConstituencyOutcome, ElectionId } from "@team-republic/contracts";
+import type {
+  ConstituencyOutcome,
+  ConstituencySummary,
+  ElectionId,
+  PartyId,
+} from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import * as Atom from "effect/reactivity/Atom";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ElectionMap, type SeatHover } from "../components/election-map.tsx";
 import { VacantTag } from "../components/vacant-tag.tsx";
+import {
+  BiggestChanges,
+  type Comparison,
+  ComparisonNote,
+  PartyPicker,
+  SeatChangeCard,
+  SeatChangeSummary,
+} from "../components/vote-share-change.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { BOUNDARIES_CREDIT, loadBoundaries, type SeatCollection } from "../lib/boundaries.ts";
 import { useLocale } from "../lib/locale.tsx";
 import { displayName } from "../lib/names.ts";
 
+type WebMapLayer = MapLayer | "change";
+
 export interface MapSearch {
   readonly election?: ElectionId | undefined;
-  readonly layer?: MapLayer | undefined;
+  readonly layer?: WebMapLayer | undefined;
+  readonly party?: PartyId | undefined;
   readonly seat?: number | undefined;
 }
 
 export const Route = createFileRoute("/map")({
   validateSearch: (search: Record<string, unknown>): MapSearch => {
-    const result: { election?: ElectionId; layer?: MapLayer; seat?: number } = {};
+    const result: {
+      election?: ElectionId;
+      layer?: WebMapLayer;
+      party?: PartyId;
+      seat?: number;
+    } = {};
     if (typeof search.election === "string" && search.election !== "") {
       result.election = search.election as ElectionId;
     }
-    if (search.layer === "margin") result.layer = "margin";
+    if (search.layer === "margin" || search.layer === "change") result.layer = search.layer;
+    if (typeof search.party === "string" && search.party !== "") {
+      result.party = search.party as PartyId;
+    }
     const seat = Number(search.seat);
     if (Number.isInteger(seat) && seat > 0) result.seat = seat;
     return result;
@@ -52,11 +82,12 @@ export const Route = createFileRoute("/map")({
 
 const ECI_CREDIT = "Election Commission of India";
 
+const noChangeAtom = Atom.make(AsyncResult.initial());
+
 function MapPage() {
   const { locale } = useLocale();
   const L = labels[locale];
   const search = Route.useSearch();
-  const layer: MapLayer = search.layer ?? "party";
   const navigate = useNavigate({ from: Route.fullPath });
   const update = (next: Partial<MapSearch>, replace = false) =>
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace });
@@ -65,6 +96,41 @@ function MapPage() {
   const result = useAtomValue(mapAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
   const onMap = data !== null && isOnMap(data.election);
+
+  const elections = useAtomValue(electionsAtom);
+  const isFirstOnMap =
+    onMap &&
+    AsyncResult.isSuccess(elections) &&
+    !hasEarlierMapElection(elections.value.elections, data.election);
+  const canCompare = onMap && !isFirstOnMap;
+  const requested = search.layer ?? "party";
+  const layer: WebMapLayer = requested === "change" && !canCompare ? "party" : requested;
+  const comparedElection = layer === "change" ? data?.election.id : undefined;
+  const changeAtom = useMemo(
+    () =>
+      comparedElection === undefined
+        ? noChangeAtom
+        : voteShareChangeAtom(comparedElection, search.party),
+    [comparedElection, search.party],
+  );
+  const changeResult = useAtomValue(changeAtom);
+  const comparison = AsyncResult.isSuccess(changeResult) ? changeResult.value.comparison : null;
+  const [picker, setPicker] = useState<{ election: ElectionId; comparison: Comparison } | null>(
+    null,
+  );
+  if (comparison !== null && comparedElection !== undefined && picker?.comparison !== comparison) {
+    setPicker({ election: comparedElection, comparison });
+  }
+  const choices =
+    picker !== null && picker.election === comparedElection ? picker.comparison : null;
+  const chosenParty =
+    choices?.parties.find((party) => party.id === search.party) ??
+    comparison?.party ??
+    choices?.party;
+  const years: ComparedYears = {
+    current: data?.election.year ?? 0,
+    previous: comparison?.previousElection.year ?? 0,
+  };
 
   const [boundaries, setBoundaries] = useState<SeatCollection | null>(null);
   const [boundaryError, setBoundaryError] = useState(false);
@@ -92,15 +158,26 @@ function MapPage() {
   const fills = useMemo(() => {
     const colors = new Map<number, string>();
     if (!onMap) return colors;
+    if (layer === "change") {
+      for (const seat of comparison?.seats ?? []) {
+        colors.set(seat.constituency.number, changeColor(seat));
+      }
+      return colors;
+    }
     for (const [ac, outcome] of byAc) {
       colors.set(ac, layer === "party" ? partyColor(outcome, featured) : marginColor(outcome));
     }
     return colors;
-  }, [byAc, featured, layer, onMap]);
+  }, [byAc, comparison, featured, layer, onMap]);
 
   const [hover, setHover] = useState<SeatHover | null>(null);
   const [focus, setFocus] = useState<{ ac: number } | null>(null);
-  const selected = search.seat !== undefined && byAc.has(search.seat) ? search.seat : null;
+  const changeByAc = useMemo(
+    () => new Map((comparison?.seats ?? []).map((seat) => [seat.constituency.number, seat])),
+    [comparison],
+  );
+  const isKnownSeat = (ac: number) => byAc.has(ac) || (layer === "change" && changeByAc.has(ac));
+  const selected = search.seat !== undefined && isKnownSeat(search.seat) ? search.seat : null;
   const selectedOutcome = selected === null ? null : (byAc.get(selected) ?? null);
   const selectSeat = (ac: number | null, zoom = false) => {
     update({ seat: ac ?? undefined }, true);
@@ -108,6 +185,7 @@ function MapPage() {
   };
 
   const hovered = hover === null ? null : (byAc.get(hover.ac) ?? null);
+  const hoveredChange = hover === null ? undefined : changeByAc.get(hover.ac);
 
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
@@ -132,8 +210,21 @@ function MapPage() {
             label={L.map}
           />
         )}
-        {hover !== null && hovered !== null ? (
-          <SeatTooltip outcome={hovered} hover={hover} locale={locale} />
+        {layer === "change" ? (
+          hover !== null && comparison !== null && hoveredChange !== undefined ? (
+            <SeatTooltip constituency={hoveredChange.constituency} hover={hover} locale={locale}>
+              <SeatChangeSummary
+                seat={hoveredChange}
+                party={comparison.party}
+                years={years}
+                locale={locale}
+              />
+            </SeatTooltip>
+          ) : null
+        ) : hover !== null && hovered !== null ? (
+          <SeatTooltip constituency={hovered.constituency} hover={hover} locale={locale}>
+            <OutcomeSummary outcome={hovered} locale={locale} />
+          </SeatTooltip>
         ) : null}
         {data !== null && !onMap ? (
           <p className="absolute inset-x-4 top-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 text-sm text-neutral-700 shadow-sm">
@@ -160,20 +251,70 @@ function MapPage() {
               <LayerSwitch
                 layer={layer}
                 onChange={(next) => update({ layer: next })}
+                canCompare={canCompare}
+                firstYear={isFirstOnMap ? value.election.year : null}
                 locale={locale}
               />
-              <SeatCard outcome={selectedOutcome} locale={locale} />
-              <Legend
-                rows={
-                  layer === "party"
-                    ? partyLegend(value.constituencies, featured, locale)
-                    : marginLegend(value.constituencies, locale)
-                }
-                layer={layer}
-                locale={locale}
-              />
+              {layer === "change" && choices !== null && chosenParty !== undefined ? (
+                <PartyPicker
+                  parties={choices.parties}
+                  selected={chosenParty.id}
+                  onChange={(party) => update({ party })}
+                  locale={locale}
+                />
+              ) : null}
+              {layer === "change" ? (
+                <AsyncResultView
+                  result={changeResult}
+                  locale={locale}
+                  onSuccess={() =>
+                    comparison === null ? null : (
+                      <>
+                        <ComparisonNote comparison={comparison} years={years} locale={locale} />
+                        <SeatChangeCard
+                          seat={selected === null ? null : (changeByAc.get(selected) ?? null)}
+                          party={comparison.party}
+                          years={years}
+                          locale={locale}
+                        />
+                        <Legend
+                          rows={changeLegend(comparison.seats, years, locale)}
+                          title={L.changeLegendTitle}
+                          countTitle={L.seats}
+                          locale={locale}
+                        />
+                        <BiggestChanges comparison={comparison} years={years} locale={locale} />
+                      </>
+                    )
+                  }
+                />
+              ) : (
+                <>
+                  <SeatCard outcome={selectedOutcome} locale={locale} />
+                  <Legend
+                    rows={
+                      layer === "party"
+                        ? partyLegend(value.constituencies, featured, locale)
+                        : marginLegend(value.constituencies, locale)
+                    }
+                    title={layer === "party" ? L.layerParty : L.layerMargin}
+                    countTitle={L.seatsWon}
+                    note={
+                      layer === "party" ? (
+                        <p className="mt-2 flex items-center gap-2 text-xs text-neutral-600">
+                          <Swatch color={OTHER_COLOR} />
+                          {L.otherParties}
+                        </p>
+                      ) : null
+                    }
+                    locale={locale}
+                  />
+                </>
+              )}
               <SeatSearch
-                outcomes={value.constituencies}
+                constituencies={(comparison?.seats ?? value.constituencies).map(
+                  (item) => item.constituency,
+                )}
                 onPick={(ac) => selectSeat(ac, true)}
                 locale={locale}
               />
@@ -233,17 +374,29 @@ function YearBar({
 function LayerSwitch({
   layer,
   onChange,
+  canCompare,
+  firstYear,
   locale,
 }: {
-  layer: MapLayer;
-  onChange: (layer: MapLayer) => void;
+  layer: WebMapLayer;
+  onChange: (layer: WebMapLayer) => void;
+  canCompare: boolean;
+  firstYear: number | null;
   locale: Locale;
 }) {
   const L = labels[locale];
-  const options: ReadonlyArray<{ value: MapLayer; label: string }> = [
-    { value: "party", label: L.layerParty },
-    { value: "margin", label: L.layerMargin },
+  const reasonId = useId();
+  const options: ReadonlyArray<{ value: WebMapLayer; label: string; isDisabled: boolean }> = [
+    { value: "party", label: L.layerParty, isDisabled: false },
+    { value: "margin", label: L.layerMargin, isDisabled: false },
+    { value: "change", label: L.layerChange, isDisabled: !canCompare },
   ];
+  const optionStyle = (option: (typeof options)[number]) => {
+    if (option.isDisabled) return "cursor-not-allowed text-neutral-500";
+    return layer === option.value
+      ? "cursor-pointer bg-white font-medium text-neutral-900 shadow-sm"
+      : "cursor-pointer text-neutral-700 hover:text-neutral-900";
+  };
   return (
     <fieldset className="mb-5">
       <legend className="mb-2 text-sm font-medium text-neutral-700">{L.colourBy}</legend>
@@ -251,11 +404,7 @@ function LayerSwitch({
         {options.map((option) => (
           <label
             key={option.value}
-            className={
-              layer === option.value
-                ? "cursor-pointer rounded-md bg-white px-3 py-2 text-center text-sm font-medium text-neutral-900 shadow-sm"
-                : "cursor-pointer rounded-md px-3 py-2 text-center text-sm text-neutral-700 hover:text-neutral-900"
-            }
+            className={`rounded-md px-3 py-2 text-center text-sm last:col-span-2 has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${optionStyle(option)}`}
           >
             <input
               type="radio"
@@ -263,12 +412,19 @@ function LayerSwitch({
               value={option.value}
               checked={layer === option.value}
               onChange={() => onChange(option.value)}
+              disabled={option.isDisabled}
+              aria-describedby={option.isDisabled && firstYear !== null ? reasonId : undefined}
               className="sr-only"
             />
             {option.label}
           </label>
         ))}
       </div>
+      {firstYear === null ? null : (
+        <p id={reasonId} className="mt-2 text-xs text-neutral-600">
+          {L.changeUnavailable(firstYear)}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -285,19 +441,22 @@ function Swatch({ color }: { color: string }) {
 
 function Legend({
   rows,
-  layer,
+  title,
+  countTitle,
+  note = null,
   locale,
 }: {
   rows: ReadonlyArray<LegendRow>;
-  layer: MapLayer;
+  title: string;
+  countTitle: string;
+  note?: ReactNode;
   locale: Locale;
 }) {
-  const L = labels[locale];
   return (
     <section className="mb-5">
       <h2 className="mb-2 flex justify-between text-sm font-medium text-neutral-700">
-        <span>{layer === "party" ? L.layerParty : L.layerMargin}</span>
-        <span>{L.seatsWon}</span>
+        <span>{title}</span>
+        <span>{countTitle}</span>
       </h2>
       <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
         {rows.map((row) => (
@@ -312,12 +471,7 @@ function Legend({
           </li>
         ))}
       </ul>
-      {layer === "party" ? (
-        <p className="mt-2 flex items-center gap-2 text-xs text-neutral-600">
-          <Swatch color={OTHER_COLOR} />
-          {L.otherParties}
-        </p>
-      ) : null}
+      {note}
     </section>
   );
 }
@@ -380,11 +534,11 @@ function SeatCard({ outcome, locale }: { outcome: ConstituencyOutcome | null; lo
 }
 
 function SeatSearch({
-  outcomes,
+  constituencies,
   onPick,
   locale,
 }: {
-  outcomes: ReadonlyArray<ConstituencyOutcome>;
+  constituencies: ReadonlyArray<ConstituencySummary>;
   onPick: (ac: number) => void;
   locale: Locale;
 }) {
@@ -396,8 +550,8 @@ function SeatSearch({
   const matches =
     normalized === ""
       ? []
-      : outcomes
-          .filter(({ constituency }) => {
+      : constituencies
+          .filter((constituency) => {
             const name = localizedName(constituency.name, locale)?.toLowerCase() ?? "";
             const en = constituency.name.en?.toLowerCase() ?? "";
             return (
@@ -430,7 +584,7 @@ function SeatSearch({
           </p>
         ) : (
           <ul className="mt-2 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
-            {matches.map(({ constituency }) => (
+            {matches.map((constituency) => (
               <li key={constituency.id}>
                 <button
                   type="button"
@@ -456,30 +610,38 @@ function SeatSearch({
 }
 
 function SeatTooltip({
-  outcome,
+  constituency,
   hover,
   locale,
+  children,
 }: {
-  outcome: ConstituencyOutcome;
+  constituency: ConstituencySummary;
   hover: SeatHover;
   locale: Locale;
+  children: ReactNode;
 }) {
-  const L = labels[locale];
   return (
     <div
       className="pointer-events-none absolute z-10 hidden max-w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm shadow-md [@media(hover:hover)]:block"
       style={{ left: hover.x, top: hover.y - 12 }}
     >
       <p className="font-medium text-neutral-900">
-        {formatNumber(outcome.constituency.number, locale)} ·{" "}
-        {displayName(outcome.constituency.name, locale)}
+        {formatNumber(constituency.number, locale)} · {displayName(constituency.name, locale)}
       </p>
+      {children}
+    </div>
+  );
+}
+
+function OutcomeSummary({ outcome, locale }: { outcome: ConstituencyOutcome; locale: Locale }) {
+  return (
+    <>
       <p className="text-neutral-700">{winnerPartyLabel(outcome, locale)}</p>
       {outcome.marginShare !== null ? (
         <p className="tabular-nums text-neutral-600">
-          {L.margin}: {marginPercent(outcome, locale)}
+          {labels[locale].margin}: {marginPercent(outcome, locale)}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

@@ -165,6 +165,19 @@ describe("buildShareCard", () => {
     expect(card.shown).toBe("Top 5 of 6 candidates");
   });
 
+  it("keeps a tied candidate whom ECI ranked fifth", () => {
+    const tied = [
+      row(1),
+      row(2),
+      row(3),
+      row(4),
+      row(5, { totalVotes: row(4).totalVotes }),
+      row(6),
+    ];
+    const card = buildShareCard(result({ candidates: tied }), "en");
+    expect(card.rows.map((entry) => entry.rank)).toEqual(["1", "2", "3", "4", "5"]);
+  });
+
   it("does not say top when everyone is shown, and copes without a party or a margin", () => {
     const card = buildShareCard(
       result({ candidates: [row(1, { party: null })], margin: null }),
