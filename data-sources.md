@@ -50,6 +50,7 @@
 - elections.tn.gov.in timed out from our server, but WebFetch worked. Expect geo/IP flakiness.
 
 - AC-wise electors (roll of 06/01/2025), all 234 ACs under today's 38 districts, in English https://elections.tn.gov.in/ACwise_Gendercount_06012025.aspx and Tamil https://elections.tn.gov.in/ta/ACwise_Gendercount_06012025.aspx. `districts:tn` stores only each AC's number, name, reservation and district from it (ADR 0013). No terms or copyright notice on the page.
+- PC-wise electors (roll of 26/03/2019), all 39 Lok Sabha constituencies with their Assembly constituencies, in English https://elections.tn.gov.in/PCWiseElectorate_26032019.aspx and Tamil https://elections.tn.gov.in/ta/PCWiseElectorate_26032019.aspx. `lok-sabha-names:tn` stores only each one's number, name and reservation (ADR 0014). Checked 25 Dec 2026. The office's other Tamil lists of the seats have no figures to check and spell a few names differently.
 
 ### 4. ECI Affidavit portal
 - Part of ENCORE. Lists nominations (Applied / Accepted / Rejected / Withdrawn / Contesting) with a candidate profile, photo and the affidavit filed with the RO, which "can be viewed and downloaded by any citizen". Launched 10 March 2019. Pre-2019 affidavits: https://old.eci.gov.in/candidate-political-parties/link-to-candidate-affidavits/. Source: https://www.eci.gov.in/affidavit-portal

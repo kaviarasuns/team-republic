@@ -24,7 +24,8 @@
     "affidavits:details": "node --env-file-if-exists=../../.env src/affidavits/load-details.ts",
     "affidavits:desk": "node --env-file-if-exists=../../.env src/affidavits/desk.ts",
     "symbols:eci": "node src/symbols/import-eci.ts",
-    "districts:tn": "node --env-file-if-exists=../../.env src/districts/import-ceo.ts"
+    "districts:tn": "node --env-file-if-exists=../../.env src/districts/import-ceo.ts",
+    "lok-sabha-names:tn": "node --env-file-if-exists=../../.env src/districts/import-lok-sabha-seats.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1155.0",

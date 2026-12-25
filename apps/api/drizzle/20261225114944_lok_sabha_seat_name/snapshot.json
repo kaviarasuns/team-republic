@@ -1,0 +1,285 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "111d9710-db1d-4aa2-b860-73676857a0a5",
+  "prevIds": [
+    "c8fb749b-4277-4d43-a033-886858453bc8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "lok_sabha_seat_name"
+      ],
+      "writes": [
+        "s|tbl|public.lok_sabha_seat_name",
+        "n|tbl|public.lok_sabha_seat_name",
+        "e|tbl|public.lok_sabha_seat_name",
+        "n|rel|public.lok_sabha_seat_name",
+        "n|type|public.lok_sabha_seat_name",
+        "n|rel|public.lok_sabha_seat_name_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lok_sabha_seat_name"
+      ],
+      "writes": [
+        "s|fk|public.lok_sabha_seat_name.lok_sabha_seat_name_o3gGCOG6UiFK_fkey",
+        "n|fk|public.lok_sabha_seat_name.lok_sabha_seat_name_o3gGCOG6UiFK_fkey",
+        "e|fk|public.lok_sabha_seat_name.lok_sabha_seat_name_o3gGCOG6UiFK_fkey",
+        "n|con|public.lok_sabha_seat_name.lok_sabha_seat_name_o3gGCOG6UiFK_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lok_sabha_seat_name",
+        "n|sch|public",
+        "n|tbl|public.source_document",
+        "n|sch|public",
+        "n|col|public.lok_sabha_seat_name.source_document_en_id",
+        "n|col|public.source_document.id",
+        "e|uniqueness|public.source_document.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lok_sabha_seat_name"
+      ],
+      "writes": [
+        "s|fk|public.lok_sabha_seat_name.lok_sabha_seat_name_z4XTnKR5TsbM_fkey",
+        "n|fk|public.lok_sabha_seat_name.lok_sabha_seat_name_z4XTnKR5TsbM_fkey",
+        "e|fk|public.lok_sabha_seat_name.lok_sabha_seat_name_z4XTnKR5TsbM_fkey",
+        "n|con|public.lok_sabha_seat_name.lok_sabha_seat_name_z4XTnKR5TsbM_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lok_sabha_seat_name",
+        "n|sch|public",
+        "n|tbl|public.source_document",
+        "n|sch|public",
+        "n|col|public.lok_sabha_seat_name.source_document_ta_id",
+        "n|col|public.source_document.id",
+        "e|uniqueness|public.source_document.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "lok_sabha_seat_name",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "state_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "from_election_year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "name_en",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "name_ta",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "reservation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "source_document_en_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "source_document_ta_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "lok_sabha_seat_name_o3gGCOG6UiFK_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_document_en_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "source_document",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "lok_sabha_seat_name_z4XTnKR5TsbM_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "source_document_ta_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "source_document",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lok_sabha_seat_name",
+        "name": "lok_sabha_seat_name_pkey",
+        "columns": [
+          "state_code",
+          "number"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

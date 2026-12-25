@@ -152,6 +152,7 @@ const constituencyColumns = {
   districtEn: t.constituency.districtEn,
   districtTa: t.constituency.districtTa,
   currentNameTa: t.acDistrict.acNameTa,
+  lokSabhaNameTa: t.lokSabhaSeatName.nameTa,
   currentDistrictEn: t.acDistrict.districtEn,
   currentDistrictTa: t.acDistrict.districtTa,
   notaVotes: t.constituency.notaVotes,
@@ -173,7 +174,7 @@ const toConstituencyRow = (r: ConstituencySelect): ConstituencyRow => ({
   electionId: r.electionId!,
   number: r.number!,
   nameEn: r.nameEn,
-  nameTa: r.nameTa ?? (r.currentNameTa && tamilSeatName(r.currentNameTa)),
+  nameTa: r.nameTa ?? r.lokSabhaNameTa ?? (r.currentNameTa && tamilSeatName(r.currentNameTa)),
   reservation: r.reservation,
   ...(r.currentDistrictEn === null
     ? { districtEn: r.districtEn, districtTa: r.districtTa }
@@ -195,6 +196,13 @@ const currentDistrict = and(
   eq(t.acDistrict.stateCode, t.election.stateCode),
   eq(t.acDistrict.acNumber, t.constituency.number),
   gte(t.election.year, t.acDistrict.fromElectionYear),
+);
+
+const lokSabhaSeat = and(
+  eq(t.election.house, "lok_sabha"),
+  eq(t.lokSabhaSeatName.stateCode, t.election.stateCode),
+  eq(t.lokSabhaSeatName.number, t.constituency.number),
+  gte(t.election.year, t.lokSabhaSeatName.fromElectionYear),
 );
 
 const isUuid = (value: string) =>
@@ -220,7 +228,8 @@ export const ElectionRepositoryDrizzle = Layer.effect(
         .from(t.constituency)
         .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
         .innerJoin(t.election, eq(t.election.id, t.constituency.electionId))
-        .leftJoin(t.acDistrict, currentDistrict);
+        .leftJoin(t.acDistrict, currentDistrict)
+        .leftJoin(t.lokSabhaSeatName, lokSabhaSeat);
 
     return ElectionRepository.of({
       listElections: run(
@@ -267,6 +276,7 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             .innerJoin(t.constituency, eq(t.constituency.electionId, t.election.id))
             .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
             .leftJoin(t.acDistrict, currentDistrict)
+            .leftJoin(t.lokSabhaSeatName, lokSabhaSeat)
             .where(
               and(
                 eq(t.election.kind, "bye"),
