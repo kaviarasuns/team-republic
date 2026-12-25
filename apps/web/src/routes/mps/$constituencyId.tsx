@@ -59,7 +59,7 @@ function LokSabhaSeatPage() {
             )}
             <CheckedNote check={data.check} locale={locale} />
             <Segments segments={data.segments} locale={locale} />
-            <ConstituencyResultBody data={data.result} locale={locale} />
+            <ConstituencyResultBody data={data.result} member={data} locale={locale} />
             <OtherElections elections={data.otherElections} locale={locale} />
             <p className="mt-6">
               <Link
