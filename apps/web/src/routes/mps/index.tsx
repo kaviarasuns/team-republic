@@ -14,14 +14,14 @@ import type {
   ElectionId,
   ElectionMap,
   LocalizedName,
+  LokSabhaElectionList,
   MpList,
   MpSeat,
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useState } from "react";
 import { CheckedNote, mpName } from "../../components/mp.tsx";
-import { LokSabhaYearPicker } from "../../components/year-picker.tsx";
+import { ElectionSelect } from "../../components/year-picker.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
@@ -103,26 +103,41 @@ const seatsByParty = (rows: ReadonlyArray<SeatRow>): ReadonlyArray<readonly [str
 function MpsPage() {
   const { locale } = useLocale();
   const L = labels[locale];
-  const { election } = Route.useSearch();
+  const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const elections = useAtomValue(lokSabhaElectionsAtom);
-  const current = AsyncResult.isSuccess(elections) ? elections.value.elections[0]?.id : undefined;
-  const past = election === undefined || election === current ? null : election;
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.mps}</h1>
-        <LokSabhaYearPicker
-          className=""
-          selected={election ?? null}
-          onSelect={(id) =>
-            void navigate({ search: id === current ? {} : { election: id }, replace: true })
-          }
-          locale={locale}
-        />
-      </div>
-      {past === null ? <SittingMps locale={locale} /> : <PastWinners id={past} locale={locale} />}
-    </div>
+    <AsyncResultView
+      result={useAtomValue(lokSabhaElectionsAtom)}
+      locale={locale}
+      onSuccess={({ elections, currentElectionId }: LokSabhaElectionList) => {
+        const asked = elections.find((election) => election.id === search.election)?.id;
+        const shown = asked ?? currentElectionId ?? elections[0]?.id ?? null;
+        return (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.mps}</h1>
+              <ElectionSelect
+                className=""
+                label={L.lokSabhaYear}
+                elections={elections}
+                selected={shown}
+                onSelect={(id) =>
+                  void navigate({
+                    search: id === currentElectionId ? {} : { election: id },
+                    replace: true,
+                  })
+                }
+              />
+            </div>
+            {shown === null || shown === currentElectionId ? (
+              <SittingMps locale={locale} />
+            ) : (
+              <PastWinners id={shown} locale={locale} />
+            )}
+          </>
+        );
+      }}
+    />
   );
 }
 

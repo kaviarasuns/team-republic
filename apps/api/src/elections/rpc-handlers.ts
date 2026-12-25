@@ -505,9 +505,16 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
       GetConstituencyResult: ({ constituencyId }) => constituencyResult(constituencyId),
 
       ListLokSabhaElections: () =>
-        repo.listLokSabhaElections.pipe(
-          Effect.map((rows) => ({ elections: rows.map(toElection) })),
-        ),
+        Effect.gen(function* () {
+          const [elections, current] = yield* Effect.all([
+            repo.listLokSabhaElections,
+            repo.lokSabhaElection,
+          ]);
+          return {
+            elections: elections.map(toElection),
+            currentElectionId: current === null ? null : (current.id as ElectionId),
+          };
+        }),
 
       ListMps: () =>
         Effect.gen(function* () {
@@ -548,7 +555,8 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           if (constituency === null || election?.house !== "lok_sabha") {
             return yield* new ConstituencyNotFound({ constituencyId });
           }
-          const isCurrent = (yield* repo.lokSabhaElection)?.id === election.id;
+          const currentId = (yield* repo.lokSabhaElection)?.id;
+          const isCurrent = currentId === election.id;
           const { from, to } = yearsOnTheSameMap(election.year);
           const winners = yield* repo.listLokSabhaWinners(constituency.number, from, to);
           const [result, candidacies, members, segments, current] = yield* Effect.all([
@@ -569,6 +577,10 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   members,
                 )
               : null,
+            todaysSeatId:
+              (winners.find((seat) => seat.election.id === currentId)?.constituencyId as
+                | ConstituencyId
+                | undefined) ?? null,
             otherElections: winners
               .filter((seat) => seat.election.id !== election.id)
               .map((seat) => ({

@@ -232,7 +232,7 @@ export const assembleLokSabha = (
       const valid = sum(candidates.map((line) => line.total));
       if (seat.validVotes !== null) same(where, "valid votes", valid, seat.validVotes);
       const polled = valid + (nota?.total ?? 0);
-      if (polled > (seat.polledVotes ?? seat.electors)) {
+      if (polled > Math.min(seat.polledVotes ?? seat.electors, seat.electors)) {
         ingestFail(`${where}: ${polled} votes counted, more than were polled or could vote`);
       }
       const ranks = competitionRanks(

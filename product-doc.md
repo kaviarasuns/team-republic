@@ -134,7 +134,7 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 ## Open questions
 1. Who is the primary user?
 2. What's the one job they hire this app for?
-7. Should Lok Sabha Tamil Nadu results be V2 or later? **Resolved: the 39 sitting MPs and the 2024 result are on the website (see 2026-12-24 decision); the rest is later.**
+7. Should Lok Sabha Tamil Nadu results be V2 or later? **Resolved: the 39 sitting MPs and the results since 1967 are on the website (see 2026-12-24 decision); the rest is later.**
 6. How to show criminal cases (strictly as declared vs plain count on cards)? User is thinking about it.
 3. Free/non-commercial or commercial? Decides whether MyNeta/TCPD data can be used.
 4. Seek written permission from ADR and TCPD? (not contacted yet)

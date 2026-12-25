@@ -157,6 +157,15 @@ describe("read2009Reports", () => {
   it("stops when an Assembly total does not match its rows", () => {
     expect(() => read2009Reports(pages2009("81"), STATE)).toThrow(/votes in AC 7/);
   });
+
+  it("stops when an Assembly constituency has no total", () => {
+    const pages = pages2009();
+    const segments = pages.segments.map((page) => ({
+      ...page,
+      lines: page.lines.filter((line) => !line.cells[0]?.text.startsWith("Total Valid")),
+    }));
+    expect(() => read2009Reports({ ...pages, segments }, STATE)).toThrow(/AC 7 has no total/);
+  });
 });
 
 const election: OldLokSabhaElection = {

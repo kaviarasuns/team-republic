@@ -265,10 +265,14 @@ const readSegments = (lines: readonly Located[], state: string) => {
   let inPostalList = false;
   let seat: { number: number } | null = null;
   let ac: { number: number; name: string; heading: Located; count: number } | null = null;
+  const leaveAc = () => {
+    if (ac !== null) ingestFail(`${at(ac.heading)}: AC ${ac.number} has no total of valid votes`);
+  };
   for (const line of lines) {
     const where = at(line);
     const stateLine = STATE_LINE.exec(line.text);
     if (stateLine !== null) {
+      leaveAc();
       inState = stateLine[1] === state;
       seat = null;
       ac = null;
@@ -277,6 +281,7 @@ const readSegments = (lines: readonly Located[], state: string) => {
     if (!inState || SEGMENT_NOTHING.test(line.text)) continue;
     const seatLine = SEAT_LINE.exec(line.text);
     if (seatLine !== null) {
+      leaveAc();
       seat = { number: parseCount(seatLine[1] ?? "", where) };
       const name = seatLine[2] ?? "";
       if ((seats.get(seat.number) ?? name) !== name) ingestFail(`${where}: PC has two names`);
@@ -286,6 +291,7 @@ const readSegments = (lines: readonly Located[], state: string) => {
     }
     const acLine = AC_LINE.exec(line.text);
     if (acLine !== null) {
+      leaveAc();
       inPostalList = false;
       ac = {
         number: parseCount(acLine[1] ?? "", where),
@@ -296,6 +302,7 @@ const readSegments = (lines: readonly Located[], state: string) => {
       continue;
     }
     if (line.text === POSTAL_LIST) {
+      leaveAc();
       inPostalList = true;
       ac = null;
       continue;
@@ -336,6 +343,7 @@ const readSegments = (lines: readonly Located[], state: string) => {
       votes: parseCount(single(cells.votes, "votes", where), where),
     });
   }
+  leaveAc();
   return {
     seats,
     lines: segments.map(({ nameParts, partyParts, ...line }) => {

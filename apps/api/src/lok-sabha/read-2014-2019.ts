@@ -132,14 +132,26 @@ export const read2014To2019Reports = (
     winnerRows.map((line) => [nameKey(textAt(line, 2, "constituency")), textAt(line, 4, "type")]),
   );
 
+  const winnerMisprints = new Set<number>();
   const winnerParty = (seat: string, printed: string): string => {
-    const misprint = winnerParties.find((entry) => entry.seat === seat);
-    if (misprint === undefined) return abbreviationOf(printed);
-    if (misprint.printed !== printed) {
-      ingestFail(`Successful Candidates: ${seat} is listed as a misprint, but prints ${printed}`);
-    }
-    return misprint.party;
+    const misprint = winnerParties.findIndex(
+      (entry) => entry.seat === seat && entry.printed === printed,
+    );
+    if (misprint === -1) return abbreviationOf(printed);
+    winnerMisprints.add(misprint);
+    return winnerParties[misprint]?.party ?? printed;
   };
+  const winners = winnerRows.map((line) => ({
+    seat: textAt(line, 2, "constituency"),
+    winner: textAt(line, 3, "winner"),
+    party: winnerParty(textAt(line, 2, "constituency"), textAt(line, 6, "party")),
+    votes: null,
+    runnerUpVotes: null,
+    margin: countAt(line, 8, "margin"),
+  }));
+  if (winnerMisprints.size !== winnerParties.length) {
+    ingestFail("Successful Candidates: a listed misprint is not in the file");
+  }
 
   const misprints = new Set<number>();
   const seatNumbers = new Map<string, number>();
@@ -184,14 +196,7 @@ export const read2014To2019Reports = (
     parties,
     unlistedParties: [],
     seatsWithoutWinnerLine: [],
-    winners: winnerRows.map((line) => ({
-      seat: textAt(line, 2, "constituency"),
-      winner: textAt(line, 3, "winner"),
-      party: winnerParty(textAt(line, 2, "constituency"), textAt(line, 6, "party")),
-      votes: null,
-      runnerUpVotes: null,
-      margin: countAt(line, 8, "margin"),
-    })),
+    winners,
     seats: results.filter(isNotaLine).map((nota) => {
       const number = seatNumbers.get(nameKey(nota.seat));
       const reservation = reservations.get(nameKey(nota.seat)) ?? "";

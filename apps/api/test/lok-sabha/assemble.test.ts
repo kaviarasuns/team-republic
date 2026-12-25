@@ -161,6 +161,14 @@ describe("assembleLokSabha", () => {
         seats: r.seats.map((seat) => ({ ...seat, polledVotes: 10 })),
       }),
     ],
+    [
+      "more votes are counted than there are electors",
+      (r: LokSabhaReports) => ({
+        ...r,
+        seats: r.seats.map((seat) => ({ ...seat, electors: ACS })),
+        segments: r.segments.map((line) => ({ ...line, electors: 1 })),
+      }),
+    ],
     ["a seat is missing from the winners list", (r: LokSabhaReports) => ({ ...r, winners: [] })],
     [
       "a party is not in the parties list",

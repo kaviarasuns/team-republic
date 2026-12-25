@@ -72,6 +72,11 @@ describe("parseListing", () => {
     );
   });
 
+  it("rejects an old-site URL that is not https", () => {
+    const body = oldSiteBody([{ name: "a.xlsx", url: "http://example.test/a" }]);
+    expect(() => parseListing("old-site", body)).toThrow(/not https/);
+  });
+
   it("rejects a report-index URL that is not https", () => {
     expect(() =>
       parseListing(

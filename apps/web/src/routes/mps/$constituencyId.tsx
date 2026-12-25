@@ -81,14 +81,13 @@ function LokSabhaSeatPage() {
 function PastResultNote({ seat, locale }: { seat: LokSabhaSeat; locale: Locale }) {
   const L = labels[locale];
   const { year } = seat.result.election;
-  const latest = seat.otherElections[0];
   return (
     <p className="mt-4 text-sm text-neutral-700">
       {L.pastResultNote(year)}{" "}
-      {latest === undefined || latest.election.year < year ? null : (
+      {seat.todaysSeatId === null ? null : (
         <Link
           to="/mps/$constituencyId"
-          params={{ constituencyId: latest.constituencyId }}
+          params={{ constituencyId: seat.todaysSeatId }}
           className={textLink}
         >
           {L.seeCurrentMp}

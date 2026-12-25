@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { electionsAtom, labels, type Locale, lokSabhaElectionsAtom } from "@team-republic/client";
+import { electionsAtom, labels, type Locale } from "@team-republic/client";
 import type { Election, ElectionId } from "@team-republic/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useId } from "react";
@@ -8,34 +8,21 @@ interface PickerProps {
   className?: string;
   selected: ElectionId | null;
   onSelect: (electionId: ElectionId) => void;
-  locale: Locale;
 }
 
-export function YearPicker(props: PickerProps) {
+export function YearPicker({ locale, ...props }: PickerProps & { locale: Locale }) {
   const result = useAtomValue(electionsAtom);
   if (!AsyncResult.isSuccess(result)) return null;
   return (
     <ElectionSelect
       {...props}
-      label={labels[props.locale].electionYear}
+      label={labels[locale].electionYear}
       elections={result.value.elections.filter((election) => election.kind === "general")}
     />
   );
 }
 
-export function LokSabhaYearPicker(props: PickerProps) {
-  const result = useAtomValue(lokSabhaElectionsAtom);
-  if (!AsyncResult.isSuccess(result)) return null;
-  return (
-    <ElectionSelect
-      {...props}
-      label={labels[props.locale].lokSabhaYear}
-      elections={result.value.elections}
-    />
-  );
-}
-
-function ElectionSelect({
+export function ElectionSelect({
   elections,
   label,
   selected,
