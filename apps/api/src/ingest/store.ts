@@ -7,7 +7,7 @@ import { enqueue } from "../outbox/outbox.ts";
 import type { AssembledElection, AssembledParty } from "./assemble.ts";
 import { LAST_OLD_REPORT_YEAR, LICENCE_NOTE, PUBLISHER, STATE_CODE } from "./elections.ts";
 import { IngestError } from "./errors.ts";
-import { checkSameParty } from "./party-identity.ts";
+import { checkSameParty, isMisspelt } from "./party-identity.ts";
 
 export interface ArchivedSourceFile {
   readonly title: string;
@@ -250,14 +250,16 @@ export const storeElection = (input: StoreInput) =>
                     ? cause
                     : new IngestError({ message: String(cause) }),
               });
-              if (election.kind === "general") {
+              if (election.kind === "general" && !isMisspelt(party.nameEn)) {
                 const [used] = yield* tx
                   .select({ latestYear: max(t.election.year) })
                   .from(t.candidacy)
                   .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
                   .where(eq(t.candidacy.partyId, existing.id));
                 const latestYear = used?.latestYear ?? 0;
-                if (latestYear <= LAST_OLD_REPORT_YEAR && latestYear < election.year) {
+                const isLaterReport =
+                  latestYear <= LAST_OLD_REPORT_YEAR && latestYear < election.year;
+                if (isLaterReport || isMisspelt(existing.nameEn)) {
                   yield* tx.update(t.party).set(printed).where(eq(t.party.id, existing.id));
                 }
               }

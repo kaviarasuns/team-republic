@@ -129,7 +129,7 @@ const assembleSegments = (
   }
   const printedNota = segments.flatMap(({ notaVotes }) => (notaVotes === null ? [] : [notaVotes]));
   if (nota !== null && printedNota.length > 0) {
-    same(where, "NOTA votes on EVMs", nota.general, sum(printedNota));
+    same(where, "NOTA votes on EVMs", nota.general ?? 0, sum(printedNota));
   }
   return segments;
 };
@@ -156,16 +156,28 @@ const checkWinner = (
   if (printed.margin !== null) same(where, "margin", first.total - second.total, printed.margin);
 };
 
+const checkVoteSplit = ({ row, general, postal, total }: ResultLine, required: boolean) => {
+  if (general === null && postal === null && !required) return;
+  if (general === null || postal === null) {
+    ingestFail(`row ${row}: general or postal votes are missing`);
+  }
+  same(`row ${row}`, "general + postal", general + postal, total);
+};
+
 export const assembleLokSabha = (
   reports: LokSabhaReports,
   seats: number,
   hasNota: boolean,
+  hasSegments = true,
 ): { readonly assembled: AssembledElection; readonly segments: readonly AssembledSegment[] } => {
   sameNumbers(
     reports.seats.map((seat) => seat.number),
     seats,
     "Lok Sabha constituency numbers",
   );
+  if (!hasSegments && reports.segments.length > 0) {
+    ingestFail("Assembly segments are printed for an election listed as having none");
+  }
   const bySeat = groupBy(reports.results, (line) => nameKey(line.seat));
   const winnersBySeat = groupBy(reports.winners, (line) => nameKey(line.seat));
   const segmentsBySeat = groupBy(reports.segments, (line) => line.seatNumber);
@@ -216,9 +228,7 @@ export const assembleLokSabha = (
           `${where}: expected ${hasNota ? "one NOTA row" : "no NOTA row"} and at least 2 candidates`,
         );
       }
-      for (const line of lines) {
-        same(`row ${line.row}`, "general + postal", line.general + line.postal, line.total);
-      }
+      for (const line of lines) checkVoteSplit(line, hasSegments);
       const valid = sum(candidates.map((line) => line.total));
       if (seat.validVotes !== null) same(where, "valid votes", valid, seat.validVotes);
       const polled = valid + (nota?.total ?? 0);
@@ -235,9 +245,11 @@ export const assembleLokSabha = (
         ingestFail(`${where}: expected ${isUnlisted ? "no line" : "one line"} in the winners list`);
       }
       checkWinner(seat, winner, candidates, ranks);
-      segments.push(
-        ...assembleSegments(seat, candidates, nota, segmentsBySeat.get(seat.number) ?? []),
-      );
+      if (hasSegments) {
+        segments.push(
+          ...assembleSegments(seat, candidates, nota, segmentsBySeat.get(seat.number) ?? []),
+        );
+      }
 
       return {
         number: seat.number,
@@ -267,10 +279,12 @@ export const assembleLokSabha = (
         }),
       };
     });
-  sameNumbers(
-    segments.map((segment) => segment.acNumber),
-    CONSTITUENCY_COUNT,
-    "Assembly constituencies, each in one Lok Sabha constituency,",
-  );
+  if (hasSegments) {
+    sameNumbers(
+      segments.map((segment) => segment.acNumber),
+      CONSTITUENCY_COUNT,
+      "Assembly constituencies, each in one Lok Sabha constituency,",
+    );
+  }
   return { assembled: { constituencies, parties: [...parties.values()] }, segments };
 };

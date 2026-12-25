@@ -27,8 +27,8 @@ export interface ResultLine extends Cited {
   readonly sex: string | null;
   readonly age: number | null;
   readonly category: string | null;
-  readonly general: number;
-  readonly postal: number;
+  readonly general: number | null;
+  readonly postal: number | null;
   readonly total: number;
 }
 
