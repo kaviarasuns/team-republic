@@ -319,4 +319,56 @@ describe("MP RPCs", () => {
       expect(today.otherElections.map((e) => e.election.year)).toEqual([2019, 2009]);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("shows a bye-election on the seat it filled and in its term's list", () =>
+    Effect.gen(function* () {
+      const bye = {
+        ...election("ls-be-2021", "lok_sabha", 2021),
+        kind: "bye" as const,
+        termElectionId: "ls-2019",
+      };
+      const won = (year: string, name: string, electionId: string) => ({
+        ...candidacy(`w${year}`, name, 500, 1),
+        constituencyId: `ls-1-${year}`,
+        electionId,
+      });
+      const rpc = yield* client({
+        elections: [...data.elections, election("ls-2019", "lok_sabha", 2019), bye],
+        constituencies: [
+          ...data.constituencies,
+          seat("ls-1-2019", "ls-2019", "Sample Town"),
+          seat("ls-1-2021", "ls-be-2021", "Sample Town"),
+        ],
+        candidacies: [
+          ...data.candidacies,
+          won("2019", "CHITRA", "ls-2019"),
+          won("2021", "DEVI", "ls-be-2021"),
+        ],
+      });
+
+      const list = yield* rpc.ListLokSabhaElections({});
+      expect(list.elections.map((e) => e.year)).toEqual([2024, 2019]);
+      expect(list.byeElections).toMatchObject([
+        {
+          termElectionId: "ls-2019",
+          constituency: { number: 1 },
+          winner: { name: { en: "DEVI" } },
+        },
+      ]);
+
+      const general = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2019") });
+      expect(general.result.laterByeElections).toMatchObject([
+        { election: { year: 2021 }, constituencyId: "ls-1-2021", winner: { name: { en: "DEVI" } } },
+      ]);
+
+      const filled = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2021") });
+      expect(filled).toMatchObject({
+        mp: null,
+        generalElectionId: "ls-2019",
+        todaysSeatId: "ls-1",
+      });
+      expect(filled.result.laterByeElections).toEqual([]);
+      expect(filled.otherElections.map((e) => e.election.year)).toEqual([2024, 2019]);
+    }).pipe(Effect.scoped),
+  );
 });

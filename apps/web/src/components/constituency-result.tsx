@@ -189,7 +189,7 @@ export function ConstituencyResultBody({
   );
 }
 
-const noticeBox =
+export const noticeBox =
   "mb-5 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-neutral-900 shadow-[0_0_0_1px_rgb(217_119_6/0.3)]";
 
 function VacancyNotice({ vacancy, locale }: { vacancy: SeatVacancy; locale: Locale }) {
@@ -218,12 +218,20 @@ function LaterByeElections({
   const L = labels[locale];
   return (
     <section aria-label={L.byeElection} className={noticeBox}>
-      <p>{L.replacedByByeElection}</p>
+      <p>
+        {entries[0]?.election.house === "lok_sabha"
+          ? L.replacedByLokSabhaByeElection
+          : L.replacedByByeElection}
+      </p>
       <ul className="mt-2 space-y-1">
         {entries.map((entry, index) => (
           <li key={entry.election.id}>
             <Link
-              to="/constituencies/$constituencyId"
+              to={
+                entry.election.house === "lok_sabha"
+                  ? "/mps/$constituencyId"
+                  : "/constituencies/$constituencyId"
+              }
               params={{ constituencyId: entry.constituencyId }}
               className="underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-800"
             >

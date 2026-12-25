@@ -114,6 +114,15 @@ export interface SegmentRow {
   }>;
 }
 
+export interface LokSabhaWinnerRow {
+  readonly election: ElectionRow;
+  readonly constituencyId: string;
+  readonly winner: Pick<
+    CandidacyRow,
+    "candidateId" | "candidateNameEn" | "candidateNameTa" | "party"
+  >;
+}
+
 export class ElectionRepository extends Context.Service<
   ElectionRepository,
   {
@@ -154,15 +163,9 @@ export class ElectionRepository extends Context.Service<
       number: number,
       fromYear: number,
       toYear: number,
-    ) => Effect.Effect<
-      ReadonlyArray<{
-        readonly election: ElectionRow;
-        readonly constituencyId: string;
-        readonly winner: Pick<
-          CandidacyRow,
-          "candidateId" | "candidateNameEn" | "candidateNameTa" | "party"
-        >;
-      }>
+    ) => Effect.Effect<ReadonlyArray<LokSabhaWinnerRow>>;
+    readonly listLokSabhaByeElections: Effect.Effect<
+      ReadonlyArray<LokSabhaWinnerRow & { readonly constituency: ConstituencyRow }>
     >;
     readonly listParliamentMembers: Effect.Effect<ReadonlyArray<ParliamentMemberRow>>;
     readonly findLokSabhaSeatOf: (acNumber: number) => Effect.Effect<ConstituencyRow | null>;
