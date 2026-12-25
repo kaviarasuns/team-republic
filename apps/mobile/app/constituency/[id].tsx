@@ -1,5 +1,7 @@
-import { LegendList } from "@legendapp/list/react-native";
+import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import {
+  type AssetComparison,
+  compareAssets,
   constituencyResultAtom,
   formatDate,
   formatNumber,
@@ -9,15 +11,17 @@ import {
 } from "@team-republic/client";
 import type {
   ConstituencyId,
+  ConstituencyResult,
   LaterByeElection,
   ResultRow,
   SeatVacancy,
 } from "@team-republic/contracts";
 import { Link, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { type ComponentRef, type Ref, useMemo, useRef } from "react";
+import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AssetComparisonTable } from "../../src/asset-comparison";
 import { AsyncResultView, useAsyncResult } from "../../src/async-result";
 import { CandidateAvatar } from "../../src/candidate-avatar";
 import { displayName, reservationLabel } from "../../src/display-name";
@@ -155,9 +159,182 @@ const LaterByeElections = ({
   );
 };
 
+const Totals = ({
+  data,
+  locale,
+}: {
+  readonly data: ConstituencyResult;
+  readonly locale: "en" | "ta";
+}) => {
+  const L = labels[locale];
+  return (
+    <View className="mt-2 gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+      {data.notaVotes !== null ? (
+        <SourceLink
+          accessibilityLabel={L.nota}
+          className="text-base text-neutral-900 underline dark:text-neutral-100"
+          source={data.source}
+        >
+          {`${L.nota}: ${formatNumber(data.notaVotes, locale)}`}
+        </SourceLink>
+      ) : null}
+      <SourceLink
+        accessibilityLabel={L.totalVotes}
+        className="text-base font-medium text-neutral-900 underline dark:text-neutral-100"
+        source={data.source}
+      >
+        {`${L.totalVotes}: ${formatNumber(data.totalVotes, locale)}`}
+      </SourceLink>
+      {data.margin !== null ? (
+        <SourceLink
+          accessibilityLabel={L.margin}
+          className="text-base text-neutral-900 underline dark:text-neutral-100"
+          source={data.source}
+        >
+          {`${L.margin}: ${formatNumber(data.margin, locale)}`}
+        </SourceLink>
+      ) : null}
+    </View>
+  );
+};
+
+const SeatHeader = ({
+  data,
+  locale,
+  onCompare,
+}: {
+  readonly data: ConstituencyResult;
+  readonly locale: "en" | "ta";
+  readonly onCompare: (() => void) | null;
+}) => {
+  const reservation = reservationLabel(data.constituency.reservation, locale);
+  return (
+    <View className="pb-4">
+      <Text className="text-sm text-neutral-600 dark:text-neutral-400">
+        {displayName(data.election.name, locale)} · {data.election.year}
+      </Text>
+      <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+        {data.constituency.number}
+        {reservation ? ` · ${reservation}` : ""}
+      </Text>
+      <Text className="mt-1 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
+        {displayName(data.constituency.name, locale)}
+      </Text>
+      {data.vacancy !== null ? <VacancyNotice vacancy={data.vacancy} locale={locale} /> : null}
+      {data.laterByeElections.length > 0 ? (
+        <LaterByeElections
+          isVacant={data.vacancy !== null}
+          entries={data.laterByeElections}
+          locale={locale}
+        />
+      ) : null}
+      {onCompare === null ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={labels[locale].compareLink}
+          className="mt-1 min-h-11 justify-center self-start active:opacity-70"
+          onPress={onCompare}
+        >
+          <Text className="text-base text-neutral-900 underline dark:text-neutral-100">
+            {labels[locale].compareLink} ↓
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+};
+
+type SeatItem =
+  | { readonly kind: "candidate"; readonly row: ResultRow }
+  | { readonly kind: "totals" }
+  | { readonly kind: "comparison"; readonly comparison: AssetComparison };
+
+const SeatItemView = ({
+  item,
+  data,
+  locale,
+  comparisonHeading,
+}: {
+  readonly item: SeatItem;
+  readonly data: ConstituencyResult;
+  readonly locale: "en" | "ta";
+  readonly comparisonHeading: Ref<ComponentRef<typeof Text>>;
+}) => {
+  switch (item.kind) {
+    case "candidate":
+      return <CandidateRow locale={locale} row={item.row} />;
+    case "totals":
+      return <Totals data={data} locale={locale} />;
+    case "comparison":
+      return (
+        <AssetComparisonTable
+          comparison={item.comparison}
+          headingRef={comparisonHeading}
+          locale={locale}
+        />
+      );
+  }
+};
+
+const SeatResult = ({
+  data,
+  locale,
+}: {
+  readonly data: ConstituencyResult;
+  readonly locale: "en" | "ta";
+}) => {
+  const insets = useSafeAreaInsets();
+  const list = useRef<LegendListRef>(null);
+  const comparisonHeading = useRef<ComponentRef<typeof Text>>(null);
+  const items = useMemo((): ReadonlyArray<SeatItem> => {
+    const comparison = compareAssets(data.candidates);
+    return [
+      ...data.candidates.map((row) => ({ kind: "candidate" as const, row })),
+      { kind: "totals" },
+      ...(comparison === null ? [] : [{ kind: "comparison" as const, comparison }]),
+    ];
+  }, [data]);
+  const comparisonIndex = items.findIndex((item) => item.kind === "comparison");
+  const showComparison = async () => {
+    const scrollToTable = () =>
+      list.current?.scrollToIndex({ index: comparisonIndex, viewPosition: 0, animated: false });
+    await scrollToTable();
+    await scrollToTable();
+    if (Platform.OS !== "web" && comparisonHeading.current !== null) {
+      AccessibilityInfo.sendAccessibilityEvent(comparisonHeading.current, "focus");
+    }
+  };
+
+  return (
+    <LegendList
+      ref={list}
+      extraData={locale}
+      ListHeaderComponent={
+        <SeatHeader
+          data={data}
+          locale={locale}
+          onCompare={comparisonIndex === -1 ? null : () => void showComparison()}
+        />
+      }
+      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16 }}
+      data={items}
+      estimatedItemSize={140}
+      getItemType={(item) => item.kind}
+      keyExtractor={(item) => (item.kind === "candidate" ? item.row.candidateId : item.kind)}
+      renderItem={({ item }) => (
+        <SeatItemView
+          comparisonHeading={comparisonHeading}
+          data={data}
+          item={item}
+          locale={locale}
+        />
+      )}
+    />
+  );
+};
+
 export default function ConstituencyResultScreen() {
   const { locale } = useLocale();
-  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const constituencyId = id as ConstituencyId;
   const resultAtom = useMemo(() => constituencyResultAtom(constituencyId), [constituencyId]);
@@ -166,76 +343,7 @@ export default function ConstituencyResultScreen() {
   return (
     <View className="flex-1 bg-white dark:bg-neutral-950">
       <AsyncResultView locale={locale} result={result} retry={retry}>
-        {(data) => {
-          const aggregateSource = data.source;
-          const reservation = reservationLabel(data.constituency.reservation, locale);
-
-          return (
-            <LegendList
-              extraData={locale}
-              ListFooterComponent={
-                aggregateSource ? (
-                  <View className="mt-2 gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
-                    {data.notaVotes !== null ? (
-                      <SourceLink
-                        accessibilityLabel={labels[locale].nota}
-                        className="text-base text-neutral-900 underline dark:text-neutral-100"
-                        source={aggregateSource}
-                      >
-                        {`${labels[locale].nota}: ${formatNumber(data.notaVotes, locale)}`}
-                      </SourceLink>
-                    ) : null}
-                    <SourceLink
-                      accessibilityLabel={labels[locale].totalVotes}
-                      className="text-base font-medium text-neutral-900 underline dark:text-neutral-100"
-                      source={aggregateSource}
-                    >
-                      {`${labels[locale].totalVotes}: ${formatNumber(data.totalVotes, locale)}`}
-                    </SourceLink>
-                    {data.margin !== null ? (
-                      <SourceLink
-                        accessibilityLabel={labels[locale].margin}
-                        className="text-base text-neutral-900 underline dark:text-neutral-100"
-                        source={aggregateSource}
-                      >
-                        {`${labels[locale].margin}: ${formatNumber(data.margin, locale)}`}
-                      </SourceLink>
-                    ) : null}
-                  </View>
-                ) : null
-              }
-              ListHeaderComponent={
-                <View className="pb-4">
-                  <Text className="text-sm text-neutral-600 dark:text-neutral-400">
-                    {displayName(data.election.name, locale)} · {data.election.year}
-                  </Text>
-                  <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                    {data.constituency.number}
-                    {reservation ? ` · ${reservation}` : ""}
-                  </Text>
-                  <Text className="mt-1 text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
-                    {displayName(data.constituency.name, locale)}
-                  </Text>
-                  {data.vacancy !== null ? (
-                    <VacancyNotice vacancy={data.vacancy} locale={locale} />
-                  ) : null}
-                  {data.laterByeElections.length > 0 ? (
-                    <LaterByeElections
-                      isVacant={data.vacancy !== null}
-                      entries={data.laterByeElections}
-                      locale={locale}
-                    />
-                  ) : null}
-                </View>
-              }
-              contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 16 }}
-              data={data.candidates}
-              estimatedItemSize={140}
-              keyExtractor={(item) => item.candidateId}
-              renderItem={({ item }) => <CandidateRow locale={locale} row={item} />}
-            />
-          );
-        }}
+        {(data) => <SeatResult data={data} locale={locale} />}
       </AsyncResultView>
     </View>
   );
