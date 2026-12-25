@@ -118,7 +118,7 @@ function MapPage() {
         : undefined;
   const isFirstOnMap =
     onMap && houseElections !== undefined && !hasEarlierMapElection(houseElections, data.election);
-  const canCompare = onMap && !isFirstOnMap;
+  const canCompare = onMap && houseElections !== undefined && !isFirstOnMap;
   const requested = search.layer ?? "party";
   const layer: WebMapLayer = requested === "change" && !canCompare ? "party" : requested;
   const comparedElection = layer === "change" ? data?.election.id : undefined;
