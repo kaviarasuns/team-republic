@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { parseReadingsArgs } from "../../src/affidavits/load-readings.ts";
+import { Effect } from "effect";
+import { parseReadingsArgs, refuseSharedIds } from "../../src/affidavits/load-readings.ts";
 import { agreeReadings, type Reading, textSimilarity } from "../../src/affidavits/readings.ts";
 
 const reading: Reading = {
@@ -269,9 +270,32 @@ describe("parseReadingsArgs", () => {
     expect(parseReadingsArgs(["a.json", "b.json", "--dry-run"])).toEqual({
       files: ["a.json", "b.json"],
       dryRun: true,
+      electionId: null,
     });
     expect(() => parseReadingsArgs(["a.json"])).toThrow(/two different files/);
     expect(() => parseReadingsArgs(["a.json", "a.json"])).toThrow(/two different files/);
     expect(() => parseReadingsArgs(["a.json", "b.json", "./a.json"])).toThrow(/only once/);
   });
+
+  it("takes the election whose affidavits it may change, wherever the option stands", () => {
+    const parsed = { files: ["a.json", "b.json"], dryRun: false, electionId: "tn-ls-2024" };
+    expect(parseReadingsArgs(["--election", "tn-ls-2024", "a.json", "b.json"])).toEqual(parsed);
+    expect(parseReadingsArgs(["a.json", "b.json", "--election", "tn-ls-2024"])).toEqual(parsed);
+    expect(() => parseReadingsArgs(["a.json", "b.json", "--election", "tn-ls-1999"])).toThrow(
+      /Unknown election/,
+    );
+    expect(() => parseReadingsArgs(["a.json", "b.json", "--election"])).toThrow(/Unknown election/);
+  });
+});
+
+describe("refuseSharedIds", () => {
+  it.effect("stops when one affidavit number belongs to two candidates", () =>
+    Effect.gen(function* () {
+      yield* refuseSharedIds([{ portalId: "11" }, { portalId: "12" }]);
+      const error = yield* Effect.flip(
+        refuseSharedIds([{ portalId: "11" }, { portalId: "12" }, { portalId: "11" }]),
+      );
+      expect(error.message).toMatch(/affidavit 11 is stored .* --election/);
+    }),
+  );
 });

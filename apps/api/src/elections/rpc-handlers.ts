@@ -222,6 +222,7 @@ const seatHolder = (
   constituency: ConstituencyRow,
   winner: CandidacyRow | null,
   members: ReadonlyArray<ParliamentMemberRow>,
+  photoOf: ReadonlyMap<string, CandidatePhoto>,
 ): SeatHolder => {
   if (members.length === 0) return { status: "not_checked" };
   const sitting = members.find(
@@ -235,6 +236,7 @@ const seatHolder = (
         party: winner.party?.abbreviation ?? winner.party?.nameEn ?? null,
         electedIn: election.year,
         candidateId: winner.candidateId as CandidateId,
+        photo: photoOf.get(winner.candidacyId) ?? null,
       }
     : {
         status: "sitting",
@@ -242,6 +244,7 @@ const seatHolder = (
         party: sitting.partyAbbreviation,
         electedIn: null,
         candidateId: null,
+        photo: null,
       };
 };
 
@@ -358,6 +361,15 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                     },
             };
           }),
+        );
+      });
+
+    const winnerPhotos = (rows: ReadonlyArray<CandidacyRow>) =>
+      Effect.gen(function* () {
+        const ids = rows.filter((row) => row.isWinner).map((row) => row.candidacyId);
+        const chosen = choosePhotos(ids, yield* photos.listForCandidacies(ids), policy);
+        return new Map(
+          chosen.flatMap((photo) => (photo === null ? [] : [[photo.candidacyId, toPhoto(photo)]])),
         );
       });
 
@@ -527,6 +539,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             repo.listElectionCandidacies(election.id),
             repo.listParliamentMembers,
           ]);
+          const photoOf = yield* winnerPhotos(candidacies);
           const winners = new Map(
             candidacies.filter((row) => row.isWinner).map((row) => [row.constituencyId, row]),
           );
@@ -541,6 +554,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   constituency,
                   winners.get(constituency.id) ?? null,
                   members,
+                  photoOf,
                 ),
               })),
             check: memberListCheck(members),
@@ -575,6 +589,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                   constituency,
                   candidacies.find((row) => row.isWinner) ?? null,
                   members,
+                  yield* winnerPhotos(candidacies),
                 )
               : null,
             todaysSeatId:
@@ -625,6 +640,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                 seat,
                 candidacies.find((row) => row.isWinner) ?? null,
                 members,
+                yield* winnerPhotos(candidacies),
               ),
             },
           };

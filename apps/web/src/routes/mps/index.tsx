@@ -17,10 +17,11 @@ import type {
   LokSabhaElectionList,
   MpList,
   MpSeat,
+  SeatHolder,
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CheckedNote, mpName } from "../../components/mp.tsx";
+import { CheckedNote, MpAvatar, mpName } from "../../components/mp.tsx";
 import { ElectionSelect } from "../../components/year-picker.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
@@ -44,6 +45,7 @@ interface SeatRow {
   readonly name: LocalizedName;
   readonly person: string;
   readonly detail: string | null;
+  readonly mp: SeatHolder | null;
   readonly party: string | null;
   readonly searchText: string;
 }
@@ -60,6 +62,7 @@ const sittingRow = ({ constituency, mp }: MpSeat, locale: Locale): SeatRow => ({
   name: constituency.name,
   person: mpName(mp, locale),
   detail: null,
+  mp,
   party: mp.status === "sitting" ? (mp.party ?? labels[locale].independentShort) : null,
   searchText: searchText([
     constituency.name.en,
@@ -77,6 +80,7 @@ const winnerRow = (
   name: constituency.name,
   person: winner === null ? "" : displayName(winner.name, locale),
   detail: margin === null ? null : labels[locale].wonBy(formatNumber(margin, locale)),
+  mp: null,
   party: winner === null ? null : partyShort(winner.party, locale),
   searchText: searchText([
     constituency.name.en,
@@ -234,11 +238,16 @@ function SeatDirectory({
               <Link
                 to="/mps/$constituencyId"
                 params={{ constituencyId: row.id }}
-                className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-3 px-3.5 py-2.5 hover:bg-neutral-50"
+                className={`grid ${row.mp === null ? "grid-cols-[1.5rem_minmax(0,1fr)_auto]" : "grid-cols-[1.5rem_2rem_minmax(0,1fr)_auto]"} items-baseline gap-3 px-3.5 py-2.5 hover:bg-neutral-50`}
               >
                 <span className="text-right text-xs text-neutral-500 tabular-nums">
                   {formatNumber(row.number, locale)}
                 </span>
+                {row.mp === null ? null : (
+                  <span className="self-center">
+                    <MpAvatar mp={row.mp} size="sm" locale={locale} />
+                  </span>
+                )}
                 <span className="min-w-0">
                   <span className="block font-medium break-words text-neutral-900">
                     {displayName(row.name, locale)}

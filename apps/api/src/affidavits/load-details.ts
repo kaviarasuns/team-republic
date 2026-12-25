@@ -5,9 +5,15 @@ import { parseCli } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { agreeDetails, countUnread, DetailReading } from "./details.ts";
-import { parseReadingsArgs, readFileOfReadings } from "./load-readings.ts";
+import {
+  inElection,
+  type LoadOptions,
+  parseReadingsArgs,
+  readFileOfReadings,
+  refuseSharedIds,
+} from "./load-readings.ts";
 
-export const loadDetails = (files: ReadonlyArray<string>, dryRun: boolean) =>
+export const loadDetails = ({ files, dryRun, electionId }: LoadOptions) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const sets = yield* Effect.forEach(files, (file) => readFileOfReadings(DetailReading, file));
@@ -24,9 +30,11 @@ export const loadDetails = (files: ReadonlyArray<string>, dryRun: boolean) =>
             and(
               isNotNull(t.affidavit.portalAffidavitId),
               inArray(t.affidavit.portalAffidavitId, ids),
+              inElection(tx, electionId),
             ),
           )
           .for("update");
+        yield* refuseSharedIds(rows);
         for (const row of rows) {
           const details = agreeDetails(sets.flatMap((set) => set.get(row.portalId!) ?? []));
           unread[row.portalId!] = countUnread(details);
@@ -45,7 +53,7 @@ export const loadDetails = (files: ReadonlyArray<string>, dryRun: boolean) =>
     return summary;
   });
 
-export const USAGE = `Usage: pnpm --filter @team-republic/api affidavits:details <first.json> <second.json> [more.json ...] [--dry-run]
+export const USAGE = `Usage: pnpm --filter @team-republic/api affidavits:details <first.json> <second.json> [more.json ...] [--election <id>] [--dry-run]
 
 Loads everything Part A of an affidavit declares, as an AI model read it from
 the scans. Every file holds one independent reading of each affidavit. A figure
@@ -53,15 +61,14 @@ or a sentence is saved only when two of the readings agree on it; the rest is
 stored as "not read yet". The four headline fields are not touched.
 
 Options:
-  --dry-run   count what would be left unread and change nothing
-  -h, --help  show this help`;
+  --election <id>  change only the affidavits of this election; the portal may
+                   reuse an affidavit number in another election
+  --dry-run        count what would be left unread and change nothing
+  -h, --help       show this help`;
 
 if (import.meta.main) {
   const parsed = parseCli(USAGE, parseReadingsArgs);
   if (parsed !== null) {
-    loadDetails(parsed.files, parsed.dryRun).pipe(
-      Effect.provide(DatabaseLive),
-      NodeRuntime.runMain,
-    );
+    loadDetails(parsed).pipe(Effect.provide(DatabaseLive), NodeRuntime.runMain);
   }
 }
