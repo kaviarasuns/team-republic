@@ -349,6 +349,38 @@ describe("ElectionRpcs", () => {
         ),
       );
 
+    it.effect("puts the declared totals of each candidate on the seat's result", () =>
+      Effect.gen(function* () {
+        const client = yield* makeClient();
+        const { candidates } = yield* client.GetConstituencyResult({
+          constituencyId: "ac-1" as ConstituencyId,
+        });
+        expect(candidates.map((row) => row.candidateId)).toEqual(["cand-a", "cand-b"]);
+        expect(candidates[0]?.declared).toMatchObject({
+          assets: { rupees: 1_165_500, source: { url: `${pdfUrl}#page=3`, page: 3 } },
+          liabilities: null,
+          reviewed: false,
+          document: { url: pdfUrl, page: null },
+        });
+        expect(candidates[0]?.declared).not.toHaveProperty("criminalCases");
+        expect(candidates[1]?.declared).toBeNull();
+      }).pipe(
+        Effect.provide(
+          ElectionRpcsLive.pipe(
+            Layer.provide(
+              inMemoryRepository({
+                ...fixtures,
+                affidavits: new Map([
+                  ["c-a", affidavitRow({ liabilitiesRupees: null, liabilitiesPage: null })],
+                  ["c-elsewhere", affidavitRow()],
+                ]),
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+
     it.effect("links every figure to its page of the affidavit PDF", () =>
       Effect.gen(function* () {
         const affidavit = yield* profileWith(affidavitRow());

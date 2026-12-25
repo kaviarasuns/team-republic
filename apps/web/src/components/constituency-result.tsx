@@ -1,4 +1,5 @@
 import {
+  compareAssets,
   formatDate,
   formatNumber,
   formatPercent,
@@ -15,8 +16,10 @@ import type {
   SeatVacancy,
 } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
+import { useRef } from "react";
 import { displayName } from "../lib/names.ts";
 import { SourceLink } from "../lib/source-link.tsx";
+import { AssetComparisonTable } from "./asset-comparison.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
 
 const numberLink =
@@ -83,6 +86,12 @@ export function ConstituencyResultBody({
   const L = labels[locale];
   const source = data.source;
   const winner = data.candidates.find((row) => row.isWinner) ?? null;
+  const comparison = compareAssets(data.candidates);
+  const comparisonHeading = useRef<HTMLHeadingElement>(null);
+  const showComparison = () => {
+    comparisonHeading.current?.focus({ preventScroll: true });
+    comparisonHeading.current?.scrollIntoView({ block: "start" });
+  };
 
   return (
     <div className="mt-5">
@@ -130,9 +139,20 @@ export function ConstituencyResultBody({
         </div>
       </dl>
 
-      <SectionHeading className="mt-6 mb-2 text-sm font-semibold text-neutral-700">
-        {L.results}
-      </SectionHeading>
+      <div className="mt-6 mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <SectionHeading className="text-sm font-semibold text-neutral-700">
+          {L.results}
+        </SectionHeading>
+        {comparison === null ? null : (
+          <button
+            type="button"
+            onClick={showComparison}
+            className="cursor-pointer text-sm text-neutral-600 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900 hover:decoration-neutral-800"
+          >
+            {L.compareLink} <span aria-hidden>↓</span>
+          </button>
+        )}
+      </div>
       <ol className="overflow-hidden rounded-xl bg-white shadow-card">
         {data.candidates.map((row) => (
           <CandidateItem key={row.candidateId} row={row} locale={locale} />
@@ -147,6 +167,15 @@ export function ConstituencyResultBody({
           </SourceLink>
         </p>
       ) : null}
+
+      {comparison === null ? null : (
+        <AssetComparisonTable
+          ref={comparisonHeading}
+          comparison={comparison}
+          locale={locale}
+          level={level === 2 ? 3 : 2}
+        />
+      )}
     </div>
   );
 }

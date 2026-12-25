@@ -64,6 +64,12 @@ export const labels = {
     affidavitUnreviewed:
       "Read automatically from the affidavit and not yet checked by our staff. The affidavit PDF is the authority.",
     affidavitPdf: "Affidavit PDF (ECI)",
+    compareTitle: "Family assets and loans compared",
+    compareIntro: (count: string) =>
+      `The ${count} candidates with the most votes, as each declared for themselves, their spouse and dependants.`,
+    compareLink: "Compare family assets and loans",
+    notRead: "Not read yet",
+    noAffidavit: "Not available",
     page: (n: number) => `page ${n}`,
     language: "தமிழ்",
     photo: "Photo",
@@ -214,6 +220,12 @@ export const labels = {
     affidavitUnreviewed:
       "பிரமாணப் பத்திரத்திலிருந்து தானாகப் படிக்கப்பட்டது; எங்கள் குழு இன்னும் சரிபார்க்கவில்லை. பிரமாணப் பத்திர PDF-தான் இறுதியானது.",
     affidavitPdf: "பிரமாணப் பத்திர PDF (தேர்தல் ஆணையம்)",
+    compareTitle: "குடும்பச் சொத்துகள், கடன்கள்: ஒப்பீடு",
+    compareIntro: (count: string) =>
+      `அதிக வாக்குகள் பெற்ற ${count} வேட்பாளர்கள்; ஒவ்வொருவரும் தமக்கும் துணைவருக்கும் சார்ந்தோருக்கும் சேர்த்து அறிவித்தபடி.`,
+    compareLink: "குடும்பச் சொத்துகள், கடன்களை ஒப்பிடுக",
+    notRead: "இன்னும் படிக்கப்படவில்லை",
+    noAffidavit: "கிடைக்கவில்லை",
     page: (n: number) => `பக்கம் ${n}`,
     language: "English",
     photo: "புகைப்படம்",

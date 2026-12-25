@@ -61,13 +61,17 @@ export interface CandidacyRow {
   readonly source: SourceRow;
 }
 
-export interface AffidavitRow {
+export interface DeclaredTotalsRow {
   readonly document: SourceRow;
   readonly pdfUrl: string;
   readonly assetsRupees: number | null;
   readonly assetsPage: number | null;
   readonly liabilitiesRupees: number | null;
   readonly liabilitiesPage: number | null;
+  readonly reviewStatus: "unreviewed" | "verified";
+}
+
+export interface AffidavitRow extends DeclaredTotalsRow {
   readonly education: string | null;
   readonly educationPage: number | null;
   readonly criminalCasesStatus: "unread" | "none_declared" | "declared";
@@ -78,7 +82,6 @@ export interface AffidavitRow {
     readonly page: number;
   }>;
   readonly details: AffidavitDetails | null;
-  readonly reviewStatus: "unreviewed" | "verified";
 }
 
 export interface VacancyRow {
@@ -149,6 +152,9 @@ export class ElectionRepository extends Context.Service<
     readonly listParliamentMembers: Effect.Effect<ReadonlyArray<ParliamentMemberRow>>;
     readonly findLokSabhaSeatOf: (acNumber: number) => Effect.Effect<ConstituencyRow | null>;
     readonly listSegments: (constituencyId: string) => Effect.Effect<ReadonlyArray<SegmentRow>>;
+    readonly listDeclaredTotals: (
+      constituencyId: string,
+    ) => Effect.Effect<ReadonlyMap<string, DeclaredTotalsRow>>;
     readonly findAffidavit: (candidacyId: string) => Effect.Effect<AffidavitRow | null>;
   }
 >()("ElectionRepository") {}
