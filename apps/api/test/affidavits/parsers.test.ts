@@ -12,6 +12,7 @@ import {
   trimPdfPadding,
 } from "../../src/affidavits/pdf-text.ts";
 import { parseReviewArgs } from "../../src/affidavits/review-cli.ts";
+import { isAnotherPersonsForm } from "../../src/affidavits/wrong-forms.ts";
 import { ECI_AFFIDAVIT_ELECTIONS } from "../../src/photos/import-eci.ts";
 
 const affidavitBlock = (id: string, label: string, token: string, uploaded: string) => `
@@ -31,6 +32,15 @@ const counterBlock = (id: string) => `
 
 const TOKEN_A = "eyJpdiI6InRlc3QtYSIsInZhbHVlIjoidGVzdCJ9";
 const TOKEN_B = "eyJpdiI6InRlc3QtYiIsInZhbHVlIjoidGVzdCJ9";
+
+describe("isAnotherPersonsForm", () => {
+  it("knows the files the portal serves for the wrong candidate, and no others", () => {
+    expect(
+      isAnotherPersonsForm("f3e248ce19b17c03ca6d687a32cf436174302eaefc72f6c2671b4e5002780c8d"),
+    ).toBe(true);
+    expect(isAnotherPersonsForm("0".repeat(64))).toBe(false);
+  });
+});
 
 describe("parseUploadedOn", () => {
   it("reads the portal's date as an IST timestamp", () => {

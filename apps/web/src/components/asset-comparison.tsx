@@ -119,6 +119,14 @@ function Figure({
       <SourceLink source={money.source} className={`tabular-nums ${figureLink}`}>
         ₹{formatNumber(money.rupees, locale)}
       </SourceLink>
+      {money.source.page === null ? null : (
+        <>
+          {" "}
+          <span className="inline-block text-xs text-neutral-500">
+            ({L.page(money.source.page)})
+          </span>
+        </>
+      )}
       <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-neutral-200">
         <span
           className={`block h-full rounded-full bg-neutral-500 ${money.rupees > 0 ? "min-w-0.5" : ""}`}
