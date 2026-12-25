@@ -114,7 +114,7 @@ The 1967–2006 reports add more of both, including `ADK`, which is AIADMK until
 
 When a stored party and a new file share a key but the full names differ (beyond case, punctuation and two known spelling variants), the import stops and names the file to add to the lists. Nothing is joined by guesswork.
 
-**Delimitation.** Every election keeps the constituency names and numbers its own report prints. Nothing is joined across the 1976 or 2008 delimitations. The map draws 2008 boundaries and shows general elections from 2011 on.
+**Delimitation.** Every election keeps the constituency names and numbers its own report prints. Nothing is joined across the 1976 or 2008 delimitations. The map draws 2008 boundaries and shows Assembly general elections from 2011 and Lok Sabha elections from 2009 on. `apps/web/scripts/build-tn-boundaries.sh` builds both sets of shapes (ADR 0008).
 
 **Districts.** The results files print no district. `pnpm --filter @team-republic/api districts:tn` stores each AC's district (English and Tamil) from the TN Chief Electoral Officer's AC-wise electors page (roll of 06.01.2025, 38 districts) after cross-checking it (ADR 0013). Elections from 2011 on show today's district, and the directory groups seats by it. The same page gives those seats their Tamil names. Run it after `pnpm db:seed`; it checks the stored reservations, and re-running replaces the table. Pass `--refresh` to download the pages again.
 

@@ -1,7 +1,10 @@
-import type { ConstituencyOutcome, Party, PartyId } from "@team-republic/contracts";
+import type { ConstituencyOutcome, Party, PartyId, Election } from "@team-republic/contracts";
 import { describe, expect, it } from "vitest";
 import {
   featuredParties,
+  isOnMap,
+  LOK_SABHA_COLOR,
+  lokSabhaFeaturedParties,
   marginLegend,
   marginPercent,
   NO_RESULT_COLOR,
@@ -23,6 +26,36 @@ const outcome = (
     margin,
     marginShare,
   }) as unknown as ConstituencyOutcome;
+
+describe("isOnMap", () => {
+  it.each([
+    ["assembly", 2006, false],
+    ["assembly", 2011, true],
+    ["lok_sabha", 2004, false],
+    ["lok_sabha", 2009, true],
+  ] as const)("%s %i: %s", (house, year, expected) => {
+    expect(isOnMap({ house, year, kind: "general" } as Election)).toBe(expected);
+  });
+});
+
+describe("lokSabhaFeaturedParties", () => {
+  const seats = (...ids: ReadonlyArray<string>) =>
+    ids.map((id, index) => ({ party: party(id), seats: 100 - index }));
+
+  it("keeps the Assembly map's colours and gives the free one to the next party", () => {
+    const colors = lokSabhaFeaturedParties(seats("A", "B", "C", "D"), seats("B", "D", "A", "E"));
+    expect([...colors]).toEqual([
+      ["A", PARTY_SLOTS[0]],
+      ["B", PARTY_SLOTS[1]],
+      ["D", LOK_SABHA_COLOR],
+    ]);
+  });
+
+  it("adds no fourth colour", () => {
+    const colors = lokSabhaFeaturedParties(seats("A", "B", "C"), seats("D", "C", "B", "A"));
+    expect([...colors.keys()]).toEqual(["A", "B", "C"]);
+  });
+});
 
 describe("partyLegend", () => {
   it("counts seats per party, most first, and greys everyone outside the featured parties", () => {

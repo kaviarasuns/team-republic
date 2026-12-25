@@ -291,9 +291,16 @@ describe("MP RPCs", () => {
         ],
         candidacies: [...data.candidacies, won(2019, "CHITRA"), won(2009, "DEVI"), won(2004, "E")],
       });
-      const { elections, currentElectionId } = yield* rpc.ListLokSabhaElections({});
+      const { elections, currentElectionId, partySeatTotals } = yield* rpc.ListLokSabhaElections(
+        {},
+      );
       expect(elections.map((e) => e.year)).toEqual([2024, 2019, 2009, 2004]);
       expect(currentElectionId).toBe("ls-2024");
+      expect(partySeatTotals.map((entry) => entry.party.abbreviation)).toEqual([
+        "AAA",
+        "W2009",
+        "W2019",
+      ]);
 
       const past = yield* rpc.GetLokSabhaSeat({ constituencyId: id("ls-1-2019") });
       expect(past).toMatchObject({ mp: null, check: null, result: { election: { year: 2019 } } });

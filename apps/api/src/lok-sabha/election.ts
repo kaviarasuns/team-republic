@@ -1,4 +1,9 @@
-import { type ListingSource, STATE_NAME } from "../ingest/elections.ts";
+import type { House } from "@team-republic/contracts";
+import {
+  FIRST_ELECTION_ON_2008_BOUNDARIES,
+  type ListingSource,
+  STATE_NAME,
+} from "../ingest/elections.ts";
 import type { SeatMisprint } from "./seat-misprints.ts";
 
 export const LOK_SABHA_SEATS = 39;
@@ -133,6 +138,11 @@ export const OLD_LOK_SABHA_ELECTIONS: readonly OldLokSabhaElection[] = [
 ];
 
 export const FIRST_LOK_SABHA_ELECTION_ON_2008_BOUNDARIES = 2009;
+
+export const firstElectionOn2008Boundaries: Readonly<Record<House, number>> = {
+  assembly: FIRST_ELECTION_ON_2008_BOUNDARIES,
+  lok_sabha: FIRST_LOK_SABHA_ELECTION_ON_2008_BOUNDARIES,
+};
 
 const FIRST_ELECTION_ON_EACH_MAP = [1967, 1977, FIRST_LOK_SABHA_ELECTION_ON_2008_BOUNDARIES];
 
