@@ -52,6 +52,7 @@ import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { BOUNDARIES_CREDIT, loadBoundaries, type SeatCollection } from "../lib/boundaries.ts";
 import { useLocale } from "../lib/locale.tsx";
 import { displayName } from "../lib/names.ts";
+import { seatPage } from "../lib/seat-page.ts";
 
 type WebMapLayer = MapLayer | "change";
 
@@ -109,12 +110,15 @@ function MapPage() {
     assembly: undefined,
     lok_sabha: lokSabha?.currentElectionId ?? lokSabha?.elections[0]?.id ?? null,
   };
+  const houseElections =
+    house === "lok_sabha"
+      ? lokSabha?.elections
+      : AsyncResult.isSuccess(elections)
+        ? elections.value.elections
+        : undefined;
   const isFirstOnMap =
-    onMap &&
-    house === "assembly" &&
-    AsyncResult.isSuccess(elections) &&
-    !hasEarlierMapElection(elections.value.elections, data.election);
-  const canCompare = onMap && house === "assembly" && !isFirstOnMap;
+    onMap && houseElections !== undefined && !hasEarlierMapElection(houseElections, data.election);
+  const canCompare = onMap && houseElections !== undefined && !isFirstOnMap;
   const requested = search.layer ?? "party";
   const layer: WebMapLayer = requested === "change" && !canCompare ? "party" : requested;
   const comparedElection = layer === "change" ? data?.election.id : undefined;
@@ -257,13 +261,7 @@ function MapPage() {
           </p>
         ) : null}
         <YearBar
-          elections={
-            house === "lok_sabha"
-              ? (lokSabha?.elections ?? [])
-              : AsyncResult.isSuccess(elections)
-                ? elections.value.elections
-                : []
-          }
+          elections={houseElections ?? []}
           selected={data?.election.id ?? null}
           onSelect={(election) => update({ election, seat: undefined })}
           locale={locale}
@@ -293,7 +291,6 @@ function MapPage() {
               <LayerSwitch
                 layer={layer}
                 onChange={(next) => update({ layer: next })}
-                hasChange={house === "assembly"}
                 canCompare={canCompare}
                 firstYear={isFirstOnMap ? value.election.year : null}
                 locale={locale}
@@ -316,6 +313,7 @@ function MapPage() {
                         <ComparisonNote comparison={comparison} years={years} locale={locale} />
                         <SeatChangeCard
                           seat={selected === null ? null : (changeBySeat.get(selected) ?? null)}
+                          house={value.election.house}
                           party={comparison.party}
                           years={years}
                           locale={locale}
@@ -474,14 +472,12 @@ function YearBar({
 function LayerSwitch({
   layer,
   onChange,
-  hasChange,
   canCompare,
   firstYear,
   locale,
 }: {
   layer: WebMapLayer;
   onChange: (layer: WebMapLayer) => void;
-  hasChange: boolean;
   canCompare: boolean;
   firstYear: number | null;
   locale: Locale;
@@ -491,9 +487,7 @@ function LayerSwitch({
   const options: ReadonlyArray<{ value: WebMapLayer; label: string; isDisabled: boolean }> = [
     { value: "party", label: L.layerParty, isDisabled: false },
     { value: "margin", label: L.layerMargin, isDisabled: false },
-    ...(hasChange
-      ? [{ value: "change" as const, label: L.layerChange, isDisabled: !canCompare }]
-      : []),
+    { value: "change", label: L.layerChange, isDisabled: !canCompare },
   ];
   const optionStyle = (option: (typeof options)[number]) => {
     if (option.isDisabled) return "cursor-not-allowed text-neutral-500";
@@ -635,7 +629,7 @@ function SeatCard({
         </dl>
       )}
       <Link
-        to={house === "lok_sabha" ? "/mps/$constituencyId" : "/constituencies/$constituencyId"}
+        to={seatPage(house)}
         params={{ constituencyId: constituency.id }}
         className="mt-3 inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900"
       >

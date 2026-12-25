@@ -80,6 +80,10 @@ const repository = inMemoryRepository({
     election("g-2016", 2016),
     election("b-2017", 2017, { kind: "bye", termElectionId: "g-2016" }),
     election("g-2021", 2021),
+    election("ls-2004", 2004, { house: "lok_sabha" }),
+    election("ls-2009", 2009, { house: "lok_sabha" }),
+    election("ls-2019", 2019, { house: "lok_sabha" }),
+    election("ls-b-2021", 2021, { house: "lok_sabha", kind: "bye", termElectionId: "ls-2019" }),
     election("ls-2024", 2024, { house: "lok_sabha" }),
   ],
   constituencies: [
@@ -87,6 +91,7 @@ const repository = inMemoryRepository({
     ...[1, 2, 3, 4, 5].map((number) => seat("g-2011", number, null)),
     ...[1, 2, 3, 5].map((number) => seat("g-2016", number, 100)),
     seat("b-2017", 1, 0),
+    ...["ls-2004", "ls-2009", "ls-2019", "ls-b-2021", "ls-2024"].map((id) => seat(id, 1, 0)),
     ...[1, 2, 3, 4, 5].map((number) => seat("g-2021", number, 0)),
   ],
   candidacies: [
@@ -125,6 +130,20 @@ const repository = inMemoryRepository({
       [null, 400],
     ]),
     ...votes("b-2017", 1, [[a, 9999]]),
+    ...votes("ls-2004", 1, [[a, 1000]]),
+    ...votes("ls-2009", 1, [
+      [a, 550],
+      [b, 450],
+    ]),
+    ...votes("ls-2019", 1, [
+      [b, 700],
+      [a, 300],
+    ]),
+    ...votes("ls-b-2021", 1, [[a, 9999]]),
+    ...votes("ls-2024", 1, [
+      [a, 450],
+      [b, 550],
+    ]),
     ...votes("g-2021", 1, [
       [fresh, 700],
       [a, 300],
@@ -231,11 +250,28 @@ describe("GetVoteShareChange", () => {
     }),
   );
 
+  it.effect("compares a Lok Sabha election with the Lok Sabha general election before it", () =>
+    Effect.gen(function* () {
+      const comparison = (yield* change("ls-2024", "A")).comparison!;
+      expect(comparison.previousElection.id).toBe("ls-2019");
+      expect(comparison.seats).toHaveLength(1);
+      expect(comparison.seats[0]).toMatchObject({
+        constituency: { id: "ls-2024/1" },
+        current: contested(450, 45),
+        previous: contested(300, 30),
+        change: 15,
+      });
+      expect((yield* change("ls-2019")).comparison?.previousElection.id).toBe("ls-2009");
+      expect((yield* change("ls-b-2021")).comparison).toBeNull();
+    }),
+  );
+
   it.effect("has nothing to compare for the first election on the 2008 boundaries", () =>
     Effect.gen(function* () {
       expect((yield* change("g-2011")).comparison).toBeNull();
       expect((yield* change("g-2006")).comparison).toBeNull();
-      expect((yield* change("ls-2024")).comparison).toBeNull();
+      expect((yield* change("ls-2009")).comparison).toBeNull();
+      expect((yield* change("ls-2004")).comparison).toBeNull();
     }),
   );
 

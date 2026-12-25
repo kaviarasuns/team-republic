@@ -116,12 +116,24 @@ describe("changeText", () => {
 });
 
 describe("hasEarlierMapElection", () => {
+  const election = (
+    year: number,
+    kind: Election["kind"] = "general",
+    house: Election["house"] = "assembly",
+  ) => ({ house, year, kind }) as Election;
+
   it("needs an earlier general election on the 2008 boundaries", () => {
-    const election = (year: number, kind: Election["kind"] = "general") =>
-      ({ house: "assembly", year, kind }) as Election;
     const stored = [election(2006), election(2011), election(2016), election(2017, "bye")];
     expect(hasEarlierMapElection(stored, election(2011))).toBe(false);
     expect(hasEarlierMapElection(stored, election(2016))).toBe(true);
     expect(hasEarlierMapElection(stored, election(2017, "bye"))).toBe(false);
+  });
+
+  it("starts the Lok Sabha comparisons at 2014 and never counts the other house", () => {
+    const lokSabha = (year: number) => election(year, "general", "lok_sabha");
+    const stored = [lokSabha(2004), lokSabha(2009), lokSabha(2014), election(2011)];
+    expect(hasEarlierMapElection(stored, lokSabha(2009))).toBe(false);
+    expect(hasEarlierMapElection(stored, lokSabha(2014))).toBe(true);
+    expect(hasEarlierMapElection([election(2011)], lokSabha(2014))).toBe(false);
   });
 });

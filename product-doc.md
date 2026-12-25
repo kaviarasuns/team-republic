@@ -34,11 +34,11 @@ The voter can find a constituency, check the candidates before polling day, and 
 - The app is in Tamil and in English. It stores a Tamil name and an English name for a candidate, a party, and a place when the government file contains that form. If the file has one language, that form is stored and the other name stays empty.
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
-- The web app shows the 234 constituencies on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
-- The map covers elections held on the 2008 boundaries, 2011 onward. It draws the DataMeet assembly boundaries (`India_AC`, CC BY 2.5 India, credited on the map) and joins them to results on the AC number. An election on earlier boundaries stays off the map.
+- The web app shows the 234 Assembly constituencies, or the 39 Lok Sabha ones, on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
+- The map covers elections held on the 2008 boundaries: Assembly from 2011, Lok Sabha from 2009. It draws the DataMeet assembly boundaries (`India_AC`, CC BY 2.5 India, credited on the map), joined together into the 39 Lok Sabha constituencies for that map, and matches them to results on the constituency number. An election on earlier boundaries stays off the map.
 - On the website, a seat page and the side panel can turn the result into a picture to save or share, in Tamil or English. It shows the seat, the election, the top four candidates with party, votes and vote share, the margin and the ECI report. It shows no photo, party symbol, party colour or affidavit figure, and no web address (ADR 0016).
 - On the map, the three parties with the most seats across the stored general elections from 2011 on each get a colour from a neutral set, not a party's own colours. Every other party is grey "Other". A legend and the seat panel name the exact party.
-- The change in vote share compares two consecutive general elections from 2011 on, so 2011 itself has none. A seat the party did not contest in one of them says so and never counts as 0%. The page says that parties contest different seats because of alliances, and lists the party's biggest gains and losses with both percentages.
+- The change in vote share compares two consecutive general elections to the same house on the 2008 boundaries: Assembly from 2011, Lok Sabha from 2009. Those two years have none. A seat the party did not contest in one of them says so and never counts as 0%. The page says that parties contest different seats because of alliances, and lists the party's biggest gains and losses with both percentages.
 
 #### Candidate photos
 Decided 2026-11-30 (option G in `eci-photos-legal.md`). Sources and licences are in `candidate-photos.md`.
@@ -66,7 +66,7 @@ v1 reads a data.gov.in dataset only when `data-sources.md` lists that dataset un
 
 v1 leaves these out.
 
-- Lok Sabha elections before 1967, a Lok Sabha map, the affidavits of Lok Sabha candidates who did not win, and MPs in the phone app.
+- Lok Sabha elections before 1967, the affidavits of Lok Sabha candidates who did not win, and MPs in the phone app.
 - Booth-level Form 20 views, exports, and an API.
 - Counting-day pages from results.eci.gov.in.
 - Candidate comparison, vote-swing maps in the phone app, alliance history, a manifesto tracker, assembly attendance and questions, and alerts.
