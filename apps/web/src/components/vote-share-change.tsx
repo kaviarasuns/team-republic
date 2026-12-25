@@ -14,6 +14,7 @@ import {
   partyText,
 } from "@team-republic/client";
 import type {
+  House,
   Party,
   PartyId,
   SeatVoteShareChange,
@@ -22,6 +23,7 @@ import type {
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import { displayName } from "../lib/names.ts";
+import { seatPage } from "../lib/seat-page.ts";
 
 export type Comparison = NonNullable<VoteShareChange["comparison"]>;
 
@@ -85,11 +87,13 @@ export function ComparisonNote({
 
 export function SeatChangeCard({
   seat,
+  house,
   party,
   years,
   locale,
 }: {
   seat: SeatVoteShareChange | null;
+  house: House;
   party: Party;
   years: ComparedYears;
   locale: Locale;
@@ -138,7 +142,7 @@ export function SeatChangeCard({
       </dl>
       {seat.current.status === "no_result" ? null : (
         <Link
-          to="/constituencies/$constituencyId"
+          to={seatPage(house)}
           params={{ constituencyId: constituency.id }}
           className="mt-3 inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900"
         >
@@ -185,11 +189,13 @@ function ChangeList({
   title,
   empty,
   seats,
+  house,
   years,
   locale,
 }: {
   title: string;
   empty: string;
+  house: House;
   seats: ReadonlyArray<ComparedSeat>;
   years: ComparedYears;
   locale: Locale;
@@ -204,7 +210,7 @@ function ChangeList({
           {seats.map((seat) => (
             <li key={seat.constituency.id}>
               <Link
-                to="/constituencies/$constituencyId"
+                to={seatPage(house)}
                 params={{ constituencyId: seat.constituency.id }}
                 className="block px-3 py-2 text-sm hover:bg-neutral-50"
               >
@@ -244,6 +250,7 @@ export function BiggestChanges({
   locale: Locale;
 }) {
   const L = labels[locale];
+  const { house } = comparison.previousElection;
   const { gains, losses } = biggestChanges(comparison.seats);
   if (gains.length === 0 && losses.length === 0) return null;
   return (
@@ -252,6 +259,7 @@ export function BiggestChanges({
         title={L.biggestGains}
         empty={L.noGains}
         seats={gains}
+        house={house}
         years={years}
         locale={locale}
       />
@@ -259,6 +267,7 @@ export function BiggestChanges({
         title={L.biggestLosses}
         empty={L.noLosses}
         seats={losses}
+        house={house}
         years={years}
         locale={locale}
       />

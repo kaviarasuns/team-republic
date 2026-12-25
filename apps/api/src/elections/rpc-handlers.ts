@@ -516,7 +516,9 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
       GetVoteShareChange: ({ electionId, partyId }) =>
         Effect.gen(function* () {
           const election = yield* resolveElection(electionId);
-          const previous = previousGeneralElection(yield* repo.listElections, election);
+          const elections =
+            election.house === "lok_sabha" ? repo.listLokSabhaElections : repo.listElections;
+          const previous = previousGeneralElection(yield* elections, election);
           const change =
             previous === null
               ? null

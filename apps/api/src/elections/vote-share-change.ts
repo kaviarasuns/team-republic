@@ -1,5 +1,5 @@
 import type { PartySeatResult } from "@team-republic/contracts";
-import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
+import { firstElectionOn2008Boundaries } from "../lok-sabha/election.ts";
 import type { CandidacyRow, ConstituencyRow, ElectionRow, PartyRow } from "./repository.ts";
 import { constituencyTotal, shareChange, voteShare } from "./result-math.ts";
 
@@ -30,14 +30,14 @@ export const previousGeneralElection = (
   elections: ReadonlyArray<ElectionRow>,
   election: ElectionRow,
 ): ElectionRow | null =>
-  election.house !== "assembly" || election.kind !== "general"
+  election.kind !== "general"
     ? null
     : (elections
         .filter(
           (row) =>
-            row.house === "assembly" &&
+            row.house === election.house &&
             row.kind === "general" &&
-            row.year >= FIRST_ELECTION_ON_2008_BOUNDARIES &&
+            row.year >= firstElectionOn2008Boundaries[election.house] &&
             row.year < election.year,
         )
         .sort((a, b) => b.year - a.year)[0] ?? null);

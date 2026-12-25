@@ -26,7 +26,10 @@ export const hasEarlierMapElection = (
   election: Election,
 ): boolean =>
   isOnMap(election) &&
-  elections.some((earlier) => isOnMap(earlier) && earlier.year < election.year);
+  elections.some(
+    (earlier) =>
+      earlier.house === election.house && isOnMap(earlier) && earlier.year < election.year,
+  );
 
 type SeatStatus = "compared" | "neither" | "not_now" | "not_before" | "none_now" | "none_before";
 
