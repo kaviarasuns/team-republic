@@ -132,7 +132,9 @@ export const OLD_LOK_SABHA_ELECTIONS: readonly OldLokSabhaElection[] = [
   },
 ];
 
-const FIRST_ELECTION_ON_EACH_MAP = [1967, 1977, 2009];
+export const FIRST_LOK_SABHA_ELECTION_ON_2008_BOUNDARIES = 2009;
+
+const FIRST_ELECTION_ON_EACH_MAP = [1967, 1977, FIRST_LOK_SABHA_ELECTION_ON_2008_BOUNDARIES];
 
 export const yearsOnTheSameMap = (year: number): { readonly from: number; readonly to: number } => {
   const from = FIRST_ELECTION_ON_EACH_MAP.findLast((first) => first <= year) ?? year;
