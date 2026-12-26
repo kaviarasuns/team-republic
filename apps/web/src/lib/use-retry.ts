@@ -9,7 +9,8 @@ export const useRetry = (
   const registry = useContext(RegistryContext);
   return () => {
     for (const atom of atoms) {
-      if (AsyncResult.isFailure(registry.get(atom))) registry.refresh(atom);
+      const current = registry.get(atom);
+      if (AsyncResult.isFailure(current) && !current.waiting) registry.refresh(atom);
     }
   };
 };

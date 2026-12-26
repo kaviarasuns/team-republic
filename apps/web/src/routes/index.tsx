@@ -31,7 +31,7 @@ import {
 import { SeatPanel } from "../components/seat-panel.tsx";
 import { VacantTag } from "../components/vacant-tag.tsx";
 import { YearPicker } from "../components/year-picker.tsx";
-import { AsyncResultView } from "../lib/async-result-view.tsx";
+import { AsyncResultView, LoadFailed } from "../lib/async-result-view.tsx";
 import {
   filterSeats,
   groupKind,
@@ -114,6 +114,9 @@ function ConstituenciesPage() {
           locale={locale}
         />
       </div>
+      {data !== null && AsyncResult.isFailure(elections) ? (
+        <LoadFailed className="mb-2" retry={retry} locale={locale} />
+      ) : null}
       {data !== null ? (
         <Directory data={data} seat={search.seat ?? null} locale={locale} />
       ) : (
