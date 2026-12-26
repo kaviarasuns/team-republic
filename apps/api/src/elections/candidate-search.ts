@@ -1,7 +1,12 @@
+import {
+  isTamil,
+  isTamilInitial,
+  tamilInitialLetters,
+  tamilKeyPattern,
+} from "@team-republic/contracts";
 import { and, eq, or, type SQLWrapper, sql } from "drizzle-orm";
 import { nameKey, nameKeyWords } from "../db/name-key.ts";
 import * as t from "../db/schema.ts";
-import { isTamil, isTamilInitial, tamilInitialLetters, tamilKeyPattern } from "./tamil-spelling.ts";
 
 const MAX_WORDS = 8;
 

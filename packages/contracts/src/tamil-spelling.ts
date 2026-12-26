@@ -128,6 +128,14 @@ const LETTER_NAMES: Readonly<Record<string, string>> = {
   யூ: "u",
 };
 
+export const nameKeyWords = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]+/gu, " ")
+    .replace(/[dzwb]/g, (letter) => ({ d: "t", z: "l", w: "v", b: "p" })[letter] ?? letter)
+    .replace(/[gh]/g, (letter) => (letter === "g" ? "k" : ""))
+    .replace(/(.)\1+/g, "$1");
+
 export const isTamil = (word: string): boolean => /\p{Script=Tamil}/u.test(word);
 
 export const isTamilInitial = (word: string): boolean => /^\p{Script=Tamil}\p{M}?$/u.test(word);

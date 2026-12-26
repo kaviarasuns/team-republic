@@ -9,6 +9,7 @@ import {
   mpsAtom,
   partyShort,
 } from "@team-republic/client";
+import { isTamil } from "@team-republic/contracts";
 import type {
   ConstituencyId,
   ConstituencyOutcome,
@@ -32,6 +33,7 @@ import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
 import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
+import { matchesTamil, type Searched } from "../../lib/tamil-search.ts";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export interface MpsSearch {
@@ -61,6 +63,7 @@ interface SeatRow {
   readonly mp: SeatHolder | null;
   readonly party: string | null;
   readonly searchText: string;
+  readonly inTamil: Searched;
 }
 
 const searchText = (parts: ReadonlyArray<string | null>): string =>
@@ -82,6 +85,18 @@ const sittingRow = ({ constituency, mp }: MpSeat, locale: Locale): SeatRow => ({
     constituency.name.ta,
     ...(mp.status === "sitting" ? [mp.name.en, mp.name.ta, mp.party] : []),
   ]),
+  inTamil:
+    mp.status === "sitting"
+      ? {
+          english: [mp.name.en],
+          tamil: [
+            constituency.name.ta,
+            mp.name.ta,
+            mp.party === null ? labels.ta.independent : null,
+          ],
+          party: { abbreviation: mp.party, name: null },
+        }
+      : { english: [], tamil: [constituency.name.ta] },
 });
 
 const winnerRow = (
@@ -107,6 +122,17 @@ const winnerRow = (
           winner.party?.name.en ?? null,
         ]),
   ]),
+  inTamil: {
+    english: [winner?.name.en ?? null],
+    tamil: [
+      constituency.name.ta,
+      winner?.name.ta ?? null,
+      winner !== null && winner.party === null ? labels.ta.independent : null,
+    ],
+    party: winner?.party
+      ? { abbreviation: winner.party.abbreviation, name: winner.party.name.en }
+      : null,
+  },
 });
 
 const seatsByParty = (rows: ReadonlyArray<SeatRow>): ReadonlyArray<readonly [string, number]> => {
@@ -327,7 +353,11 @@ function SeatDirectory({
 }) {
   const [query, setQuery] = useState("");
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = rows.filter((row) => words.every((word) => row.searchText.includes(word)));
+  const shown = rows.filter((row) =>
+    isTamil(query)
+      ? matchesTamil(query, row.inTamil)
+      : words.every((word) => row.searchText.includes(word)),
+  );
   return (
     <>
       <input

@@ -1,6 +1,12 @@
 import { labels, localizedName, type Locale } from "@team-republic/client";
-import type { ConstituencyOutcome, LocalizedName, Party } from "@team-republic/contracts";
+import {
+  type ConstituencyOutcome,
+  isTamil,
+  type LocalizedName,
+  type Party,
+} from "@team-republic/contracts";
 import { matchesQuery } from "./directory.ts";
+import { matchesTamil } from "./tamil-search.ts";
 
 export const MEASURES = ["votes", "share", "lead", "margin"] as const;
 
@@ -57,17 +63,29 @@ export const rankMlas = (
 
 export const matchesMla = (seat: WonSeat, query: string, locale: Locale): boolean => {
   const { name, party } = seat.winner;
+  const { name: place, district } = seat.constituency;
   return (
-    matchesQuery(seat.constituency, query, locale) || matchesPerson(name, party, query, locale)
+    matchesQuery(seat.constituency, query, locale) ||
+    matchesPerson(name, party, query, locale, [place.ta, district?.ta ?? null])
   );
 };
+
+const independentInTamil = [labels.ta.independent, labels.ta.independentShort];
 
 export const matchesPerson = (
   name: LocalizedName,
   party: Party | null,
   query: string,
   locale: Locale,
+  tamilPlaces: ReadonlyArray<string | null> = [],
 ): boolean => {
+  if (isTamil(query)) {
+    return matchesTamil(query, {
+      english: [name.en],
+      tamil: [name.ta, ...tamilPlaces, ...(party === null ? independentInTamil : [])],
+      party: party && { abbreviation: party.abbreviation, name: party.name.en },
+    });
+  }
   const texts =
     party === null
       ? [labels[locale].independent, labels[locale].independentShort]

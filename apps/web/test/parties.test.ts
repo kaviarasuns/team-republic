@@ -62,7 +62,7 @@ describe("party list", () => {
 
   it("matches every word of a name, in any order", () => {
     expect(found("dravida anna")).toEqual(["ADMK"]);
-    expect(found("திமுக")).toEqual([]);
+    expect(found("திமுக")).toEqual(["DMK"]);
   });
 });
 
