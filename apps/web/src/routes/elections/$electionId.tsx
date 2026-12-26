@@ -75,6 +75,7 @@ function ElectionPage() {
           ← {L.elections}
         </Link>
       </p>
+      {AsyncResult.isSuccess(result) ? null : <h1 className="sr-only">{L.elections}</h1>}
       <AsyncResultView
         result={result}
         retry={retry}
@@ -182,7 +183,7 @@ function Summary({ summary, locale }: { summary: ElectionSummary; locale: Locale
               source={source}
               className="inline-block py-3 text-neutral-800 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-800"
             >
-              {source.publisher}, {source.title}
+              {L.electionCommission}, {source.title}
             </SourceLink>
           </span>
         ))}
