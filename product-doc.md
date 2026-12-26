@@ -45,6 +45,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - Election records shows twelve facts from Tamil Nadu's general elections since 1967, such as the closest win and the lowest turnout, for the Assembly and the Lok Sabha. Each has its source and can be shared as text (ADR 0026).
 - The voter guide answers twelve questions about voting in simple Tamil and English, each with its own link and official sources. It shows the date the facts were checked and gives no advice on whom to vote for (ADR 0028).
 - The website is built for a cheap Android phone on a slow connection: it loads nothing from other companies, and pages already seen open again without a download. It can be added to the home screen, but it does not work offline (ADR 0024).
+- Every page of the website can be reached from the menu at the top and from the links at the bottom of each page.
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
 - The web app shows the 234 Assembly constituencies, or the 39 Lok Sabha ones, on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
@@ -206,3 +207,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-26: The election records leave out bye-elections and four seats whose printed voter numbers are not reliable; the page names those seats (ADR 0026).
 - 2026-12-26: The voter guide says only what an official page says, and names that page. Its facts need checking again before each election (ADR 0028).
 - 2026-12-26: The website draws its own map and serves its own fonts, to be fast on a cheap phone (ADR 0024).
+- 2026-12-26: On a phone the top row holds search, language and a menu with every page; the leaderboard moved into that menu.
