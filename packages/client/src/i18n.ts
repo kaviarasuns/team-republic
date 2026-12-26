@@ -209,13 +209,14 @@ export const labels = {
     candidates: "Candidates",
     searchCandidates: "Search candidates by name",
     candidateSearchHelp:
-      "Type a name in English letters, as the Election Commission prints it. Add an initial or a constituency to narrow it down.",
+      "Type the name in Tamil or English letters. Add an initial or a constituency to narrow it down.",
     candidatesFound: (count: string, total: number) =>
       total === 1 ? `${count} candidate found` : `${count} candidates found`,
     firstCandidates: (shown: string, total: string) => `First ${shown} of ${total} candidates`,
     oneRowPerElection:
       "Each row is one candidate in one election. Two rows with the same name may be different people.",
-    noCandidateMatches: "No candidate matches your search. Try a shorter or different spelling.",
+    noCandidateMatches:
+      "No candidate matches your search. Try a shorter name, a different spelling, or English letters.",
     searchCandidatesFor: (name: string) => `Search candidates for “${name}”`,
     seatHistory: "Past results in this constituency",
     shownAbove: "Shown above",
@@ -519,6 +520,13 @@ export const labels = {
     noAffidavitMeans: "We do not have this candidate's affidavit.",
     noneDeclaredMeans: "The candidate's affidavit says there is nothing to declare here.",
     nilMeans: "The affidavit gives this amount as nil.",
+    electionCommission: "Election Commission of India",
+    sourceSheet: (sheet: string) => `sheet ${sheet}`,
+    sourceRow: (row: number) => `row ${row}`,
+    reservedShort: { SC: "SC", ST: "ST" },
+    candidateNameHint: "Name in Tamil or English",
+    pageNotFound: "Page not found",
+    toggleSources: "Show or hide sources",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -729,13 +737,14 @@ export const labels = {
     candidates: "வேட்பாளர்கள்",
     searchCandidates: "வேட்பாளரைப் பெயரால் தேடுக",
     candidateSearchHelp:
-      "தேர்தல் ஆணையம் அச்சிடுவதுபோல் பெயரை ஆங்கில எழுத்துகளில் தட்டச்சு செய்யவும். தேடலைச் சுருக்க முதலெழுத்தையோ தொகுதியையோ சேர்க்கவும்.",
-    candidatesFound: (count: string, _total: number) => `${count} வேட்பாளர்கள் கிடைத்தனர்`,
+      "பெயரைத் தமிழிலோ ஆங்கிலத்திலோ எழுதலாம். தேடலைச் சுருக்க, முதலெழுத்தையோ தொகுதியையோ சேர்க்கவும்.",
+    candidatesFound: (count: string, total: number) =>
+      total === 1 ? `${count} வேட்பாளர் கிடைத்தார்` : `${count} வேட்பாளர்கள் கிடைத்தனர்`,
     firstCandidates: (shown: string, total: string) => `${total} வேட்பாளர்களில் முதல் ${shown} பேர்`,
     oneRowPerElection:
       "ஒவ்வொரு வரியும் ஒரு தேர்தலில் ஒரு வேட்பாளரைக் குறிக்கும். ஒரே பெயருள்ள இரு வரிகள் வெவ்வேறு நபர்களாக இருக்கலாம்.",
     noCandidateMatches:
-      "உங்கள் தேடலுக்குப் பொருந்தும் வேட்பாளர் இல்லை. சுருக்கமாகவோ வேறு எழுத்துக்கூட்டலிலோ முயலவும்.",
+      "உங்கள் தேடலுக்குப் பொருந்தும் வேட்பாளர் இல்லை. பெயரைச் சுருக்கியோ, வேறு விதமாகவோ, ஆங்கிலத்திலோ எழுதிப் பாருங்கள்.",
     searchCandidatesFor: (name: string) => `“${name}” என்ற வேட்பாளரைத் தேடுக`,
     seatHistory: "இந்தத் தொகுதியின் கடந்த கால முடிவுகள்",
     shownAbove: "மேலே உள்ளது",
@@ -779,7 +788,7 @@ export const labels = {
       votes: { title: "அதிக வாக்குகள்", note: "பெரிய தொகுதிகளில் வாக்குகளும் அதிகம்" },
       closest: {
         title: "குறைந்த வித்தியாசத்தில் வெற்றி",
-        note: "இரண்டாம் இடத்தைவிட மிகக் குறைவாகவே அதிகம் பெற்றவர்கள்",
+        note: "இரண்டாம் இடத்தைவிட மிகக் குறைந்த வாக்குகளே கூடுதலாகப் பெற்றவர்கள்",
       },
     },
     leaderboardMeasure: {
@@ -1046,8 +1055,17 @@ export const labels = {
     noAffidavitMeans: "இந்த வேட்பாளரின் பிரமாணப் பத்திரம் எங்களிடம் இல்லை.",
     noneDeclaredMeans: "இங்கு அறிவிக்க எதுவும் இல்லை என்று வேட்பாளரின் பிரமாணப் பத்திரம் சொல்கிறது.",
     nilMeans: "இந்தத் தொகை ஏதுமில்லை என்று பிரமாணப் பத்திரம் குறிப்பிடுகிறது.",
-    missingSeats: (count: string, _total: number) =>
-      `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
+    electionCommission: "இந்தியத் தேர்தல் ஆணையம்",
+    sourceSheet: (sheet: string) => `தாள் ${sheet}`,
+    sourceRow: (row: number) => `வரிசை ${row}`,
+    reservedShort: { SC: "எஸ்.சி.", ST: "எஸ்.டி." },
+    candidateNameHint: "பெயர் (தமிழ் / English)",
+    pageNotFound: "இந்தப் பக்கம் இல்லை",
+    toggleSources: "ஆதாரங்களைக் காட்டு அல்லது மறை",
+    missingSeats: (count: string, total: number) =>
+      total === 1
+        ? `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிக்கு முடிவு இல்லை.`
+        : `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
   },
 } as const;
 

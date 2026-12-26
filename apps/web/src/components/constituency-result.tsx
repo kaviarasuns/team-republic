@@ -21,6 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { MIN_COMPARED } from "../lib/compare.ts";
 import { displayName } from "../lib/names.ts";
+import { useElectionTitle } from "../lib/page-title.ts";
 import { SourceLink } from "../lib/source-link.tsx";
 import { AssetComparisonTable } from "./asset-comparison.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
@@ -44,13 +45,12 @@ export function ConstituencyHeading({
   level?: 1 | 2;
 }) {
   const L = labels[locale];
+  const electionTitle = useElectionTitle();
   const reservation = constituency.reservation;
   const Heading = level === 2 ? "h2" : "h1";
   return (
     <header>
-      <p className="text-sm text-neutral-600">
-        {displayName(election.name, locale)} ({election.year})
-      </p>
+      <p className="text-sm text-neutral-600">{electionTitle(election)}</p>
       <Heading
         id={titleId}
         className="mt-1 flex items-baseline gap-2.5 text-2xl font-semibold tracking-tight text-neutral-900"
