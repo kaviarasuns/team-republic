@@ -635,6 +635,8 @@ export const labels = {
       oneElection:
         "Each record is about one election. The same name in two elections may or may not be the same person.",
     },
+    guide: "Voter guide",
+    whatIsThis: "What is this?",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -1289,6 +1291,8 @@ export const labels = {
       oneElection:
         "ஒவ்வோர் உச்சமும் ஒரு தேர்தலைப் பற்றியது. இரு தேர்தல்களில் ஒரே பெயர் இருந்தால், அது ஒரே நபராக இருக்கலாம், இல்லாமலும் இருக்கலாம்.",
     },
+    guide: "வாக்காளர் வழிகாட்டி",
+    whatIsThis: "இது என்ன?",
   },
 } as const;
 
