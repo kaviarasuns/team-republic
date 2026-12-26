@@ -14,6 +14,7 @@ import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as PhotosRouteImport } from './routes/photos'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as RecordsRouteImport } from './routes/records'
 import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
 import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
 import { Route as ConstituenciesConstituencyIdRouteImport } from './routes/constituencies/$constituencyId'
@@ -50,6 +51,11 @@ const PhotosRoute = PhotosRouteImport.update({
 const PlayRoute = PlayRouteImport.update({
   id: '/play',
   path: '/play',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecordsRoute = RecordsRouteImport.update({
+  id: '/records',
+  path: '/records',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CandidatesIndexRoute = CandidatesIndexRouteImport.update({
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/map': typeof MapRoute
   '/photos': typeof PhotosRoute
   '/play': typeof PlayRoute
+  '/records': typeof RecordsRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
   '/districts/$district': typeof DistrictsDistrictRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/map': typeof MapRoute
   '/photos': typeof PhotosRoute
   '/play': typeof PlayRoute
+  '/records': typeof RecordsRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
   '/districts/$district': typeof DistrictsDistrictRoute
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/map': typeof MapRoute
   '/photos': typeof PhotosRoute
   '/play': typeof PlayRoute
+  '/records': typeof RecordsRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
   '/districts/$district': typeof DistrictsDistrictRoute
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/photos'
     | '/play'
+    | '/records'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
     | '/districts/$district'
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/photos'
     | '/play'
+    | '/records'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
     | '/districts/$district'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/map'
     | '/photos'
     | '/play'
+    | '/records'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
     | '/districts/$district'
@@ -239,6 +251,7 @@ export interface RootRouteChildren {
   MapRoute: typeof MapRoute
   PhotosRoute: typeof PhotosRoute
   PlayRoute: typeof PlayRoute
+  RecordsRoute: typeof RecordsRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
   ConstituenciesConstituencyIdRoute: typeof ConstituenciesConstituencyIdRoute
   DistrictsDistrictRoute: typeof DistrictsDistrictRoute
@@ -288,6 +301,13 @@ declare module '@tanstack/react-router' {
       path: '/play'
       fullPath: '/play'
       preLoaderRoute: typeof PlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/records': {
+      id: '/records'
+      path: '/records'
+      fullPath: '/records'
+      preLoaderRoute: typeof RecordsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/candidates/': {
@@ -383,6 +403,7 @@ const rootRouteChildren: RootRouteChildren = {
   MapRoute: MapRoute,
   PhotosRoute: PhotosRoute,
   PlayRoute: PlayRoute,
+  RecordsRoute: RecordsRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
   ConstituenciesConstituencyIdRoute: ConstituenciesConstituencyIdRoute,
   DistrictsDistrictRoute: DistrictsDistrictRoute,

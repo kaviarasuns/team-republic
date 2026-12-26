@@ -61,7 +61,7 @@ export const nearestElections = (
   };
 };
 
-const womenAmong = (tallies: ReadonlyArray<ElectionPartyTallyRow>) => {
+export const womenAmong = (tallies: ReadonlyArray<ElectionPartyTallyRow>) => {
   const stood = sum(tallies, (tally) => tally.women);
   return stood === 0 ? null : { stood, won: sum(tallies, (tally) => tally.seatsWonByWomen) };
 };

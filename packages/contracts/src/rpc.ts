@@ -15,7 +15,9 @@ import {
   ElectionList,
   ElectionMap,
   ElectionOverviewList,
+  ElectionRecords,
   ElectionSummary,
+  House,
   LokSabhaElectionList,
   LokSabhaSeat,
   MpList,
@@ -73,6 +75,11 @@ export class ElectionRpcs extends RpcGroup.make(
     payload: { electionId: ElectionId },
     success: ElectionSummary,
     error: ElectionNotFound,
+  }),
+  Rpc.make("GetRecords", {
+    payload: { house: House },
+    success: ElectionRecords,
+    error: DataUnavailable,
   }),
   Rpc.make("GetConstituencyResult", {
     payload: { constituencyId: ConstituencyId },

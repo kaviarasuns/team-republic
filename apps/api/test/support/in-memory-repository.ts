@@ -121,6 +121,8 @@ const electionRepository = (data: InMemoryData) =>
         Effect.sync(() => data.constituencies.filter((c) => c.electionId === electionId)),
       findConstituency: (id) =>
         Effect.sync(() => data.constituencies.find((c) => c.id === id) ?? null),
+      findConstituencies: (ids) =>
+        Effect.sync(() => data.constituencies.filter((c) => ids.includes(c.id))),
       listByeElectionSeats: (termElectionId, number) =>
         Effect.sync(() =>
           data.elections
@@ -155,6 +157,8 @@ const electionRepository = (data: InMemoryData) =>
               return {
                 electionId: c.electionId,
                 constituencyId: c.id,
+                number: c.number,
+                candidates: votes.length,
                 electors: data.electors?.get(c.id) ?? null,
                 notaVotes: c.notaVotes,
                 candidateVotes: votes.reduce((sum, count) => sum + count, 0),
@@ -192,11 +196,20 @@ const electionRepository = (data: InMemoryData) =>
             ];
           });
         }),
-      listWinners: (electionId) =>
+      listWinners: (electionIds) =>
         Effect.sync(() =>
           data.candidacies
-            .filter((row) => row.electionId === electionId && row.isWinner)
+            .filter((row) => electionIds.includes(row.electionId) && row.isWinner)
             .map((winner) => ({ constituencyId: winner.constituencyId, winner })),
+        ),
+      listElectionDocuments: (electionIds) =>
+        Effect.sync(() =>
+          electionIds.flatMap((electionId) =>
+            data.constituencies
+              .filter((c) => c.electionId === electionId)
+              .slice(0, 1)
+              .map(({ source }) => ({ electionId, source })),
+          ),
         ),
       partySeatTotals: (house) =>
         Effect.sync(() => {

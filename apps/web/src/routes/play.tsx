@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useEffect, useMemo, useState } from "react";
 import { judgeGuesses, PuzzleBoard } from "../components/puzzle-board.tsx";
+import { ShareText, strongButton } from "../components/share-text.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { loadBoundaries } from "../lib/boundaries.ts";
 import { msToNextPuzzle, puzzleDate, puzzleDay, seatOfDay } from "../lib/daily-puzzle.ts";
@@ -47,10 +48,6 @@ const bookAtom = Atom.make((get) =>
   ),
 );
 
-const strongButton =
-  "min-h-11 cursor-pointer rounded-xl bg-neutral-900 px-4 text-sm font-semibold text-white transition-[background-color,scale] duration-150 ease-out-strong hover:bg-neutral-700 active:scale-95 motion-reduce:transition-none";
-const quietButton =
-  "min-h-11 cursor-pointer rounded-xl bg-white px-4 text-sm font-medium shadow-[inset_0_0_0_1px_rgb(0_0_0/0.18)] transition-[background-color,scale] duration-150 ease-out-strong hover:bg-neutral-100 active:scale-95 motion-reduce:transition-none";
 const modeLink =
   "inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 aria-[current=page]:bg-white aria-[current=page]:text-neutral-900 aria-[current=page]:shadow-card";
 
@@ -203,12 +200,13 @@ function Puzzle({
         onGuess={guess}
         actions={
           <>
-            <ShareResult
+            <ShareText
               text={shareText(
                 day,
                 judgeGuesses(book, guesses, answer).map(({ clue }) => clue),
                 locale,
               )}
+              copyLabel={L.play.copy}
               locale={locale}
             />
             {day === today ? <Countdown now={now} locale={locale} /> : null}
@@ -237,56 +235,6 @@ function Countdown({ now, locale }: { now: number; locale: Locale }) {
     <p className="mt-3 text-sm text-neutral-600 tabular-nums">
       {labels[locale].play.nextIn(Math.floor(minutes / 60), minutes % 60)}
     </p>
-  );
-}
-
-function ShareResult({ text, locale }: { text: string; locale: Locale }) {
-  const L = labels[locale];
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
-  const canShare = "share" in navigator;
-
-  const copyText = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopy("copied");
-    } catch {
-      setCopy("failed");
-    }
-  };
-  const share = async () => {
-    try {
-      await navigator.share({ text });
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) await copyText();
-    }
-  };
-
-  return (
-    <div className="mt-3">
-      <div className="flex flex-wrap gap-2">
-        {canShare ? (
-          <button type="button" onClick={share} className={strongButton}>
-            {L.share}
-          </button>
-        ) : null}
-        <button type="button" onClick={copyText} className={canShare ? quietButton : strongButton}>
-          {copy === "copied" ? `✓ ${L.play.copied}` : L.play.copy}
-        </button>
-      </div>
-      <p role="status" className={copy === "failed" ? "mt-2 text-sm text-neutral-700" : "sr-only"}>
-        {copy === "failed" ? L.play.copyFailed : copy === "copied" ? L.play.copied : ""}
-      </p>
-      {copy === "failed" ? (
-        <textarea
-          readOnly
-          aria-label={L.shareResult}
-          value={text}
-          rows={7}
-          onFocus={(event) => event.target.select()}
-          className="mt-2 w-full rounded-lg border border-neutral-300 p-2.5 text-sm"
-        />
-      ) : null}
-    </div>
   );
 }
 

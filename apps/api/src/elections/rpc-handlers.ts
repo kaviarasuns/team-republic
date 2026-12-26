@@ -82,6 +82,7 @@ import {
   talliesOf,
   turnout,
 } from "./election-summary.ts";
+import { electionRecords } from "./records.ts";
 import {
   type AffidavitRow,
   type CandidacyRow,
@@ -715,7 +716,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           const [tallies, constituencies, winners, byeElections] = yield* Effect.all([
             electionTallies(ids),
             repo.listConstituencies(electionId),
-            repo.listWinners(electionId),
+            repo.listWinners([electionId]),
             repo.listByeElections(election.house),
           ]);
           const current = talliesOf(electionId, tallies);
@@ -764,6 +765,103 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                 return seat === undefined ? [] : [{ constituency: toConstituency(seat), member }];
               }),
             sources: documentsOf(constituencies.map(({ source }) => source)),
+          };
+        }),
+
+      GetRecords: ({ house }) =>
+        Effect.gen(function* () {
+          const elections = (yield* house === "lok_sabha"
+            ? repo.listLokSabhaElections
+            : repo.listElections).filter(({ kind }) => kind === "general");
+          const years = elections.map(({ year }) => year);
+          const ids = elections.map(({ id }) => id);
+          const [tallies, winners, documents] = yield* Effect.all([
+            electionTallies(ids),
+            repo.listWinners(ids),
+            repo.listElectionDocuments(ids),
+          ]);
+          const records = electionRecords(elections, tallies, winners);
+          if (records.seatRecords.length === 0) {
+            return yield* new DataUnavailable({ message: "No election result is stored yet." });
+          }
+          const { partyChanges, turnoutLeftOut } = records;
+          const constituencies = yield* repo.findConstituencies([
+            ...new Set([
+              ...records.seatRecords.flatMap(({ seats }) =>
+                seats.map(({ tally }) => tally.constituencyId),
+              ),
+              ...turnoutLeftOut.map(({ tally }) => tally.constituencyId),
+              ...[...partyChanges.differentEveryTime, ...partyChanges.sameEveryTime].map(
+                ({ constituencyId }) => constituencyId,
+              ),
+              ...partyChanges.leftOut,
+            ]),
+          ]);
+          const constituencyOf = new Map(constituencies.map((row) => [row.id, row]));
+          const named = (constituencyId: string) => {
+            const row = constituencyOf.get(constituencyId);
+            return row === undefined ? [] : [toConstituency(row)];
+          };
+          const sourcesOf = (shownYears: ReadonlyArray<number>) =>
+            elections
+              .filter(({ year }) => shownYears.includes(year))
+              .sort((x, y) => x.year - y.year)
+              .flatMap(({ id }) => documents.filter(({ electionId }) => electionId === id))
+              .map(({ source }) => toSourceRef(source));
+          const toSeatParties = (seat: (typeof partyChanges.sameEveryTime)[number]) =>
+            named(seat.constituencyId).map((constituency) => ({
+              constituency,
+              parties: seat.parties.map(({ year, party }) => ({
+                year,
+                party: toNamedParty(party),
+              })),
+            }));
+          return {
+            house,
+            firstYear: Math.min(...years),
+            lastYear: Math.max(...years),
+            seatRecords: records.seatRecords.map(({ kind, sinceYear, seats }) => ({
+              kind,
+              sinceYear,
+              seats: seats.flatMap(({ place, value, figures, election, tally, winner }) => {
+                const row = constituencyOf.get(tally.constituencyId);
+                return row === undefined
+                  ? []
+                  : [
+                      {
+                        place,
+                        value,
+                        figures,
+                        election: toElection(election),
+                        constituency: toConstituency(row),
+                        winner: toWinner(winner),
+                        source: toSourceRef(row.source),
+                      },
+                    ];
+              }),
+            })),
+            turnoutLeftOut: turnoutLeftOut.flatMap(({ election, tally }) =>
+              named(tally.constituencyId).map((constituency) => ({
+                election: toElection(election),
+                constituency,
+              })),
+            ),
+            womenElected: records.womenElected.map(({ place, election, won, seats }) => ({
+              place,
+              election: toElection(election),
+              won,
+              seats,
+              sources: sourcesOf([election.year]),
+            })),
+            womenNotRecorded: records.womenNotRecorded,
+            partyChanges: {
+              years: partyChanges.years,
+              seatsCompared: partyChanges.seatsCompared,
+              differentEveryTime: partyChanges.differentEveryTime.flatMap(toSeatParties),
+              sameEveryTime: partyChanges.sameEveryTime.flatMap(toSeatParties),
+              leftOut: partyChanges.leftOut.flatMap(named),
+              sources: sourcesOf(partyChanges.years),
+            },
           };
         }),
 

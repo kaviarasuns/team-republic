@@ -1,4 +1,10 @@
-import type { CandidateId, ConstituencyId, ElectionId, PartyId } from "@team-republic/contracts";
+import type {
+  CandidateId,
+  ConstituencyId,
+  ElectionId,
+  House,
+  PartyId,
+} from "@team-republic/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { latestAssemblyElections, latestSeatResults } from "./latest-results.ts";
 import { ElectionClient } from "./rpc-client.ts";
@@ -21,6 +27,8 @@ export const electionOverviewsAtom = ElectionClient.query("ListElectionOverviews
 
 export const electionSummaryAtom = (electionId: ElectionId) =>
   ElectionClient.query("GetElectionSummary", { electionId });
+
+export const recordsAtom = (house: House) => ElectionClient.query("GetRecords", { house });
 
 export const latestElectionMapAtom = Atom.make((get) =>
   AsyncResult.flatMap(get(electionsAtom), ({ elections }) =>

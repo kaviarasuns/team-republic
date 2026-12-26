@@ -137,9 +137,16 @@ export interface SeatWinnerRow extends LokSabhaWinnerRow {
   readonly constituency: ConstituencyRow;
 }
 
+export interface ElectedRow {
+  readonly constituencyId: string;
+  readonly winner: LokSabhaWinnerRow["winner"] & Pick<CandidacyRow, "age">;
+}
+
 export interface SeatTallyRow {
   readonly electionId: string;
   readonly constituencyId: string;
+  readonly number: number;
+  readonly candidates: number;
   readonly electors: number | null;
   readonly notaVotes: number | null;
   readonly candidateVotes: number;
@@ -204,6 +211,9 @@ export class ElectionRepository extends Context.Service<
       electionId: string,
     ) => Effect.Effect<ReadonlyArray<ConstituencyRow>>;
     readonly findConstituency: (id: string) => Effect.Effect<ConstituencyRow | null>;
+    readonly findConstituencies: (
+      ids: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<ConstituencyRow>>;
     readonly listByeElectionSeats: (
       termElectionId: string,
       number: number,
@@ -226,12 +236,12 @@ export class ElectionRepository extends Context.Service<
       electionIds: ReadonlyArray<string>,
       seatNumbers?: ReadonlyArray<number>,
     ) => Effect.Effect<ReadonlyArray<ElectionPartyTallyRow>>;
-    readonly listWinners: (electionId: string) => Effect.Effect<
-      ReadonlyArray<{
-        readonly constituencyId: string;
-        readonly winner: LokSabhaWinnerRow["winner"];
-      }>
-    >;
+    readonly listWinners: (
+      electionIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<ElectedRow>>;
+    readonly listElectionDocuments: (
+      electionIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<{ readonly electionId: string; readonly source: SourceRow }>>;
     readonly partySeatTotals: (
       house: House,
     ) => Effect.Effect<ReadonlyArray<{ readonly party: PartyRow; readonly seats: number }>>;
