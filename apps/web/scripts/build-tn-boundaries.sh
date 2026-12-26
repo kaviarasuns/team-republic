@@ -20,7 +20,7 @@ pnpm dlx mapshaper@0.7.101 "${work}/India_AC.shp" \
   -filter-fields ac,pc \
   -simplify variable interval='Math.sqrt(this.area) * 0.05' keep-shapes \
   -dissolve pc + name=pc \
-  -filter-fields ac target=India_AC \
+  -filter-fields ac,pc target=India_AC \
   -o "$ASSEMBLY" format=geojson precision=0.0001 target=India_AC \
   -clean target=pc \
   -sort pc target=pc \

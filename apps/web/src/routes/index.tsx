@@ -28,6 +28,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { MySeat } from "../components/my-seat.tsx";
 import { SeatPanel } from "../components/seat-panel.tsx";
 import { VacantTag } from "../components/vacant-tag.tsx";
 import { YearPicker } from "../components/year-picker.tsx";
@@ -92,6 +93,7 @@ function ConstituenciesPage() {
 
   return (
     <div>
+      <MySeat locale={locale} />
       <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">

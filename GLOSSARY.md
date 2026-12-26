@@ -12,6 +12,10 @@ _Avoid_: AC, segment, bare "constituency" where a Lok Sabha constituency could b
 One of the 39 areas in Tamil Nadu that each elect one MP. It is made up of whole Assembly constituencies.
 _Avoid_: PC, parliamentary constituency
 
+**My seat**:
+The one Assembly constituency a visitor keeps on their own device. It is a choice, not a claim about where they are registered to vote.
+_Avoid_: Home constituency, favourite
+
 ## People
 
 **MLA**:

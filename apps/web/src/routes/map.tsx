@@ -200,7 +200,9 @@ function MapPage() {
   }, [bySeat, comparison, featured, layer, onMap]);
 
   const [hover, setHover] = useState<SeatHover | null>(null);
-  const [focus, setFocus] = useState<{ seat: number } | null>(null);
+  const [focus, setFocus] = useState<{ seat: number } | null>(
+    search.seat === undefined ? null : { seat: search.seat },
+  );
   const changeBySeat = useMemo(
     () => new Map((comparison?.seats ?? []).map((seat) => [seat.constituency.number, seat])),
     [comparison],

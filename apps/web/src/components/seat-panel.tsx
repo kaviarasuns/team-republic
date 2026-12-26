@@ -10,6 +10,7 @@ import { displayName } from "../lib/names.ts";
 import { useRetry } from "../lib/use-retry.ts";
 import { ConstituencyHeading, ConstituencyResultBody } from "./constituency-result.tsx";
 import { YourMp } from "./mp.tsx";
+import { SaveMySeat } from "./save-my-seat.tsx";
 import { SeatHistory } from "./seat-history.tsx";
 
 const CLOSE_MS = 200;
@@ -194,6 +195,7 @@ export function SeatPanel({
             titleId={titleId}
             level={2}
           />
+          <SaveMySeat election={election} seat={constituency.number} locale={locale} />
           <YourMp constituencyId={constituency.id} locale={locale} />
           <SeatResult key={constituency.id} constituency={constituency} locale={locale} />
           <p className="mt-6 hidden text-xs text-neutral-500 [@media(pointer:fine)]:block">
