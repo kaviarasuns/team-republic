@@ -46,6 +46,7 @@ import {
   pickPhoto,
   type PhotoRecord,
 } from "../photos/selection.ts";
+import { isInitial, searchWords } from "./candidate-search.ts";
 import {
   type AffidavitRow,
   type CandidacyRow,
@@ -333,6 +334,8 @@ const toSegment = (
     },
   ];
 };
+
+const CANDIDATES_SHOWN = 50;
 
 const toWinner = (row: LokSabhaWinnerRow["winner"]): SeatWinner["winner"] => ({
   candidateId: row.candidateId as CandidateId,
@@ -731,6 +734,22 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
               }),
             ),
             byeElectionsSince,
+          };
+        }),
+
+      SearchCandidates: ({ query }) =>
+        Effect.gen(function* () {
+          const words = searchWords(query);
+          if (words.every(isInitial)) return { total: 0, candidates: [] };
+          const { total, rows } = yield* repo.searchCandidates(words, CANDIDATES_SHOWN);
+          return {
+            total,
+            candidates: rows.map((row) => ({
+              ...toWinner(row),
+              isWinner: row.isWinner,
+              election: toElection(row.election),
+              constituency: toConstituency(row.constituency),
+            })),
           };
         }),
 

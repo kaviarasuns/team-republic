@@ -5,6 +5,7 @@ import {
   AssemblySeatMp,
   CandidateId,
   CandidateProfile,
+  CandidateSearch,
   ConstituencyId,
   ConstituencyList,
   ConstituencyResult,
@@ -32,6 +33,8 @@ import {
 export const REPORT_DETAILS_MAX = 2000;
 
 export const REPORT_CONTACT_MAX = 200;
+
+export const CANDIDATE_QUERY_MAX = 100;
 
 export class ElectionRpcs extends RpcGroup.make(
   Rpc.make("ListElections", {
@@ -81,6 +84,10 @@ export class ElectionRpcs extends RpcGroup.make(
     payload: { constituencyId: ConstituencyId },
     success: AssemblySeatHistory,
     error: ConstituencyNotFound,
+  }),
+  Rpc.make("SearchCandidates", {
+    payload: { query: Schema.String.check(Schema.isMaxLength(CANDIDATE_QUERY_MAX)) },
+    success: CandidateSearch,
   }),
   Rpc.make("GetCandidateProfile", {
     payload: { candidateId: CandidateId },

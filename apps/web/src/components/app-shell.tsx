@@ -49,14 +49,39 @@ export function AppShell({
             <Link to="/map" className={navLink} activeProps={{ className: navLinkActive }}>
               {L.map}
             </Link>
+            <Link
+              to="/candidates"
+              activeOptions={{ includeSearch: false }}
+              className={`max-md:hidden ${navLink}`}
+              activeProps={{ className: `max-md:hidden ${navLinkActive}` }}
+            >
+              {L.candidates}
+            </Link>
             <Link to="/mps" className={navLink} activeProps={{ className: navLinkActive }}>
               {L.mps}
             </Link>
           </nav>
+          <Link
+            to="/candidates"
+            activeOptions={{ includeSearch: false }}
+            aria-label={L.searchCandidates}
+            title={L.searchCandidates}
+            className="ml-auto inline-grid size-10 shrink-0 place-items-center rounded-md text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 md:hidden"
+          >
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden>
+              <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.6" />
+              <path
+                d="M11 11l3.5 3.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </Link>
           <button
             type="button"
             onClick={toggleLocale}
-            className="ml-auto shrink-0 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
+            className="shrink-0 md:ml-auto rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
             lang={locale === "en" ? "ta" : "en"}
           >
             {L.language}

@@ -364,9 +364,18 @@ function Directory({
         </nav>
 
         {groups.length === 0 ? (
-          <p className="py-12 text-center text-neutral-600" role="status">
-            {L.noSearchResults}
-          </p>
+          <div className="py-12 text-center text-neutral-600">
+            <p role="status">{L.noSearchResults}</p>
+            {q === "" ? null : (
+              <Link
+                to="/candidates"
+                search={{ q: query.trim() }}
+                className="mt-3 inline-block font-medium break-words text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
+              >
+                {L.searchCandidatesFor(query.trim())}
+              </Link>
+            )}
+          </div>
         ) : (
           <div className="gap-4 sm:columns-2 lg:columns-3">
             {groups.map((group) => (

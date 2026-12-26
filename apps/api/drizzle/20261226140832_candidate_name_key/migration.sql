@@ -1,0 +1,1 @@
+ALTER TABLE "candidate" ADD COLUMN "name_key" text GENERATED ALWAYS AS (regexp_replace(translate(regexp_replace(lower(coalesce(name_en, '') || coalesce(name_ta, '')), '[[:space:][:punct:]]+', '', 'g'), 'dzwbgh', 'tlvpk'), '(.)\1+', '\1', 'g')) STORED;

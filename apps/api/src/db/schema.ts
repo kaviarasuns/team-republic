@@ -16,6 +16,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { nameKey } from "./name-key.ts";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -195,6 +196,9 @@ export const candidate = pgTable("candidate", {
   id: uuid("id").primaryKey().defaultRandom(),
   nameEn: text("name_en"),
   nameTa: text("name_ta"),
+  nameKey: text("name_key").generatedAlwaysAs(
+    nameKey(sql`coalesce(name_en, '') || coalesce(name_ta, '')`),
+  ),
   createdAt: createdAt(),
 });
 
