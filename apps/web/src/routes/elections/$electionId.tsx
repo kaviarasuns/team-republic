@@ -26,6 +26,7 @@ import type {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ReactNode, useId, useMemo, useState } from "react";
+import { PartyLink } from "../../components/party-link.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import {
   largestParties,
@@ -444,7 +445,11 @@ function PartyResults({
               row(
                 result,
                 <PartyName
-                  short={partyShort(result.party, locale)}
+                  short={
+                    <PartyLink partyId={result.party.id}>
+                      {partyShort(result.party, locale)}
+                    </PartyLink>
+                  }
                   full={
                     result.party.abbreviation === null
                       ? null
@@ -507,7 +512,7 @@ function PartyResults({
   );
 }
 
-function PartyName({ short, full }: { short: string; full: string | null }) {
+function PartyName({ short, full }: { short: ReactNode; full: string | null }) {
   return (
     <>
       <span className="font-semibold text-neutral-900">{short}</span>

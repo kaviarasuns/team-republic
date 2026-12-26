@@ -9,13 +9,12 @@ const quietLink =
   "underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800";
 
 function ElectionLink({ election, children }: { election: Election; children: ReactNode }) {
-  const className = `flex min-h-11 items-center ${quietLink}`;
-  return election.house === "lok_sabha" ? (
-    <Link to="/mps" search={{ election: election.id }} className={className}>
-      {children}
-    </Link>
-  ) : (
-    <Link to="/" search={{ election: election.id }} className={className}>
+  return (
+    <Link
+      to="/elections/$electionId"
+      params={{ electionId: election.id }}
+      className={`flex min-h-11 items-center ${quietLink}`}
+    >
       {children}
     </Link>
   );
