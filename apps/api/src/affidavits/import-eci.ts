@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
-import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { Data, Effect, Layer } from "effect";
 import { parseCli, pickElections, rejectUnknownFlags } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
@@ -11,7 +11,7 @@ import { ECI_AFFIDAVIT_ELECTIONS } from "../photos/import-eci.ts";
 import { cachedFetch, repoRoot } from "../photos/fetch.ts";
 import { sha256Of } from "../photos/store-photo.ts";
 import { ObjectStorage, ObjectStorageLive } from "../storage/object-storage.ts";
-import { latestAffidavit, parseProfilePage } from "./eci-profile.ts";
+import { latestAffidavit, parseProfilePage, type ProfileAffidavit } from "./eci-profile.ts";
 import { type Form26Reading, readAffidavitPdf } from "./form26.ts";
 import {
   checkPoppler,
@@ -116,7 +116,84 @@ interface Target {
   readonly profileUrl: string;
   readonly listedName: string;
   readonly listedConstituency: string;
+  readonly existingSha256: string | null;
+  readonly existingAffidavitId: string | null;
 }
+
+const isWrongForm = (target: Target): boolean =>
+  target.existingSha256 !== null &&
+  isAnotherPersonsForm(target.existingSha256, target.existingAffidavitId);
+
+const readProfile = (
+  election: (typeof ECI_AFFIDAVIT_ELECTIONS)[number],
+  profileUrl: string,
+  refresh: boolean,
+) =>
+  fetchFromEci(`profiles/${election.eciElection}`, profileUrl, {
+    extension: ".html",
+    refresh,
+    accept: "text/html",
+  }).pipe(Effect.map(({ bytes }) => parseProfilePage(new TextDecoder().decode(bytes))));
+
+const documentIdentity = (
+  election: (typeof ECI_AFFIDAVIT_ELECTIONS)[number],
+  target: Pick<Target, "listedName" | "listedConstituency" | "profileUrl">,
+  affidavit: ProfileAffidavit,
+) => ({
+  title: `Form 26 affidavit of ${target.listedName}, ${target.listedConstituency} (${election.electionId})`,
+  landingUrl: target.profileUrl,
+  downloadUrl: affidavit.pdfUrl,
+  fileName: `eci-affidavit-${election.eciElection}-${affidavit.affidavitId}.pdf`,
+});
+
+const removeWrongForm = (
+  election: (typeof ECI_AFFIDAVIT_ELECTIONS)[number],
+  candidacyId: string,
+  sha256: string,
+) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    yield* db
+      .delete(t.affidavit)
+      .where(
+        and(
+          eq(t.affidavit.candidacyId, candidacyId),
+          inArray(
+            t.affidavit.sourceDocumentId,
+            db
+              .select({ id: t.sourceDocument.id })
+              .from(t.sourceDocument)
+              .where(eq(t.sourceDocument.sha256, sha256)),
+          ),
+        ),
+      );
+    const [owner] = yield* db
+      .select({
+        documentId: t.affidavit.sourceDocumentId,
+        affidavitId: t.affidavit.portalAffidavitId,
+        profileUrl: t.eciAffidavitEntry.profileUrl,
+        listedName: t.eciAffidavitEntry.listedName,
+        listedConstituency: t.eciAffidavitEntry.listedConstituency,
+      })
+      .from(t.affidavit)
+      .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.affidavit.sourceDocumentId))
+      .innerJoin(t.eciAffidavitEntry, eq(t.eciAffidavitEntry.candidacyId, t.affidavit.candidacyId))
+      .where(eq(t.sourceDocument.sha256, sha256));
+    if (owner === undefined || isAnotherPersonsForm(sha256, owner.affidavitId)) return;
+    const profile = yield* readProfile(election, owner.profileUrl, false);
+    const affidavit = profile.affidavits.find(
+      ({ affidavitId }) => affidavitId === owner.affidavitId,
+    );
+    if (affidavit === undefined) {
+      return yield* new AffidavitImportError({
+        message: `the profile of ${owner.listedName} no longer links affidavit ${owner.affidavitId}`,
+      });
+    }
+    yield* db
+      .update(t.sourceDocument)
+      .set(documentIdentity(election, owner, affidavit))
+      .where(eq(t.sourceDocument.id, owner.documentId));
+  });
 
 const importOne = (
   election: (typeof ECI_AFFIDAVIT_ELECTIONS)[number],
@@ -130,12 +207,10 @@ const importOne = (
       constituency: target.listedConstituency,
       listedName: target.listedName,
     };
-    const profile = yield* fetchFromEci(`profiles/${election.eciElection}`, target.profileUrl, {
-      extension: ".html",
-      refresh: options.refresh,
-      accept: "text/html",
-    });
-    const page = parseProfilePage(new TextDecoder().decode(profile.bytes));
+    if (target.existingSha256 !== null && isWrongForm(target)) {
+      yield* removeWrongForm(election, target.candidacyId, target.existingSha256);
+    }
+    const page = yield* readProfile(election, target.profileUrl, options.refresh);
     const chosen = latestAffidavit(page.affidavits);
     if (chosen === null) {
       return {
@@ -156,7 +231,9 @@ const importOne = (
         message: `affidavit ${chosen.affidavitId} is not a PDF (rerun with --refresh)`,
       });
     }
-    if (isAnotherPersonsForm(sha256Of(pdf.bytes))) {
+    const sha256 = sha256Of(pdf.bytes);
+    if (isAnotherPersonsForm(sha256, chosen.affidavitId)) {
+      yield* removeWrongForm(election, target.candidacyId, sha256);
       return {
         ...base,
         outcome: "wrong_form",
@@ -174,10 +251,7 @@ const importOne = (
       Effect.gen(function* () {
         const documentFields = {
           publisher: PUBLISHER,
-          title: `Form 26 affidavit of ${target.listedName}, ${target.listedConstituency} (${election.electionId})`,
-          landingUrl: target.profileUrl,
-          downloadUrl: chosen.pdfUrl,
-          fileName: `eci-affidavit-${election.eciElection}-${chosen.affidavitId}.pdf`,
+          ...documentIdentity(election, target, chosen),
           mediaType: "application/pdf",
           byteSize: pdf.bytes.byteLength,
           storageKey: archived.storageKey,
@@ -246,10 +320,13 @@ const loadTargets = (electionId: string) =>
         isWinner: t.candidacy.isWinner,
         existingOrigin: t.affidavit.origin,
         existingReview: t.affidavit.reviewStatus,
+        existingAffidavitId: t.affidavit.portalAffidavitId,
+        existingSha256: t.sourceDocument.sha256,
       })
       .from(t.eciAffidavitEntry)
       .innerJoin(t.candidacy, eq(t.candidacy.id, t.eciAffidavitEntry.candidacyId))
       .leftJoin(t.affidavit, eq(t.affidavit.candidacyId, t.candidacy.id))
+      .leftJoin(t.sourceDocument, eq(t.sourceDocument.id, t.affidavit.sourceDocumentId))
       .where(eq(t.candidacy.electionId, electionId))
       .orderBy(t.eciAffidavitEntry.listedConstituency, t.eciAffidavitEntry.listedName);
     return rows;
@@ -284,6 +361,21 @@ export const coverage = (electionId: string) =>
     };
   });
 
+const sharedForms = (electionId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const rows = yield* db
+      .select({
+        affidavitIds: sql<string>`string_agg(${t.affidavit.portalAffidavitId}, ' and ' order by ${t.affidavit.portalAffidavitId})`,
+      })
+      .from(t.affidavit)
+      .innerJoin(t.candidacy, eq(t.candidacy.id, t.affidavit.candidacyId))
+      .where(eq(t.candidacy.electionId, electionId))
+      .groupBy(t.affidavit.sourceDocumentId)
+      .having(gt(count(), 1));
+    return rows.map((row) => row.affidavitIds);
+  });
+
 const readPreviousReport = (file: string) =>
   Effect.tryPromise({
     try: async () => {
@@ -309,9 +401,10 @@ export const importElection = (
     }
     const all = options.winners ? linked.filter((row) => row.isWinner) : linked;
     const isKept = (row: (typeof all)[number]) =>
-      row.existingOrigin === "staff" ||
-      row.existingOrigin === "model" ||
-      row.existingReview === "verified";
+      !isWrongForm(row) &&
+      (row.existingOrigin === "staff" ||
+        row.existingOrigin === "model" ||
+        row.existingReview === "verified");
     const filledRowsKept = all.filter(isKept).length;
     const sampled =
       options.sample === null
@@ -327,7 +420,7 @@ export const importElection = (
       if (options.candidacyIds.length > 0 && !options.candidacyIds.includes(row.candidacyId)) {
         return false;
       }
-      if (row.existingOrigin === null) return true;
+      if (row.existingOrigin === null || isWrongForm(row)) return true;
       if (isKept(row)) return false;
       return options.reparse;
     });
@@ -386,6 +479,7 @@ export const importElection = (
       pdfKinds: tally((entry) => entry.pdfKind),
       textLayers: tally((entry) => entry.textLayer),
       storedInDatabase: yield* coverage(election.electionId),
+      sameFileForTwoCandidates: yield* sharedForms(election.electionId),
     };
     yield* Effect.tryPromise({
       try: async () => {

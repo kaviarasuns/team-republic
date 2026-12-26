@@ -36,9 +36,16 @@ const TOKEN_B = "eyJpdiI6InRlc3QtYiIsInZhbHVlIjoidGVzdCJ9";
 describe("isAnotherPersonsForm", () => {
   it("knows the files the portal serves for the wrong candidate, and no others", () => {
     expect(
-      isAnotherPersonsForm("f3e248ce19b17c03ca6d687a32cf436174302eaefc72f6c2671b4e5002780c8d"),
+      isAnotherPersonsForm("f3e248ce19b17c03ca6d687a32cf436174302eaefc72f6c2671b4e5002780c8d", "1"),
     ).toBe(true);
-    expect(isAnotherPersonsForm("0".repeat(64))).toBe(false);
+    expect(isAnotherPersonsForm("0".repeat(64), "17477")).toBe(false);
+  });
+
+  it("refuses a file served for two candidates only for the one it does not belong to", () => {
+    const shared = "c66d5f158ad7290b79d48b67b2990616efb354a49699577b8541bb22747dc426";
+    expect(isAnotherPersonsForm(shared, "17477")).toBe(true);
+    expect(isAnotherPersonsForm(shared, "15616")).toBe(false);
+    expect(isAnotherPersonsForm(shared, null)).toBe(false);
   });
 });
 

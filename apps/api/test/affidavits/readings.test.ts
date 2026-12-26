@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { parseReadingsArgs, refuseSharedIds } from "../../src/affidavits/load-readings.ts";
+import {
+  parseReadingsArgs,
+  refuseSharedForms,
+  refuseSharedIds,
+} from "../../src/affidavits/load-readings.ts";
 import { agreeReadings, type Reading, textSimilarity } from "../../src/affidavits/readings.ts";
 
 const reading: Reading = {
@@ -286,6 +290,21 @@ describe("parseReadingsArgs", () => {
     );
     expect(() => parseReadingsArgs(["a.json", "b.json", "--election"])).toThrow(/Unknown election/);
   });
+});
+
+describe("refuseSharedForms", () => {
+  it.effect("stops when one PDF is stored for two candidates", () =>
+    Effect.gen(function* () {
+      yield* refuseSharedForms([{ portalId: "11", holders: 1 }]);
+      const error = yield* Effect.flip(
+        refuseSharedForms([
+          { portalId: "11", holders: 1 },
+          { portalId: "12", holders: 2 },
+        ]),
+      );
+      expect(error.message).toMatch(/PDF of affidavit 12 is stored .* wrong-forms\.ts/);
+    }),
+  );
 });
 
 describe("refuseSharedIds", () => {
