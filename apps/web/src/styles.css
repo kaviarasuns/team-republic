@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+@custom-variant tall (@media (min-height: 30rem));
+
+@font-face {
+  font-family: "Noto Sans Tamil";
+  src: url("./fonts/noto-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+20B9, U+2190-2193, U+2212;
+}
+
+@font-face {
+  font-family: "Noto Sans Tamil";
+  src: url("./fonts/noto-sans-tamil.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+25CC;
+}
+
 @theme {
   --font-sans: "Noto Sans Tamil", system-ui, sans-serif;
   --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
@@ -58,7 +76,7 @@
 }
 
 body {
-  @apply bg-neutral-50 text-neutral-900 antialiased;
+  @apply bg-neutral-50 break-words text-neutral-900 antialiased;
   font-family: var(--font-sans);
 }
 
