@@ -1,4 +1,4 @@
-import type { Box, Point } from "./camera";
+import type { Box, Point } from "@team-republic/client";
 
 export interface SeatShape {
   readonly ac: number;

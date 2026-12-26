@@ -70,7 +70,7 @@ function CandidatesPage() {
         aria-describedby="candidate-search-help"
         autoComplete="off"
         spellCheck={false}
-        className="mt-4 h-10 w-full rounded-xl bg-white px-3.5 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:text-sm"
+        className="mt-4 h-11 w-full rounded-xl bg-white px-3.5 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:h-10 sm:text-sm"
       />
       <p id="candidate-search-help" className="mt-2 text-sm text-neutral-600">
         {L.candidateSearchHelp}

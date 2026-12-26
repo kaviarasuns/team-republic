@@ -21,6 +21,8 @@ export interface CompareSearch {
 export const Route = createFileRoute("/constituencies/$constituencyId_/compare")({
   validateSearch: (search: Record<string, unknown>): CompareSearch =>
     search.c === undefined ? {} : { c: String(search.c) },
+  loader: ({ context, params }) =>
+    context.startLoading(constituencyResultAtom(params.constituencyId as ConstituencyId)),
   component: ComparePage,
 });
 

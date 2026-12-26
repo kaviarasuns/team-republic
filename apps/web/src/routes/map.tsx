@@ -3,7 +3,6 @@ import {
   changeColor,
   changeLegend,
   type ComparedYears,
-  electionMapAtom,
   electionsAtom,
   featuredParties,
   formatNumber,
@@ -11,6 +10,7 @@ import {
   hasEarlierMapElection,
   isOnMap,
   labels,
+  latestElectionMapAtom,
   lokSabhaElectionsAtom,
   lokSabhaFeaturedParties,
   type LegendRow,
@@ -23,6 +23,7 @@ import {
   OTHER_COLOR,
   partyColor,
   partyLegend,
+  shownElectionMapAtom,
   voteShareChangeAtom,
   winnerPartyLabel,
 } from "@team-republic/client";
@@ -37,7 +38,7 @@ import type {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { ElectionMap, type SeatHover } from "../components/election-map.tsx";
 import { VacantTag } from "../components/vacant-tag.tsx";
 import {
@@ -49,7 +50,7 @@ import {
   SeatChangeSummary,
 } from "../components/vote-share-change.tsx";
 import { AsyncResultView, LoadFailed } from "../lib/async-result-view.tsx";
-import { BOUNDARIES_CREDIT, loadBoundaries, type SeatCollection } from "../lib/boundaries.ts";
+import { BOUNDARIES_SOURCE, seatShapesAtom } from "../lib/boundaries.ts";
 import { useLocale } from "../lib/locale.tsx";
 import { displayName } from "../lib/names.ts";
 import { useElectionTitle, usePageTitle } from "../lib/page-title.ts";
@@ -57,6 +58,11 @@ import { seatPage } from "../lib/seat-page.ts";
 import { useRetry } from "../lib/use-retry.ts";
 
 type WebMapLayer = MapLayer | "change";
+
+interface SeatSummary {
+  readonly constituency: ConstituencySummary;
+  readonly summary: ReactNode;
+}
 
 export interface MapSearch {
   readonly election?: ElectionId | undefined;
@@ -84,10 +90,18 @@ export const Route = createFileRoute("/map")({
     if (Number.isInteger(seat) && seat > 0) result.seat = seat;
     return result;
   },
+  loaderDeps: ({ search }) => ({ election: search.election }),
+  loader: ({ context, deps }) =>
+    context.startLoading(
+      deps.election === undefined ? latestElectionMapAtom : shownElectionMapAtom(deps.election),
+      electionsAtom,
+      lokSabhaElectionsAtom,
+      ...(deps.election === undefined ? [seatShapesAtom("assembly")] : []),
+    ),
   component: MapPage,
 });
 
-const noChangeAtom = Atom.make(AsyncResult.initial());
+const nothingAskedAtom = Atom.make(AsyncResult.initial());
 
 function MapPage() {
   const { locale } = useLocale();
@@ -97,7 +111,8 @@ function MapPage() {
   const update = (next: Partial<MapSearch>, replace = false) =>
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace });
 
-  const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
+  const mapAtom =
+    search.election === undefined ? latestElectionMapAtom : shownElectionMapAtom(search.election);
   const result = useAtomValue(mapAtom);
   const retry = useRetry(mapAtom, electionsAtom, lokSabhaElectionsAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
@@ -128,7 +143,7 @@ function MapPage() {
   const changeAtom = useMemo(
     () =>
       comparedElection === undefined
-        ? noChangeAtom
+        ? nothingAskedAtom
         : voteShareChangeAtom(comparedElection, search.party),
     [comparedElection, search.party],
   );
@@ -152,25 +167,11 @@ function MapPage() {
     previous: comparison?.previousElection.year ?? 0,
   };
 
-  const [shapes, setShapes] = useState<{
-    house: House;
-    boundaries: SeatCollection | null;
-  } | null>(null);
-  const loaded = shapes?.house === house ? shapes : null;
-  const isLoaded = loaded !== null;
-  useEffect(() => {
-    if (house === null || isLoaded) return;
-    const controller = new AbortController();
-    loadBoundaries(house, controller.signal)
-      .then((boundaries) => setShapes({ house, boundaries }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          console.error(error);
-          setShapes({ house, boundaries: null });
-        }
-      });
-    return () => controller.abort();
-  }, [house, isLoaded]);
+  const shownHouse = house ?? (AsyncResult.isFailure(result) ? "assembly" : null);
+  const shapesAtom = shownHouse === null ? nothingAskedAtom : seatShapesAtom(shownHouse);
+  const shapes = useAtomValue(shapesAtom);
+  const retryShapes = useRetry(shapesAtom);
+  const mapRef = useRef<HTMLDivElement>(null);
 
   const featured = useMemo(() => {
     const assemblySeats = data?.partySeatTotals ?? [];
@@ -211,64 +212,90 @@ function MapPage() {
   const selectedOutcome = selected === null ? null : (bySeat.get(selected) ?? null);
   const selectSeat = (number: number | null, zoom = false) => {
     update({ seat: number ?? undefined }, true);
-    if (zoom && number !== null) setFocus({ seat: number });
+    if (zoom && number !== null) {
+      setFocus({ seat: number });
+      mapRef.current?.focus({ preventScroll: true });
+      mapRef.current?.scrollIntoView({ block: "nearest" });
+    }
   };
 
-  const hovered = hover === null ? null : (bySeat.get(hover.seat) ?? null);
-  const hoveredChange = hover === null ? undefined : changeBySeat.get(hover.seat);
+  const summaryOf = (number: number): SeatSummary | null => {
+    if (layer === "change") {
+      const seat = changeBySeat.get(number);
+      if (seat === undefined || comparison === null) return null;
+      return {
+        constituency: seat.constituency,
+        summary: (
+          <SeatChangeSummary seat={seat} party={comparison.party} years={years} locale={locale} />
+        ),
+      };
+    }
+    const outcome = bySeat.get(number);
+    if (outcome === undefined) return null;
+    return {
+      constituency: outcome.constituency,
+      summary: <OutcomeSummary outcome={outcome} locale={locale} />,
+    };
+  };
+  const hoveredSeat = hover === null ? null : summaryOf(hover.seat);
+  const selectedSeat = selected === null ? null : summaryOf(selected);
 
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
-      <section className="relative h-[58dvh] shrink-0 bg-[#fcfcfb] lg:order-2 lg:h-full lg:flex-1">
-        {loaded === null ? (
-          <p className="p-6 text-center text-neutral-600" role="status">
-            {L.loading}
-          </p>
-        ) : loaded.boundaries === null ? (
-          <LoadFailed className="m-4" retry={() => setShapes(null)} locale={locale} />
-        ) : (
-          <ElectionMap
-            key={loaded.house}
-            boundaries={loaded.boundaries}
-            fills={fills}
-            selected={selected}
-            focus={focus}
-            onSelect={(number) => selectSeat(number)}
-            onHover={setHover}
-            attribution={`${L.boundaries}: ${BOUNDARIES_CREDIT} · ${L.results}: ${L.electionCommission}`}
-          />
-        )}
-        {layer === "change" ? (
-          hover !== null && comparison !== null && hoveredChange !== undefined ? (
-            <SeatTooltip constituency={hoveredChange.constituency} hover={hover} locale={locale}>
-              <SeatChangeSummary
-                seat={hoveredChange}
-                party={comparison.party}
-                years={years}
+      <section className="flex shrink-0 flex-col bg-[#fcfcfb] lg:order-2 lg:h-full lg:flex-1">
+        <div className="relative h-[calc(64dvh-6rem)] min-h-64 lg:h-auto lg:min-h-0 lg:flex-1">
+          <AsyncResultView
+            result={shapes}
+            retry={retryShapes}
+            locale={locale}
+            onSuccess={(loaded) => (
+              <ElectionMap
+                key={house}
+                ref={mapRef}
+                shapes={loaded}
+                fills={fills}
+                selected={selected}
+                focus={focus}
+                onSelect={(number) => selectSeat(number)}
+                onHover={setHover}
                 locale={locale}
               />
+            )}
+          />
+          {hover === null || hoveredSeat === null ? null : (
+            <SeatTooltip constituency={hoveredSeat.constituency} hover={hover} locale={locale}>
+              {hoveredSeat.summary}
             </SeatTooltip>
-          ) : null
-        ) : hover !== null && hovered !== null ? (
-          <SeatTooltip constituency={hovered.constituency} hover={hover} locale={locale}>
-            <OutcomeSummary outcome={hovered} locale={locale} />
-          </SeatTooltip>
-        ) : null}
-        {data !== null && !onMap ? (
-          <p className="absolute inset-x-4 top-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 text-sm text-neutral-700 shadow-sm">
-            {data.election.kind === "bye"
-              ? L.mapByeElection
-              : house === "lok_sabha"
-                ? L.lokSabhaMapUnavailable
-                : L.mapUnavailable}
-          </p>
-        ) : null}
+          )}
+          {data !== null && !onMap ? (
+            <p className="absolute inset-x-4 top-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 text-sm text-neutral-700 shadow-sm">
+              {data.election.kind === "bye"
+                ? L.mapByeElection
+                : house === "lok_sabha"
+                  ? L.lokSabhaMapUnavailable
+                  : L.mapUnavailable}
+            </p>
+          ) : null}
+        </div>
+        <SelectedSeat seat={selectedSeat} house={house} locale={locale} />
         <YearBar
           elections={houseElections ?? []}
           selected={data?.election.id ?? null}
           onSelect={(election) => update({ election, seat: undefined })}
           locale={locale}
         />
+        <p className="px-3 py-1.5 text-center text-xs text-neutral-600">
+          {L.boundaries}:{" "}
+          <a
+            href={BOUNDARIES_SOURCE.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >
+            {BOUNDARIES_SOURCE.name}
+          </a>{" "}
+          ({BOUNDARIES_SOURCE.licence}) · {L.results}: {L.electionCommission}
+        </p>
       </section>
 
       <aside className="border-neutral-200 bg-white px-4 py-5 lg:order-1 lg:w-96 lg:shrink-0 lg:overflow-y-auto lg:border-r">
@@ -409,7 +436,7 @@ function HouseSwitch({
         {(["assembly", "lok_sabha"] as const).map((option) => (
           <label
             key={option}
-            className={`cursor-pointer rounded-md px-3 py-2 text-center text-sm has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${
+            className={`grid min-h-11 cursor-pointer place-items-center rounded-md px-3 py-2 text-center text-sm lg:min-h-0 has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${
               house === option
                 ? "bg-white font-medium text-neutral-900 shadow-sm"
                 : "text-neutral-700 hover:text-neutral-900"
@@ -446,11 +473,11 @@ function YearBar({
   if (years.length === 0) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-8 flex justify-center px-4">
+    <div className="flex justify-center px-3">
       <div
-        role="radiogroup"
+        role="group"
         aria-label={labels[locale].electionYear}
-        className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-neutral-200 bg-white/95 p-1 shadow-md"
+        className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-neutral-200 bg-white/95 p-1 shadow-md"
       >
         {years.map((election) => {
           const isSelected = election.id === selected;
@@ -458,13 +485,12 @@ function YearBar({
             <button
               key={election.id}
               type="button"
-              role="radio"
-              aria-checked={isSelected}
+              aria-pressed={isSelected}
               onClick={() => onSelect(election.id)}
               className={
                 isSelected
-                  ? "min-h-10 rounded-full bg-neutral-900 px-4 text-sm font-medium text-white"
-                  : "min-h-10 rounded-full px-4 text-sm text-neutral-800 hover:bg-neutral-100"
+                  ? "min-h-11 rounded-full bg-neutral-900 px-4 text-sm font-medium text-white"
+                  : "min-h-11 rounded-full px-4 text-sm text-neutral-800 hover:bg-neutral-100"
               }
             >
               {election.year}
@@ -509,7 +535,7 @@ function LayerSwitch({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`rounded-md px-3 py-2 text-center text-sm last:odd:col-span-2 has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${optionStyle(option)}`}
+            className={`grid min-h-11 place-items-center rounded-md px-3 py-2 text-center text-sm lg:min-h-0 last:odd:col-span-2 has-focus-visible:outline-2 has-focus-visible:outline-neutral-900 ${optionStyle(option)}`}
           >
             <input
               type="radio"
@@ -567,9 +593,7 @@ function Legend({
         {rows.map((row) => (
           <li key={row.key} className="flex items-center gap-2 px-3 py-1.5 text-sm">
             <Swatch color={row.color} />
-            <span className="min-w-0 flex-1 truncate text-neutral-800" title={row.label}>
-              {row.label}
-            </span>
+            <span className="min-w-0 flex-1 break-words text-neutral-800">{row.label}</span>
             <span className="font-mono tabular-nums text-neutral-900">
               {formatNumber(row.seats, locale)}
             </span>
@@ -601,11 +625,8 @@ function SeatCard({
   const { constituency, winner } = outcome;
   const reservation = constituency.reservation;
   return (
-    <section
-      aria-live="polite"
-      className="mb-5 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3"
-    >
-      <p className="text-xs text-neutral-500">
+    <section className="mb-5 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
+      <p className="text-xs text-neutral-600">
         {formatNumber(constituency.number, locale)}
         {reservation !== null ? ` · ${L.reserved[reservation]}` : ""}
       </p>
@@ -638,7 +659,7 @@ function SeatCard({
       <Link
         to={seatPage(house)}
         params={{ constituencyId: constituency.id }}
-        className="mt-3 inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900"
+        className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900"
       >
         {L.fullResult} →
       </Link>
@@ -658,7 +679,6 @@ function SeatSearch({
   const L = labels[locale];
   const id = useId();
   const [query, setQuery] = useState("");
-  const input = useRef<HTMLInputElement>(null);
   const normalized = query.trim().toLowerCase();
   const matches =
     normalized === ""
@@ -682,13 +702,12 @@ function SeatSearch({
       </label>
       <input
         id={id}
-        ref={input}
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder={L.search}
         autoComplete="off"
-        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base shadow-sm"
+        className="h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base shadow-sm"
       />
       {normalized !== "" ? (
         matches.length === 0 ? (
@@ -704,11 +723,10 @@ function SeatSearch({
                   onClick={() => {
                     onPick(constituency.number);
                     setQuery("");
-                    input.current?.blur();
                   }}
-                  className="flex w-full items-baseline gap-3 px-3 py-2 text-left text-sm hover:bg-neutral-50"
+                  className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-neutral-50"
                 >
-                  <span className="w-8 shrink-0 font-mono text-neutral-500">
+                  <span className="w-8 shrink-0 font-mono text-neutral-600">
                     {formatNumber(constituency.number, locale)}
                   </span>
                   <span className="text-neutral-900">{displayName(constituency.name, locale)}</span>
@@ -719,6 +737,45 @@ function SeatSearch({
         )
       ) : null}
     </section>
+  );
+}
+
+function SelectedSeat({
+  seat,
+  house,
+  locale,
+}: {
+  seat: SeatSummary | null;
+  house: House | null;
+  locale: Locale;
+}) {
+  return (
+    <div
+      className={`mx-3 mb-3 rounded-lg bg-white px-3 py-2 text-sm shadow-card lg:sr-only ${
+        seat === null ? "sr-only" : ""
+      }`}
+    >
+      <div role="status">
+        {seat === null ? null : (
+          <>
+            <p className="font-medium text-neutral-900">
+              {formatNumber(seat.constituency.number, locale)} ·{" "}
+              {displayName(seat.constituency.name, locale)}
+            </p>
+            {seat.summary}
+          </>
+        )}
+      </div>
+      {seat === null || house === null ? null : (
+        <Link
+          to={seatPage(house)}
+          params={{ constituencyId: seat.constituency.id }}
+          className="flex min-h-11 items-center font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 lg:hidden"
+        >
+          {labels[locale].fullResult} →
+        </Link>
+      )}
+    </div>
   );
 }
 

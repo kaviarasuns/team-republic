@@ -119,6 +119,8 @@ When a stored party and a new file share a key but the full names differ (beyond
 
 **Delimitation.** Every election keeps the constituency names and numbers its own report prints. Nothing is joined across the 1976 or 2008 delimitations. The map draws 2008 boundaries and shows Assembly general elections from 2011 and Lok Sabha elections from 2009 on. `apps/web/scripts/build-tn-boundaries.sh` builds both sets of shapes (ADR 0008).
 
+**Fonts.** The website serves its own cut of Noto Sans Tamil. `apps/web/scripts/build-fonts.sh` rebuilds it and needs [uv](https://docs.astral.sh/uv/).
+
 **Districts.** The results files print no district. `pnpm --filter @team-republic/api districts:tn` stores each AC's district (English and Tamil) from the TN Chief Electoral Officer's AC-wise electors page (roll of 06.01.2025, 38 districts) after cross-checking it (ADR 0013). Elections from 2011 on show today's district, and the directory groups seats by it. The same page gives those seats their Tamil names. Run it after `pnpm db:seed`; it checks the stored reservations, and re-running replaces the table. Pass `--refresh` to download the pages again.
 
 **Lok Sabha.** The website names each current Assembly seat's MP and has a page for each of Tamil Nadu's 39 Lok Sabha constituencies (ADR 0014).

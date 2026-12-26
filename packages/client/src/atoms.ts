@@ -30,9 +30,25 @@ export const electionSummaryAtom = (electionId: ElectionId) =>
 
 export const recordsAtom = (house: House) => ElectionClient.query("GetRecords", { house });
 
-export const latestElectionMapAtom = Atom.make((get) =>
-  AsyncResult.flatMap(get(electionsAtom), ({ elections }) =>
-    get(electionMapAtom(elections.find((election) => election.kind === "general")?.id)),
+export const latestElectionMapAtom = electionMapAtom();
+
+export const shownElectionMapAtom = Atom.family((electionId: ElectionId) =>
+  Atom.readable(
+    (get) => {
+      const list = get(electionsAtom);
+      if (AsyncResult.isFailure(list)) return get(electionMapAtom(electionId));
+      return AsyncResult.flatMap(list, ({ elections }) =>
+        get(
+          elections.find(({ kind }) => kind === "general")?.id === electionId
+            ? latestElectionMapAtom
+            : electionMapAtom(electionId),
+        ),
+      );
+    },
+    (refresh) => {
+      refresh(latestElectionMapAtom);
+      refresh(electionMapAtom(electionId));
+    },
   ),
 );
 

@@ -35,7 +35,7 @@ export const labels = {
     affidavitNotAvailable: "Affidavit details are not available yet.",
     nameNotInSource: "Not in source file",
     loading: "Loading…",
-    notFound: "Not found",
+    notFound: "We could not find this. The link may be old or mistyped.",
     loadFailed: "Could not load data. Please try again.",
     tryAgain: "Try again",
     dataUnavailable: "No election results have been loaded yet.",
@@ -526,8 +526,6 @@ export const labels = {
     sourceRow: (row: number) => `row ${row}`,
     reservedShort: { SC: "SC", ST: "ST" },
     candidateNameHint: "Name in Tamil or English",
-    pageNotFound: "Page not found",
-    toggleSources: "Show or hide sources",
     districts: "Districts",
     districtsIntro:
       "Open a district to see its constituencies, its MLAs and MPs, and how it voted. The list runs from A to Z.",
@@ -637,6 +635,16 @@ export const labels = {
     },
     guide: "Voter guide",
     whatIsThis: "What is this?",
+    skipToContent: "Skip to the content",
+    findConstituency: "Find your constituency",
+    pageNotFound: "We could not find this page",
+    pageNotFoundHelp: "The link may be old or mistyped.",
+    pageCrashed: "This page could not be shown",
+    pageCrashedHelp:
+      "The fault is on our side, or the internet connection dropped. Try loading the page again.",
+    reloadPage: "Load the page again",
+    mapHelp:
+      "The arrow keys move the map, plus and minus zoom. To pick a constituency by name, use the search on this page.",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -674,7 +682,7 @@ export const labels = {
     affidavitNotAvailable: "பிரமாணப் பத்திர விவரங்கள் இன்னும் கிடைக்கவில்லை.",
     nameNotInSource: "ஆதாரக் கோப்பில் இல்லை",
     loading: "ஏற்றுகிறது…",
-    notFound: "கிடைக்கவில்லை",
+    notFound: "இது கிடைக்கவில்லை. இணைப்பு பழையதாகவோ தவறாகவோ இருக்கலாம்.",
     loadFailed: "தரவை ஏற்ற முடியவில்லை. மீண்டும் முயலவும்.",
     tryAgain: "மீண்டும் முயல்க",
     dataUnavailable: "தேர்தல் முடிவுகள் இன்னும் ஏற்றப்படவில்லை.",
@@ -1176,8 +1184,6 @@ export const labels = {
     sourceRow: (row: number) => `வரிசை ${row}`,
     reservedShort: { SC: "எஸ்.சி.", ST: "எஸ்.டி." },
     candidateNameHint: "பெயர் (தமிழ் / English)",
-    pageNotFound: "இந்தப் பக்கம் இல்லை",
-    toggleSources: "ஆதாரங்களைக் காட்டு அல்லது மறை",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிக்கு முடிவு இல்லை.`
@@ -1293,6 +1299,16 @@ export const labels = {
     },
     guide: "வாக்காளர் வழிகாட்டி",
     whatIsThis: "இது என்ன?",
+    skipToContent: "உள்ளடக்கத்துக்குச் செல்க",
+    findConstituency: "உங்கள் தொகுதியைத் தேடுங்கள்",
+    pageNotFound: "இந்தப் பக்கம் கிடைக்கவில்லை",
+    pageNotFoundHelp: "இணைப்பு பழையதாகவோ தவறாகவோ இருக்கலாம்.",
+    pageCrashed: "இந்தப் பக்கத்தைக் காட்ட முடியவில்லை",
+    pageCrashedHelp:
+      "எங்கள் தளத்தில் கோளாறு இருக்கலாம், அல்லது இணைய இணைப்பு துண்டிக்கப்பட்டிருக்கலாம். பக்கத்தை மீண்டும் ஏற்றிப் பாருங்கள்.",
+    reloadPage: "பக்கத்தை மீண்டும் ஏற்றுக",
+    mapHelp:
+      "அம்புக்குறி விசைகள் வரைபடத்தை நகர்த்தும்; கூட்டல், கழித்தல் விசைகள் அளவை மாற்றும். தொகுதியைப் பெயரால் தேர்வு செய்ய, இந்தப் பக்கத்தில் உள்ள தேடலைப் பயன்படுத்தவும்.",
   },
 } as const;
 

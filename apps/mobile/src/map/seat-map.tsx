@@ -1,9 +1,19 @@
 import {
+  type Camera,
+  clampCamera,
+  focusOn,
   HIGHLIGHT_COLOR,
   labels,
   type Locale,
   NO_RESULT_COLOR,
+  panBy,
+  type Size,
   SURFACE_COLOR,
+  toMapPoint,
+  viewBoxOf,
+  wholeMap,
+  wholeMapScale,
+  zoomAt,
 } from "@team-republic/client";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { type LayoutChangeEvent, Pressable, Text, View } from "react-native";
@@ -17,18 +27,6 @@ import {
 } from "react-native-gesture-handler";
 import Svg, { G, Path } from "react-native-svg";
 
-import {
-  type Camera,
-  clampCamera,
-  focusOn,
-  panBy,
-  type Size,
-  toMapPoint,
-  viewBoxOf,
-  wholeMap,
-  wholeMapScale,
-  zoomAt,
-} from "./camera";
 import { MAP_SIZE, SEAT_PATHS } from "./seat-shapes.gen";
 import { seatAt, seatShapes } from "./seats";
 

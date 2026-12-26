@@ -27,6 +27,7 @@ export const Route = createFileRoute("/parties/$partyId")({
     typeof search.election === "string" && search.election !== ""
       ? { election: search.election as ElectionId }
       : {},
+  loader: ({ context, params }) => context.startLoading(partyAtom(params.partyId as PartyId)),
   component: PartyPage,
 });
 

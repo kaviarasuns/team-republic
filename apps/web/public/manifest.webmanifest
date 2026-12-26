@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Team Republic · டீம் ரிபப்ளிக்",
+  "short_name": "Team Republic",
+  "description": "Tamil Nadu election results and what candidates declared. தமிழ்நாடு தேர்தல் முடிவுகளும் வேட்பாளர்கள் அறிவித்தவையும்.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -16,7 +16,7 @@ import { SeatHistory } from "./seat-history.tsx";
 const CLOSE_MS = 200;
 
 const iconButton =
-  "inline-grid size-9 place-items-center rounded-lg text-neutral-600 transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-neutral-100 hover:text-neutral-900 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35";
+  "inline-grid size-11 place-items-center rounded-lg text-neutral-600 transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-neutral-100 hover:text-neutral-900 active:scale-[0.97] sm:size-9 disabled:pointer-events-none disabled:opacity-35";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -41,7 +41,7 @@ export function SeatPanel({
 }) {
   const L = labels[locale];
   const titleId = useId();
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const closing = useRef(false);
@@ -68,8 +68,11 @@ export function SeatPanel({
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus({ preventScroll: true });
     const unlockScroll = lockScroll();
+    const pageBehind = document.getElementById("root");
+    pageBehind?.setAttribute("inert", "");
     return () => {
       unlockScroll();
+      pageBehind?.removeAttribute("inert");
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
@@ -118,7 +121,7 @@ export function SeatPanel({
           open ? "opacity-100 duration-200" : "opacity-0 duration-150"
         }`}
       />
-      <aside
+      <div
         ref={panelRef}
         tabIndex={-1}
         role="dialog"
@@ -128,7 +131,7 @@ export function SeatPanel({
           open ? "translate-x-0 duration-300" : "translate-x-full duration-200"
         }`}
       >
-        <div className="flex h-14 shrink-0 items-center gap-1 bg-white pr-3 pl-5 shadow-[0_1px_0_rgb(0_0_0/0.07)]">
+        <div className="flex h-14 shrink-0 items-center bg-white pr-3 sm:gap-1 pl-5 shadow-[0_1px_0_rgb(0_0_0/0.07)]">
           <p className="flex-1 text-sm text-neutral-500 tabular-nums" aria-live="polite">
             <span className="sr-only">{displayName(constituency.name, locale)}, </span>
             {position >= 0
@@ -202,7 +205,7 @@ export function SeatPanel({
             {L.stepHint}
           </p>
         </div>
-      </aside>
+      </div>
     </div>,
     document.body,
   );

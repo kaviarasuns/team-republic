@@ -15,9 +15,11 @@ import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { historyColors, seatSegments, type SeatSegment } from "../../lib/election-history.ts";
 import { useLocale } from "../../lib/locale.tsx";
 import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
+import { useScrollToHash } from "../../lib/scroll-to-hash.ts";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/elections/")({
+  loader: ({ context }) => context.startLoading(electionOverviewsAtom),
   component: ElectionsPage,
 });
 
@@ -49,6 +51,7 @@ function Elections({
 }) {
   const L = labels[locale];
   const colors = useMemo(() => historyColors(elections), [elections]);
+  useScrollToHash();
   const oldest = elections.at(-1);
   if (oldest === undefined) {
     return (

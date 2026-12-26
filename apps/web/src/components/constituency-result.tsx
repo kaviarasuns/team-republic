@@ -51,7 +51,7 @@ export function ConstituencyHeading({
   const reservation = constituency.reservation;
   const Heading = level === 2 ? "h2" : "h1";
   return (
-    <header>
+    <div>
       <p className="text-sm text-neutral-600">{electionTitle(election)}</p>
       <Heading
         id={titleId}
@@ -60,7 +60,7 @@ export function ConstituencyHeading({
         <span className="text-base font-semibold text-neutral-500 tabular-nums">
           {formatNumber(constituency.number, locale)}
         </span>
-        <span>{displayName(constituency.name, locale)}</span>
+        <span className="min-w-0">{displayName(constituency.name, locale)}</span>
       </Heading>
       {constituency.district !== null || (reservation !== null && reservation !== "GEN") ? (
         <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-neutral-700">
@@ -83,7 +83,7 @@ export function ConstituencyHeading({
           ) : null}
         </p>
       ) : null}
-    </header>
+    </div>
   );
 }
 
@@ -122,11 +122,11 @@ export function ConstituencyResultBody({
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-black/[0.07] shadow-card sm:grid-cols-3">
         <div className="col-span-2 min-w-0 bg-white px-3.5 py-3 sm:col-span-1">
           <dt className="text-xs text-neutral-600">{L.winner}</dt>
-          <dd className="truncate font-semibold text-neutral-900">
+          <dd className="font-semibold break-words text-neutral-900">
             {winner !== null ? displayName(winner.name, locale) : "—"}
           </dd>
           {winner !== null ? (
-            <dd className="truncate text-xs text-neutral-600">
+            <dd className="text-xs break-words text-neutral-600">
               {winner.party === null ? (
                 L.independent
               ) : (
@@ -296,7 +296,7 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
   const share = Math.min(100, Math.max(0, row.voteShare));
 
   return (
-    <li className="grid grid-cols-[1.25rem_2rem_minmax(0,1fr)_6.5rem] items-center gap-3 px-3.5 py-2.5 [&+&]:shadow-[0_-1px_0_rgba(0,0,0,0.07)] sm:grid-cols-[1.25rem_2rem_minmax(0,1fr)_9rem]">
+    <li className="grid grid-cols-[1.25rem_2rem_minmax(0,1fr)_4rem] items-center gap-x-2.5 px-3 min-[24rem]:grid-cols-[1.25rem_2rem_minmax(0,1fr)_6.5rem] sm:gap-x-3 sm:px-3.5 py-2.5 [&+&]:shadow-[0_-1px_0_rgba(0,0,0,0.07)] sm:grid-cols-[1.25rem_2rem_minmax(0,1fr)_9rem]">
       <span className="text-right text-xs text-neutral-500 tabular-nums">
         <span className="sr-only">{L.rank} </span>
         {formatNumber(row.rank, locale)}
@@ -310,14 +310,14 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
             className="font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
           >
             {displayName(row.name, locale)}
-          </Link>
+          </Link>{" "}
           {row.isWinner ? (
-            <span className="ml-2 inline-block rounded px-1.5 py-px align-[1px] text-[11px] font-semibold whitespace-nowrap text-neutral-900 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.3)]">
+            <span className="inline-block rounded px-1.5 py-px align-[1px] text-[11px] font-semibold whitespace-nowrap text-neutral-900 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.3)]">
               {L.winner}
             </span>
           ) : null}
         </p>
-        <p className="truncate text-xs text-neutral-600">
+        <p className="text-xs break-words text-neutral-600">
           {row.party !== null ? (
             <PartyLink
               partyId={row.party.id}
@@ -336,14 +336,17 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
           )}
         </p>
       </div>
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 tabular-nums">
-        <span className="col-span-2 text-right text-sm font-medium">
+      <div className="grid items-center gap-x-2 gap-y-1 tabular-nums min-[24rem]:grid-cols-[1fr_auto]">
+        <span className="text-right text-sm font-medium min-[24rem]:col-span-2">
           <span className="sr-only">{L.votes}: </span>
           <SourceLink source={row.source} className={numberLink}>
             {formatNumber(row.totalVotes, locale)}
           </SourceLink>
         </span>
-        <span aria-hidden className="h-1 overflow-hidden rounded-full bg-neutral-200">
+        <span
+          aria-hidden
+          className="h-1 overflow-hidden rounded-full bg-neutral-200 max-[24rem]:hidden"
+        >
           <span
             className={`block h-full rounded-full ${row.isWinner ? "bg-neutral-700" : "bg-neutral-400"}`}
             style={{ width: `${share}%` }}

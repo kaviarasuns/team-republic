@@ -1,5 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { constituencyResultAtom, labels } from "@team-republic/client";
+import {
+  assemblySeatHistoryAtom,
+  assemblySeatMpAtom,
+  constituencyResultAtom,
+  labels,
+} from "@team-republic/client";
 import type { ConstituencyId } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -18,6 +23,14 @@ import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/constituencies/$constituencyId")({
+  loader: ({ context, params }) => {
+    const id = params.constituencyId as ConstituencyId;
+    context.startLoading(
+      constituencyResultAtom(id),
+      assemblySeatMpAtom(id),
+      assemblySeatHistoryAtom(id),
+    );
+  },
   component: ConstituencyResultPage,
 });
 
@@ -41,6 +54,7 @@ function ConstituencyResultPage() {
 
   return (
     <div>
+      {seat === null ? <h1 className="sr-only">{L.constituency}</h1> : null}
       <AsyncResultView
         result={result}
         retry={retry}

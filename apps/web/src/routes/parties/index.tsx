@@ -12,6 +12,7 @@ import { findParties, hasWonSeat, inListOrder } from "../../lib/parties.ts";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/parties/")({
+  loader: ({ context }) => context.startLoading(partiesAtom),
   component: PartiesPage,
 });
 
