@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>டீம் ரிபப்ளிக்</title>
     <script>
-      if (localStorage.getItem("team-republic-locale") === "en") {
-        document.documentElement.lang = "en";
-      }
+      try {
+        if (localStorage.getItem("team-republic-locale") === "en") {
+          document.documentElement.lang = "en";
+        }
+      } catch {}
     </script>
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
