@@ -18,6 +18,7 @@ import {
   PageNote,
 } from "../../components/affidavit-figures.tsx";
 import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
+import { GuideLink } from "../../components/guide-link.tsx";
 import { PartyLink } from "../../components/party-link.tsx";
 import { ReportPhotoForm } from "../../components/report-photo-form.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
@@ -249,8 +250,14 @@ function AffidavitBlock({
 }) {
   const L = labels[locale];
 
+  const guideLink = <GuideLink topic="affidavit" subject={L.affidavit} locale={locale} />;
+
   if (affidavit.status === "not_available") {
-    return <p className="mt-4 text-sm text-neutral-600">{L.affidavitNotAvailable}</p>;
+    return (
+      <p className="mt-4 text-sm text-neutral-600">
+        {L.affidavitNotAvailable} {guideLink}
+      </p>
+    );
   }
 
   const notRead = <span className="text-neutral-500">{L.notReadYet}</span>;
@@ -258,7 +265,10 @@ function AffidavitBlock({
 
   return (
     <div className="mt-4 space-y-2 border-t border-neutral-100 pt-4 text-sm">
-      <h3 className="font-medium text-neutral-900">{L.affidavit}</h3>
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h3 className="font-medium text-neutral-900">{L.affidavit}</h3>
+        {guideLink}
+      </div>
       {hasUncheckedFigure(affidavit) ? (
         <p className="text-xs text-neutral-500">{L.affidavitUnreviewed}</p>
       ) : null}

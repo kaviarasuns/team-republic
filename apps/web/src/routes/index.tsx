@@ -28,6 +28,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { GuideLink } from "../components/guide-link.tsx";
 import { MySeat } from "../components/my-seat.tsx";
 import { SeatPanel } from "../components/seat-panel.tsx";
 import { VacantTag } from "../components/vacant-tag.tsx";
@@ -330,6 +331,9 @@ function Directory({
         <span className="text-sm text-neutral-500 tabular-nums" role="status">
           {filtering ? L.matching(formatNumber(shownCount, locale)) : ""}
         </span>
+        {reservation === "all" ? null : (
+          <GuideLink topic="reserved" subject={L.reserved[reservation]} locale={locale} />
+        )}
       </div>
 
       <div className="mt-2 grid items-start gap-7 md:grid-cols-[10.5rem_minmax(0,1fr)]">

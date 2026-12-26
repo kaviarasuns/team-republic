@@ -18,6 +18,7 @@ import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { assemblyBoundariesAtom } from "../lib/boundaries.ts";
 import { displayName } from "../lib/names.ts";
 import { useRetry } from "../lib/use-retry.ts";
+import { GuideLink } from "./guide-link.tsx";
 import { mpName } from "./mp.tsx";
 import { VacantTag } from "./vacant-tag.tsx";
 
@@ -77,7 +78,12 @@ export function SeatFacts({
       </h3>
       <dl className="mt-2 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3">
         <Fact label={L.mla}>
-          {isVacant ? <VacantTag locale={locale} /> : null}
+          {isVacant ? (
+            <>
+              <VacantTag locale={locale} />{" "}
+              <GuideLink topic="bye-election" subject={L.vacantTag} locale={locale} />
+            </>
+          ) : null}
           {isVacant || winner === null ? null : <Person name={name} party={party} />}
           {winner === null ? L.noResult : null}
         </Fact>

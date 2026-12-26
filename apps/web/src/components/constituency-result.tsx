@@ -26,6 +26,7 @@ import { useElectionTitle } from "../lib/page-title.ts";
 import { SourceLink } from "../lib/source-link.tsx";
 import { AssetComparisonTable } from "./asset-comparison.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
+import { GuideLink } from "./guide-link.tsx";
 import { PartyLink } from "./party-link.tsx";
 import { quietButton, ShareResult } from "./share-result.tsx";
 
@@ -76,7 +77,8 @@ export function ConstituencyHeading({
           )}
           {reservation !== null && reservation !== "GEN" ? (
             <span className="rounded-full bg-neutral-100 px-2.5 py-1">
-              {L.reserved[reservation]}
+              {L.reserved[reservation]}{" "}
+              <GuideLink topic="reserved" subject={L.reserved[reservation]} locale={locale} />
             </span>
           ) : null}
         </p>
@@ -193,7 +195,9 @@ export function ConstituencyResultBody({
 
       {data.notaVotes != null ? (
         <p className="mt-2 flex items-baseline justify-between gap-3 px-3.5 py-2 text-sm text-neutral-700">
-          <span>{L.nota}</span>
+          <span>
+            {L.nota} <GuideLink topic="nota" subject={L.nota} locale={locale} />
+          </span>
           <SourceLink source={source} className={`${numberLink} tabular-nums`}>
             {formatNumber(data.notaVotes, locale)}
           </SourceLink>
@@ -224,6 +228,8 @@ function VacancyNotice({ vacancy, locale }: { vacancy: SeatVacancy; locale: Loca
         <SourceLink source={vacancy.check.source} className={numberLink}>
           {L.vacancyChecked(formatDate(vacancy.check.checkedAt, locale))}
         </SourceLink>
+        {" · "}
+        <GuideLink topic="bye-election" subject={L.vacantTag} locale={locale} />
       </p>
     </section>
   );
