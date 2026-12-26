@@ -6,21 +6,22 @@ import {
   labels,
   partyText,
 } from "@team-republic/client";
-import type {
-  Affidavit,
-  Candidacy,
-  CandidateId,
-  CandidateProfile,
-  SourceRef,
-} from "@team-republic/contracts";
+import type { Affidavit, Candidacy, CandidateId, CandidateProfile } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useState } from "react";
 import { AffidavitDetails } from "../../components/affidavit-details.tsx";
+import {
+  CaseList,
+  DeclaredEducation,
+  NoCasesDeclared,
+  PageNote,
+} from "../../components/affidavit-figures.tsx";
 import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
 import { PartyLink } from "../../components/party-link.tsx";
 import { ReportPhotoForm } from "../../components/report-photo-form.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
+import { hasUncheckedFigure } from "../../lib/compare.ts";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
 import { usePageTitle } from "../../lib/page-title.ts";
@@ -250,20 +251,13 @@ function AffidavitBlock({
     return <p className="mt-4 text-sm text-neutral-600">{L.affidavitNotAvailable}</p>;
   }
 
-  const pageNote = (source: SourceRef) =>
-    source.page == null ? null : <span className="text-neutral-500"> ({L.page(source.page)})</span>;
   const notRead = <span className="text-neutral-500">{L.notReadYet}</span>;
-  const anyFigure =
-    affidavit.assets !== null ||
-    affidavit.liabilities !== null ||
-    affidavit.education !== null ||
-    affidavit.criminalCases.status !== "not_read";
   const cases = affidavit.criminalCases;
 
   return (
     <div className="mt-4 space-y-2 border-t border-neutral-100 pt-4 text-sm">
       <h3 className="font-medium text-neutral-900">{L.affidavit}</h3>
-      {anyFigure && !affidavit.reviewed ? (
+      {hasUncheckedFigure(affidavit) ? (
         <p className="text-xs text-neutral-500">{L.affidavitUnreviewed}</p>
       ) : null}
       <p>
@@ -274,7 +268,7 @@ function AffidavitBlock({
             <SourceLink source={affidavit.assets.source}>
               {formatNumber(affidavit.assets.rupees, locale)}
             </SourceLink>
-            {pageNote(affidavit.assets.source)}
+            <PageNote source={affidavit.assets.source} locale={locale} />
           </>
         ) : (
           notRead
@@ -288,7 +282,7 @@ function AffidavitBlock({
             <SourceLink source={affidavit.liabilities.source}>
               {formatNumber(affidavit.liabilities.rupees, locale)}
             </SourceLink>
-            {pageNote(affidavit.liabilities.source)}
+            <PageNote source={affidavit.liabilities.source} locale={locale} />
           </>
         ) : (
           notRead
@@ -297,11 +291,7 @@ function AffidavitBlock({
       <p>
         {L.education}:{" "}
         {affidavit.education ? (
-          <>
-            {affidavit.education.declared} (
-            <SourceLink source={affidavit.education.source}>{L.source}</SourceLink>)
-            {pageNote(affidavit.education.source)}
-          </>
+          <DeclaredEducation education={affidavit.education} locale={locale} />
         ) : (
           notRead
         )}
@@ -309,23 +299,13 @@ function AffidavitBlock({
       {cases.status === "declared" ? (
         <>
           <p>{L.criminalCases}:</p>
-          <ul className="list-disc space-y-1 pl-5">
-            {cases.cases.map((c, i) => (
-              <li key={i}>
-                {L.caseStatus[c.status]}: {c.description} (
-                <SourceLink source={c.source}>{L.source}</SourceLink>){pageNote(c.source)}
-              </li>
-            ))}
-          </ul>
+          <CaseList cases={cases.cases} locale={locale} />
         </>
       ) : (
         <p>
           {L.criminalCases}:{" "}
           {cases.status === "none_declared" ? (
-            <>
-              <SourceLink source={cases.source}>{L.noCasesDeclared}</SourceLink>
-              {pageNote(cases.source)}
-            </>
+            <NoCasesDeclared source={cases.source} locale={locale} />
           ) : (
             notRead
           )}

@@ -6,7 +6,7 @@ import {
   type Locale,
   partyShort,
 } from "@team-republic/client";
-import type { DeclaredTotals, Money } from "@team-republic/contracts";
+import type { DeclaredTotals, Money, SourceRef } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
 import type { Ref } from "react";
 import { displayName } from "../lib/names.ts";
@@ -117,6 +117,17 @@ function Figure({
   );
 }
 
+export function NotRead({ document, locale }: { document: SourceRef; locale: Locale }) {
+  return (
+    <SourceLink
+      source={document}
+      className="text-xs text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900"
+    >
+      {labels[locale].notRead}
+    </SourceLink>
+  );
+}
+
 export function DeclaredAmount({
   money,
   declared,
@@ -128,16 +139,7 @@ export function DeclaredAmount({
 }) {
   const L = labels[locale];
   if (declared === null) return <span className="text-xs text-neutral-500">{L.noAffidavit}</span>;
-  if (money === null) {
-    return (
-      <SourceLink
-        source={declared.document}
-        className="text-xs text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-900"
-      >
-        {L.notRead}
-      </SourceLink>
-    );
-  }
+  if (money === null) return <NotRead document={declared.document} locale={locale} />;
   return (
     <>
       <SourceLink source={money.source} className={`tabular-nums ${figureLink}`}>

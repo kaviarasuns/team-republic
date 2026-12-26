@@ -491,6 +491,34 @@ export const labels = {
     mySeatMissing: (number: string) =>
       `Your saved seat, number ${number}, is not in the latest election. Please choose it again.`,
     lastResult: "Last result",
+    compareCandidates: "Compare candidates",
+    compareOrder: "In the order of their votes. Nobody is ranked by money or by cases.",
+    chooseCandidates: "Choose candidates",
+    chooseHint: (least: string, most: string) => `Choose ${least} to ${most} candidates.`,
+    chosenOf: (chosen: string, most: string) => `${chosen} of ${most} chosen.`,
+    untickOne: "Untick one to choose another.",
+    showComparison: "Show comparison",
+    chosenMissing: (count: string, total: number) =>
+      total === 1
+        ? `${count} candidate in this link was not found.`
+        : `${count} candidates in this link were not found.`,
+    comparisonGone:
+      "This link no longer works. When we load results again, old links can stop working. Please find the constituency again.",
+    ageAndSex: "Age and sex",
+    sexes: { male: "Male", female: "Female", third: "Third gender", other: "Other" },
+    ageNotInReport: "Age not in the election report",
+    familyTogether:
+      "The candidate, spouse, joint family (HUF) and dependants together, at the values they declared.",
+    detailsDiffer:
+      "The detailed pages of this affidavit give a different total for assets or loans.",
+    professionAndIncome: "Profession and income",
+    fullAffidavit: "Full affidavit",
+    wordsMean: "What these words mean",
+    notReadMeans:
+      "We have the affidavit but have not read this part yet. It tells you nothing about the candidate. Open the PDF to see it.",
+    noAffidavitMeans: "We do not have this candidate's affidavit.",
+    noneDeclaredMeans: "The candidate's affidavit says there is nothing to declare here.",
+    nilMeans: "The affidavit gives this amount as nil.",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -589,7 +617,7 @@ export const labels = {
     criminalCases: "குற்ற வழக்குகள் (அறிவித்தபடி)",
     notReadYet: "பிரமாணப் பத்திரத்திலிருந்து இன்னும் படிக்கப்படவில்லை. PDF-ஐத் திறந்து பார்க்கவும்.",
     noCasesDeclared: "எதுவும் அறிவிக்கப்படவில்லை",
-    caseStatus: { pending: "நிலுவையில் உள்ளதாக அறிவிக்கப்பட்டது", convicted: "தண்டிக்கப்பட்டது" },
+    caseStatus: { pending: "நிலுவையில் உள்ளதாக அறிவிக்கப்பட்டது", convicted: "தண்டனை விதிக்கப்பட்டது" },
     affidavitUnreviewed:
       "பிரமாணப் பத்திரத்திலிருந்து தானாகப் படிக்கப்பட்டது; எங்கள் குழு இன்னும் சரிபார்க்கவில்லை. பிரமாணப் பத்திர PDF-தான் இறுதியானது.",
     affidavitPdf: "பிரமாணப் பத்திர PDF (தேர்தல் ஆணையம்)",
@@ -989,6 +1017,35 @@ export const labels = {
     mySeatMissing: (number: string) =>
       `நீங்கள் சேமித்த தொகுதி (எண் ${number}) அண்மைய தேர்தலில் இல்லை. மீண்டும் தேர்வு செய்யவும்.`,
     lastResult: "கடைசி முடிவு",
+    compareCandidates: "வேட்பாளர்களை ஒப்பிடுக",
+    compareOrder: "பெற்ற வாக்குகளின் வரிசையில். பணத்தையோ வழக்குகளையோ வைத்து யாரும் வரிசைப்படுத்தப்படவில்லை.",
+    chooseCandidates: "வேட்பாளர்களைத் தேர்ந்தெடுக்க",
+    chooseHint: (least: string, most: string) =>
+      `${least} முதல் ${most} வேட்பாளர்கள் வரை தேர்ந்தெடுக்கவும்.`,
+    chosenOf: (chosen: string, most: string) => `தேர்ந்தெடுத்தது: ${chosen} / ${most}.`,
+    untickOne: "வேறொருவரைச் சேர்க்க, ஒருவரை நீக்கவும்.",
+    showComparison: "ஒப்பீட்டைக் காட்டு",
+    chosenMissing: (count: string, total: number) =>
+      total === 1
+        ? `இந்த இணைப்பில் உள்ள ${count} வேட்பாளர் கிடைக்கவில்லை.`
+        : `இந்த இணைப்பில் உள்ள ${count} வேட்பாளர்கள் கிடைக்கவில்லை.`,
+    comparisonGone:
+      "இந்த இணைப்பு இப்போது வேலை செய்யவில்லை. முடிவுகளை மீண்டும் ஏற்றும்போது பழைய இணைப்புகள் செயலிழக்கலாம். தொகுதியை மீண்டும் தேடவும்.",
+    ageAndSex: "வயது, பாலினம்",
+    sexes: { male: "ஆண்", female: "பெண்", third: "மூன்றாம் பாலினம்", other: "பிற" },
+    ageNotInReport: "தேர்தல் அறிக்கையில் வயது இல்லை",
+    familyTogether:
+      "வேட்பாளர், துணைவர், இந்து கூட்டுக் குடும்பம், சார்ந்தோர் அனைவருக்கும் சேர்த்து, அவர்கள் அறிவித்த மதிப்பின்படி.",
+    detailsDiffer:
+      "இந்தப் பிரமாணப் பத்திரத்தின் விரிவான பக்கங்கள், சொத்து அல்லது கடனுக்கு வேறு மொத்தத்தைத் தருகின்றன.",
+    professionAndIncome: "தொழில், வருமானம்",
+    fullAffidavit: "முழுப் பிரமாணப் பத்திரம்",
+    wordsMean: "இந்தச் சொற்களின் பொருள்",
+    notReadMeans:
+      "பிரமாணப் பத்திரம் எங்களிடம் உள்ளது; ஆனால் இந்தப் பகுதியை இன்னும் படிக்கவில்லை. இது வேட்பாளரைப் பற்றி எதையும் சொல்லவில்லை. PDF-ஐத் திறந்து பார்க்கவும்.",
+    noAffidavitMeans: "இந்த வேட்பாளரின் பிரமாணப் பத்திரம் எங்களிடம் இல்லை.",
+    noneDeclaredMeans: "இங்கு அறிவிக்க எதுவும் இல்லை என்று வேட்பாளரின் பிரமாணப் பத்திரம் சொல்கிறது.",
+    nilMeans: "இந்தத் தொகை ஏதுமில்லை என்று பிரமாணப் பத்திரம் குறிப்பிடுகிறது.",
     missingSeats: (count: string, _total: number) =>
       `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
   },
