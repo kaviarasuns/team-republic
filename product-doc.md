@@ -39,6 +39,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - The website has a daily puzzle at `/play`: name an Assembly constituency from its outline, in six guesses, with distance and direction clues. Everyone gets the same seat each day. It shows no party, person or result, and keeps results only on the device (ADR 0022).
 - The website has an Elections page listing every Assembly and Lok Sabha general election since 1967, with seats by party and turnout. Each opens a summary: party results and the change since the previous election, vote share against seat share, closest and largest wins, turnout by constituency, women who stood and won, and later bye-elections. Turnout counts votes for candidates and NOTA only, because rejected votes are not stored, and the page says so (ADR 0019).
 - A visitor can find their Assembly constituency from their location, worked out entirely in the browser, and see its MLA and MP. Near a border the page offers the possible constituencies instead of guessing. They can keep one as "My seat", remembered on that device only and shown at the top of the home page (ADR 0021).
+- On the website, a voter can compare two to four candidates of one Assembly constituency and election, topic by topic: result, age, education, family assets and loans, criminal cases as declared, and profession and income where read. Candidates stand in the order of their votes and are never ranked by wealth or cases (ADR 0025).
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
 - The web app shows the 234 Assembly constituencies, or the 39 Lok Sabha ones, on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
@@ -76,12 +77,12 @@ v1 leaves these out.
 - Lok Sabha elections before 1967, the affidavits of Lok Sabha candidates who did not win, and MPs in the phone app.
 - Booth-level Form 20 views, exports, and an API.
 - Counting-day pages from results.eci.gov.in.
-- Candidate comparison, vote-swing maps in the phone app, alliance history, a manifesto tracker, assembly attendance and questions, and alerts.
+- Candidate comparison and vote-swing maps in the phone app, alliance history, a manifesto tracker, assembly attendance and questions, and alerts.
 
 ### V2
 See Stages.
 ### Later
-Ideas still to discuss: candidate comparison, alliance history, a manifesto tracker, assembly and parliament attendance and questions, and alerts.
+Ideas still to discuss: alliance history, a manifesto tracker, assembly and parliament attendance and questions, and alerts.
 
 ## Stages
 Decided 2026-12-23. No stage has a date yet.
@@ -92,7 +93,7 @@ Decided 2026-12-23. No stage has a date yet.
 4. **Public launch.** The lawyer's answers (open questions 5, 8 and 13, and the favicon, which is also the app icon), then the app stores.
 5. **Before the next election.** Candidate lists before results exist, and screens that update by themselves when a result arrives. Both are on the v1 list above; they come after the public launch because they matter only when an election is near.
 6. **Paid tools.** Exports, an API and booth-level data for journalists and researchers.
-7. **Later.** The rest of Lok Sabha (older elections, a map, the phone app), candidate comparison and alerts. The sitting MPs and the 2024 result came early, on the website (2026-12-24), and so did the MPs' photos and affidavits (2026-12-25).
+7. **Later.** The rest of Lok Sabha (older elections, a map, the phone app) and alerts. The sitting MPs and the 2024 result came early, on the website (2026-12-24), and so did the MPs' photos and affidavits (2026-12-25).
 
 ## Data sources
 See `data-sources.md`. Key finding: MyNeta/ADR and TCPD Lok Dhaba are non-commercial only; PRS terms are contradictory. Commercial-safe core: ECI XLSX statistical reports, data.gov.in (GODL), TN Form 20 PDFs, own affidavit parsing from ECI portal, DataMeet maps (CC BY 4.0).
@@ -194,3 +195,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-26: The website gets a daily puzzle about places, not politics, to give people a light reason to come back (ADR 0022).
 - 2026-12-26: Every general election gets a summary page on the website (ADR 0019).
 - 2026-12-26: The website helps a voter find their constituency from their location, without the location leaving their device (ADR 0021).
+- 2026-12-26: The website compares candidates of one Assembly constituency side by side, ahead of the other V2 ideas (ADR 0025).
