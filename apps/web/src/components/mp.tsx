@@ -13,6 +13,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo } from "react";
 import { displayName } from "../lib/names.ts";
 import { SourceLink } from "../lib/source-link.tsx";
+import { useRetry } from "../lib/use-retry.ts";
 import { DeclaredAmount } from "./asset-comparison.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
 
@@ -47,10 +48,18 @@ export function YourMp({
   const L = labels[locale];
   const atom = useMemo(() => assemblySeatMpAtom(constituencyId), [constituencyId]);
   const result = useAtomValue(atom);
+  const retry = useRetry(atom);
   if (AsyncResult.isFailure(result)) {
     return (
       <p className="mt-4 text-sm text-neutral-600" role="status">
-        {L.yourMp}: {L.loadFailed}
+        {L.yourMp}: {L.loadFailed}{" "}
+        <button
+          type="button"
+          onClick={retry}
+          className={`cursor-pointer font-medium text-neutral-900 ${textLink}`}
+        >
+          {L.tryAgain}
+        </button>
       </p>
     );
   }

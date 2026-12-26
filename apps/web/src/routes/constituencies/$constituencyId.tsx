@@ -11,6 +11,9 @@ import {
 import { YourMp } from "../../components/mp.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
+import { displayName } from "../../lib/names.ts";
+import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
+import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/constituencies/$constituencyId")({
   component: ConstituencyResultPage,
@@ -25,12 +28,20 @@ function ConstituencyResultPage() {
     [constituencyId],
   );
   const result = useAtomValue(resultAtom);
-  const backSearch = AsyncResult.isSuccess(result) ? { election: result.value.election.id } : {};
+  const retry = useRetry(resultAtom);
+  const seat = AsyncResult.isSuccess(result) ? result.value : null;
+  const electionTitle = useElectionTitle();
+  usePageTitle(
+    seat === null ? null : displayName(seat.constituency.name, locale),
+    seat === null ? null : electionTitle(seat.election),
+  );
+  const backSearch = seat === null ? {} : { election: seat.election.id };
 
   return (
     <div>
       <AsyncResultView
         result={result}
+        retry={retry}
         locale={locale}
         onSuccess={(data) => (
           <>

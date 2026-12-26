@@ -4,6 +4,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { useLocale } from "../lib/locale.tsx";
 import { displayName } from "../lib/names.ts";
+import { usePageTitle } from "../lib/page-title.ts";
+import { useRetry } from "../lib/use-retry.ts";
 
 export const Route = createFileRoute("/photos")({
   component: PhotosPage,
@@ -13,6 +15,8 @@ function PhotosPage() {
   const { locale } = useLocale();
   const L = labels[locale];
   const credits = useAtomValue(photoCreditsAtom);
+  const retry = useRetry(photoCreditsAtom);
+  usePageTitle(L.photosTitle);
   const linkClass =
     "underline decoration-neutral-400 underline-offset-2 hover:text-neutral-900 hover:decoration-neutral-800";
 
@@ -33,6 +37,7 @@ function PhotosPage() {
         <h2 className="text-lg font-semibold text-neutral-900">{L.photoCredits}</h2>
         <AsyncResultView
           result={credits}
+          retry={retry}
           locale={locale}
           onSuccess={(data) => (
             <>

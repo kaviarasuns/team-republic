@@ -14,6 +14,7 @@ import type {
   SourceRef,
 } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useState } from "react";
 import { AffidavitDetails } from "../../components/affidavit-details.tsx";
 import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
@@ -21,7 +22,9 @@ import { ReportPhotoForm } from "../../components/report-photo-form.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
+import { usePageTitle } from "../../lib/page-title.ts";
 import { SourceLink } from "../../lib/source-link.tsx";
+import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/candidates/$candidateId")({
   component: CandidateProfilePage,
@@ -36,11 +39,19 @@ function CandidateProfilePage() {
     [candidateId],
   );
   const result = useAtomValue(profileAtom);
+  const retry = useRetry(profileAtom);
+  const profile = AsyncResult.isSuccess(result) ? result.value : null;
+  const [latest] = profile?.candidacies ?? [];
+  usePageTitle(
+    profile === null ? null : displayName(profile.name, locale),
+    latest === undefined ? null : displayName(latest.constituency.name, locale),
+  );
 
   return (
     <div>
       <AsyncResultView
         result={result}
+        retry={retry}
         locale={locale}
         onSuccess={(profile) => (
           <>

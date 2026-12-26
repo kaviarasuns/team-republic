@@ -48,11 +48,13 @@ import {
   SeatChangeCard,
   SeatChangeSummary,
 } from "../components/vote-share-change.tsx";
-import { AsyncResultView } from "../lib/async-result-view.tsx";
+import { AsyncResultView, LoadFailed } from "../lib/async-result-view.tsx";
 import { BOUNDARIES_CREDIT, loadBoundaries, type SeatCollection } from "../lib/boundaries.ts";
 import { useLocale } from "../lib/locale.tsx";
 import { displayName } from "../lib/names.ts";
+import { useElectionTitle, usePageTitle } from "../lib/page-title.ts";
 import { seatPage } from "../lib/seat-page.ts";
+import { useRetry } from "../lib/use-retry.ts";
 
 type WebMapLayer = MapLayer | "change";
 
@@ -99,7 +101,10 @@ function MapPage() {
 
   const mapAtom = useMemo(() => electionMapAtom(search.election), [search.election]);
   const result = useAtomValue(mapAtom);
+  const retry = useRetry(mapAtom, electionsAtom, lokSabhaElectionsAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
+  const electionTitle = useElectionTitle();
+  usePageTitle(L.map, data === null ? null : electionTitle(data.election));
   const onMap = data !== null && isOnMap(data.election);
 
   const elections = useAtomValue(electionsAtom);
@@ -130,6 +135,7 @@ function MapPage() {
     [comparedElection, search.party],
   );
   const changeResult = useAtomValue(changeAtom);
+  const retryChange = useRetry(changeAtom);
   const comparison = AsyncResult.isSuccess(changeResult) ? changeResult.value.comparison : null;
   const [picker, setPicker] = useState<{ election: ElectionId; comparison: Comparison } | null>(
     null,
@@ -219,9 +225,7 @@ function MapPage() {
             {L.loading}
           </p>
         ) : loaded.boundaries === null ? (
-          <p className="p-6 text-red-900" role="alert">
-            {L.loadFailed}
-          </p>
+          <LoadFailed className="m-4" retry={() => setShapes(null)} locale={locale} />
         ) : (
           <ElectionMap
             key={loaded.house}
@@ -280,8 +284,13 @@ function MapPage() {
           }}
           locale={locale}
         />
+        {data !== null &&
+        (AsyncResult.isFailure(elections) || AsyncResult.isFailure(lokSabhaResult)) ? (
+          <LoadFailed className="my-4" retry={retry} locale={locale} />
+        ) : null}
         <AsyncResultView
           result={result}
+          retry={retry}
           locale={locale}
           onSuccess={(value) => (
             <>
@@ -306,6 +315,7 @@ function MapPage() {
               {layer === "change" ? (
                 <AsyncResultView
                   result={changeResult}
+                  retry={retryChange}
                   locale={locale}
                   onSuccess={() =>
                     comparison === null ? null : (
