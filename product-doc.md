@@ -35,6 +35,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - On the website, an Assembly seat also lists its past results since 2011, when today's boundaries came into use: the winner, party and margin of each general election, and of the bye-elections since 2023.
 - The website has a candidate search. It covers every stored Assembly and Lok Sabha election, allows for common spelling differences, and shows one row per candidate and election (ADR 0017). Names are typed in English letters, because ECI's files have no Tamil names.
 - The website has a leaderboard of the MLAs elected in each Assembly general election since 1967, ranked by margin, vote share or votes. It ranks election results only, not an MLA's work in office and nothing from an affidavit (ADR 0018).
+- The website has a page for every party in ECI's Tamil Nadu results since 1967: its seats, votes and vote share in each Assembly and Lok Sabha general election, and its results by constituency. The list runs A to Z with seat winners first, and a split or a new name stays a separate party unless ECI's reports link the two (ADR 0020).
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
 - The web app shows the 234 Assembly constituencies, or the 39 Lok Sabha ones, on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
@@ -186,3 +187,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-26: The next stretch of work is the website only. It starts with a seat's past results on Assembly pages, matched on the constituency number from 2011 on (ADR 0008).
 - 2026-12-26: The website can search candidates by name. It does not say that two rows with the same name are one person (ADR 0017).
 - 2026-12-26: The website ranks the MLAs elected in each general election by their result: four short boards, then every MLA in a table (ADR 0018).
+- 2026-12-26: Every party gets a page with its whole record. The list is alphabetical, not a ranking (ADR 0020).
