@@ -5,7 +5,7 @@ export const Route = createRootRoute({
   component: RootComponent,
 });
 
-const WIDE = [/^\/$/, /^\/leaderboard$/, /^\/(elections|districts)(\/|$)/, /\/compare$/];
+const WIDE = [/^\/$/, /^\/(leaderboard|records)$/, /^\/(elections|districts)(\/|$)/, /\/compare$/];
 
 const widthOf = (pathname: string): ShellWidth => {
   if (pathname === "/map") return "full";

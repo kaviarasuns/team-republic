@@ -601,6 +601,87 @@ export const DistrictRecord = Schema.Struct({
 });
 export type DistrictRecord = typeof DistrictRecord.Type;
 
+export const SeatRecordKind = Schema.Literals([
+  "closest-win",
+  "most-candidates",
+  "largest-margin",
+  "smallest-winning-share",
+  "youngest-winner",
+  "oldest-winner",
+  "highest-turnout",
+  "lowest-turnout",
+  "highest-nota",
+]);
+export type SeatRecordKind = typeof SeatRecordKind.Type;
+
+export const RecordFigures = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal("lead"),
+    winnerVotes: Schema.Number,
+    runnerUpVotes: Schema.Number,
+  }),
+  Schema.Struct({ type: Schema.Literal("share"), part: Schema.Number, whole: Schema.Number }),
+  Schema.Struct({ type: Schema.Literal("count") }),
+]);
+export type RecordFigures = typeof RecordFigures.Type;
+
+export const RecordSeat = Schema.Struct({
+  place: Schema.Number,
+  value: Schema.Number,
+  figures: RecordFigures,
+  election: Election,
+  constituency: ConstituencySummary,
+  winner: SeatWinner.fields.winner,
+  source: SourceRef,
+});
+export type RecordSeat = typeof RecordSeat.Type;
+
+export const SeatRecord = Schema.Struct({
+  kind: SeatRecordKind,
+  sinceYear: Schema.Number,
+  seats: Schema.Array(RecordSeat),
+});
+export type SeatRecord = typeof SeatRecord.Type;
+
+export const WomenElected = Schema.Struct({
+  place: Schema.Number,
+  election: Election,
+  won: Schema.Number,
+  seats: Schema.Number,
+  sources: Schema.Array(SourceRef),
+});
+export type WomenElected = typeof WomenElected.Type;
+
+export const SeatParties = Schema.Struct({
+  constituency: ConstituencySummary,
+  parties: Schema.Array(Schema.Struct({ year: Schema.Number, party: Party })),
+});
+export type SeatParties = typeof SeatParties.Type;
+
+export const PartyChanges = Schema.Struct({
+  years: Schema.Array(Schema.Number),
+  seatsCompared: Schema.Number,
+  differentEveryTime: Schema.Array(SeatParties),
+  sameEveryTime: Schema.Array(SeatParties),
+  leftOut: Schema.Array(ConstituencySummary),
+  sources: Schema.Array(SourceRef),
+});
+export type PartyChanges = typeof PartyChanges.Type;
+
+export const ElectionRecords = Schema.Struct({
+  house: House,
+  firstYear: Schema.Number,
+  lastYear: Schema.Number,
+  seatRecords: Schema.Array(SeatRecord),
+  turnoutLeftOut: Schema.Array(
+    Schema.Struct({ election: Election, constituency: ConstituencySummary }),
+  ),
+  womenElected: Schema.Array(WomenElected),
+  womenNotRecorded: Schema.Array(Schema.Number),
+  partyChanges: PartyChanges,
+});
+export type ElectionRecords = typeof ElectionRecords.Type;
+
 export const CriminalCase = Schema.Struct({
   description: Schema.String,
   status: Schema.Literals(["pending", "convicted"]),

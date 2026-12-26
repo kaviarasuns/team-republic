@@ -563,6 +563,78 @@ export const labels = {
     didNotContestHere: "Did not contest here",
     districtShareNote:
       "Alliances decide which seats a party contests, so its share here can differ from the state just because it contested more or fewer seats here.",
+    records: {
+      title: "Election records",
+      intro: (first: number, last: number) =>
+        `The closest, the largest and the rarest results in Tamil Nadu's general elections, ${first} to ${last}.`,
+      scope: {
+        assembly: (first: number, last: number) =>
+          `Tamil Nadu Assembly general elections, ${first}–${last}`,
+        lok_sabha: (first: number, last: number) =>
+          `Lok Sabha general elections in Tamil Nadu, ${first}–${last}`,
+      },
+      kinds: {
+        "closest-win": "Closest win",
+        "most-candidates": "Most candidates for one seat",
+        "largest-margin": "Largest margin",
+        "smallest-winning-share": "Smallest share that won",
+        "youngest-winner": "Youngest winner",
+        "oldest-winner": "Oldest winner",
+        "highest-turnout": "Highest turnout",
+        "lowest-turnout": "Lowest turnout",
+        "highest-nota": "Highest share for NOTA",
+        "women-elected": "Most women elected",
+        "different-party": "A different party every time",
+        "same-party": "The same party every time",
+      },
+      votes: (total: number) => (total === 1 ? "vote" : "votes"),
+      candidates: "candidates",
+      yearsOld: "years old",
+      women: "women",
+      constituencies: (total: number) => (total === 1 ? "constituency" : "constituencies"),
+      leadFact: (winner: string, runnerUp: string) =>
+        `The winner got ${winner} votes and the runner-up ${runnerUp}.`,
+      candidatesFact: (count: string) => `${count} people stood for one seat.`,
+      winningShareFact: (votes: string, total: string) =>
+        `The winner got ${votes} of the ${total} votes counted.`,
+      ageFact: (age: string) => `The election report gives the winner's age as ${age}.`,
+      turnoutFact: (votes: string, voters: string) =>
+        `${votes} votes were counted, from ${voters} registered voters.`,
+      notaFact: (votes: string, total: string) =>
+        `${votes} of the ${total} votes counted were for “None of the above”.`,
+      womenFact: (won: string, seats: string) => `Women won ${won} of the ${seats} seats.`,
+      differentPartyFact: (count: string, _total: number, seats: string, years: string) =>
+        `In ${count} of ${seats} constituencies, no party won twice in the general elections of ${years}.`,
+      samePartyFact: (count: string, total: number, seats: string, years: string) =>
+        `In ${total === 0 ? "none" : count} of ${seats} constituencies, the same party won all the general elections of ${years}.`,
+      dotIsCandidate: "One dot for each candidate",
+      dotIsSeat: "One dot for each constituency",
+      runnerUp: "Runner-up",
+      next: "After that",
+      showSeats: (count: string) => `See the ${count} constituencies`,
+      copy: "Copy",
+      largeSeatsNote:
+        "Counted in votes, so constituencies with more voters can have larger margins.",
+      notaSince: (year: number) => `The reports count NOTA from ${year} on.`,
+      agesSince: (year: number) => `The reports print ages from ${year} on.`,
+      womenNote:
+        "Counted as each report marks its candidates. A few entries in the old reports are wrong.",
+      womenLeftOut: (years: string) => `${years} is left out: that report records no women.`,
+      boundariesNote:
+        "Only elections on today's boundaries are compared. Bye-elections in between are not counted.",
+      seatsLeftOut: (names: string) =>
+        `Left out, because the report of one election has no result for them: ${names}.`,
+      reportsOf: (years: string) => `reports of ${years}`,
+      coverage: "What these records cover",
+      generalOnly:
+        "Only general elections count. Bye-elections are left out, because we do not have all of them.",
+      votersListNote:
+        "The voters' list is revised between elections, and that also moves turnout up or down.",
+      turnoutLeftOut: (names: string) =>
+        `Left out of turnout: ${names}. For these the report prints as many voters who voted as registered voters, or more, so its number is not reliable.`,
+      oneElection:
+        "Each record is about one election. The same name in two elections may or may not be the same person.",
+    },
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -1143,6 +1215,80 @@ export const labels = {
     didNotContestHere: "இங்கே போட்டியிடவில்லை",
     districtShareNote:
       "ஒரு கட்சி எந்தத் தொகுதிகளில் போட்டியிடும் என்பதைக் கூட்டணிகள் முடிவு செய்கின்றன. இங்கே அதிக அல்லது குறைந்த தொகுதிகளில் போட்டியிட்டதாலேயே அதன் சதவீதம் மாநில அளவிலிருந்து வேறுபடலாம்.",
+    records: {
+      title: "தேர்தல் உச்சங்கள்",
+      intro: (first: number, last: number) =>
+        `${first} முதல் ${last} வரை, தமிழ்நாட்டின் பொதுத் தேர்தல்களில் மிக நெருக்கமான, மிகப் பெரிய, மிக அரிதான முடிவுகள்.`,
+      scope: {
+        assembly: (first: number, last: number) =>
+          `தமிழ்நாடு சட்டமன்றப் பொதுத் தேர்தல்கள், ${first}–${last}`,
+        lok_sabha: (first: number, last: number) =>
+          `தமிழ்நாட்டில் மக்களவைப் பொதுத் தேர்தல்கள், ${first}–${last}`,
+      },
+      kinds: {
+        "closest-win": "மிகக் குறைந்த வித்தியாசத்தில் வெற்றி",
+        "most-candidates": "ஒரே தொகுதியில் மிக அதிக வேட்பாளர்கள்",
+        "largest-margin": "மிக அதிக வித்தியாசத்தில் வெற்றி",
+        "smallest-winning-share": "மிகக் குறைந்த வாக்கு சதவீதத்தில் வெற்றி",
+        "youngest-winner": "வென்றவர்களில் மிக இளையவர்",
+        "oldest-winner": "வென்றவர்களில் மிக மூத்தவர்",
+        "highest-turnout": "மிக அதிக வாக்குப்பதிவு",
+        "lowest-turnout": "மிகக் குறைந்த வாக்குப்பதிவு",
+        "highest-nota": "நோட்டாவுக்கு மிக அதிக வாக்கு சதவீதம்",
+        "women-elected": "மிக அதிகப் பெண்கள் வென்ற தேர்தல்",
+        "different-party": "ஒவ்வொரு முறையும் வேறு கட்சி",
+        "same-party": "ஒவ்வொரு முறையும் ஒரே கட்சி",
+      },
+      votes: (total: number) => (total === 1 ? "வாக்கு" : "வாக்குகள்"),
+      candidates: "வேட்பாளர்கள்",
+      yearsOld: "வயது",
+      women: "பெண்கள்",
+      constituencies: (total: number) => (total === 1 ? "தொகுதி" : "தொகுதிகள்"),
+      leadFact: (winner: string, runnerUp: string) =>
+        `வென்றவர் ${winner} வாக்குகளும், இரண்டாம் இடம் பெற்றவர் ${runnerUp} வாக்குகளும் பெற்றனர்.`,
+      candidatesFact: (count: string) => `ஓர் இடத்துக்கு ${count} பேர் போட்டியிட்டனர்.`,
+      winningShareFact: (votes: string, total: string) =>
+        `எண்ணப்பட்ட ${total} வாக்குகளில் வென்றவர் பெற்றது ${votes}.`,
+      ageFact: (age: string) => `வென்றவரின் வயது ${age} என்று தேர்தல் அறிக்கை கூறுகிறது.`,
+      turnoutFact: (votes: string, voters: string) =>
+        `பதிவு பெற்ற வாக்காளர்கள் ${voters}; எண்ணப்பட்ட வாக்குகள் ${votes}.`,
+      notaFact: (votes: string, total: string) =>
+        `எண்ணப்பட்ட ${total} வாக்குகளில் ${votes} வாக்குகள் நோட்டாவுக்குக் கிடைத்தன.`,
+      womenFact: (won: string, seats: string) => `${seats} இடங்களில் ${won} இடங்களைப் பெண்கள் வென்றனர்.`,
+      differentPartyFact: (count: string, total: number, seats: string, years: string) =>
+        `${years} பொதுத் தேர்தல்களில், ${seats} தொகுதிகளுள் ${total === 1 ? "ஒன்றில்" : `${count}-இல்`} எந்தக் கட்சியும் இரண்டு முறை வெல்லவில்லை.`,
+      samePartyFact: (count: string, total: number, seats: string, years: string) =>
+        total === 0
+          ? `${years} பொதுத் தேர்தல்கள் எல்லாவற்றிலும் ஒரே கட்சி வென்ற தொகுதி, ${seats} தொகுதிகளுள் ஒன்றுகூட இல்லை.`
+          : `${years} பொதுத் தேர்தல்கள் எல்லாவற்றிலும், ${seats} தொகுதிகளுள் ${count}-இல் ஒரே கட்சி வென்றது.`,
+      dotIsCandidate: "ஒரு புள்ளி ஒரு வேட்பாளர்",
+      dotIsSeat: "ஒரு புள்ளி ஒரு தொகுதி",
+      runnerUp: "இரண்டாம் இடம்",
+      next: "அடுத்த இடங்கள்",
+      showSeats: (count: string) => `${count} தொகுதிகளையும் பார்க்க`,
+      copy: "நகலெடு",
+      largeSeatsNote:
+        "இது வாக்குகளின் எண்ணிக்கை; எனவே வாக்காளர்கள் அதிகமுள்ள தொகுதிகளில் வித்தியாசமும் அதிகமாக இருக்கலாம்.",
+      notaSince: (year: number) => `${year} முதலான அறிக்கைகளில்தான் நோட்டா வாக்குகள் உள்ளன.`,
+      agesSince: (year: number) => `${year} முதலான அறிக்கைகளில்தான் வயது அச்சாகியுள்ளது.`,
+      womenNote:
+        "ஒவ்வோர் அறிக்கையும் வேட்பாளர்களைக் குறித்தபடியே எண்ணியுள்ளோம். பழைய அறிக்கைகளில் சில குறிப்புகள் தவறாக உள்ளன.",
+      womenLeftOut: (years: string) =>
+        `${years} சேர்க்கப்படவில்லை: அந்த அறிக்கையில் பெண்கள் எவரும் குறிக்கப்படவில்லை.`,
+      boundariesNote:
+        "இன்றைய எல்லைகளில் நடந்த தேர்தல்கள் மட்டுமே ஒப்பிடப்படுகின்றன. இடையில் நடந்த இடைத்தேர்தல்கள் கணக்கில் இல்லை.",
+      seatsLeftOut: (names: string) => `ஒரு தேர்தலின் அறிக்கையில் முடிவு இல்லாததால் சேர்க்கப்படாதவை: ${names}.`,
+      reportsOf: (years: string) => `${years} அறிக்கைகள்`,
+      coverage: "இங்கே எவை கணக்கில் வருகின்றன",
+      generalOnly:
+        "பொதுத் தேர்தல்கள் மட்டுமே கணக்கில் வருகின்றன. எல்லா இடைத்தேர்தல்களின் முடிவுகளும் எங்களிடம் இல்லாததால், அவை சேர்க்கப்படவில்லை.",
+      votersListNote:
+        "தேர்தல்களுக்கு இடையே வாக்காளர் பட்டியல் திருத்தப்படுகிறது; அதனாலும் வாக்குப்பதிவு சதவீதம் கூடலாம் அல்லது குறையலாம்.",
+      turnoutLeftOut: (names: string) =>
+        `வாக்குப்பதிவில் சேர்க்கப்படாதவை: ${names}. இவற்றில் பதிவு பெற்ற வாக்காளர்களுக்குச் சமமாகவோ அதிகமாகவோ வாக்களித்தவர்கள் இருந்ததாக அறிக்கையில் அச்சாகியுள்ளது; எனவே அந்த எண் நம்பகமானது அல்ல.`,
+      oneElection:
+        "ஒவ்வோர் உச்சமும் ஒரு தேர்தலைப் பற்றியது. இரு தேர்தல்களில் ஒரே பெயர் இருந்தால், அது ஒரே நபராக இருக்கலாம், இல்லாமலும் இருக்கலாம்.",
+    },
   },
 } as const;
 

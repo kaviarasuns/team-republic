@@ -88,7 +88,7 @@ const seatNotices = (
   return notices;
 };
 
-const reportName = (election: Election, title: string, locale: Locale): string => {
+export const reportName = (election: Election, title: string, locale: Locale): string => {
   const name = localizedName(election.name, locale);
   if (name === null) return title;
   return name.includes(title) ? name : `${name}, ${title}`;

@@ -345,6 +345,11 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             )
           : Effect.succeed(null),
 
+      findConstituencies: (ids) =>
+        run(selectConstituencies().where(inArray(t.constituency.id, [...ids]))).pipe(
+          Effect.map((rows) => rows.map(toConstituencyRow)),
+        ),
+
       listByeElectionSeats: (termElectionId, number) =>
         run(
           db
@@ -399,6 +404,8 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             .select({
               electionId: t.constituency.electionId,
               constituencyId: t.constituency.id,
+              number: t.constituency.number,
+              candidates: count(),
               electors: t.constituency.electors,
               notaVotes: t.constituency.notaVotes,
               candidateVotes: sql`sum(${t.candidacy.totalVotes})`.mapWith(Number),
@@ -452,17 +459,42 @@ export const ElectionRepositoryDrizzle = Layer.effect(
             .groupBy(t.candidacy.electionId, t.party.id),
         ),
 
-      listWinners: (electionId) =>
+      listWinners: (electionIds) =>
         run(
           db
-            .select({ constituencyId: t.candidacy.constituencyId, ...winnerColumns })
+            .select({
+              constituencyId: t.candidacy.constituencyId,
+              ...winnerColumns,
+              age: t.candidacy.age,
+            })
             .from(t.candidacy)
             .innerJoin(t.candidate, eq(t.candidate.id, t.candidacy.candidateId))
             .leftJoin(t.party, eq(t.party.id, t.candidacy.partyId))
-            .where(and(eq(t.candidacy.electionId, electionId), eq(t.candidacy.isWinner, true))),
+            .where(
+              and(
+                inArray(t.candidacy.electionId, [...electionIds]),
+                eq(t.candidacy.isWinner, true),
+              ),
+            ),
         ).pipe(
           Effect.map((rows) =>
             rows.map(({ constituencyId, ...winner }) => ({ constituencyId, winner })),
+          ),
+        ),
+
+      listElectionDocuments: (electionIds) =>
+        run(
+          db
+            .selectDistinct({ electionId: t.constituency.electionId, document: t.sourceDocument })
+            .from(t.constituency)
+            .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
+            .where(inArray(t.constituency.electionId, [...electionIds])),
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map(({ electionId, document }) => ({
+              electionId,
+              source: toDocumentSource(document),
+            })),
           ),
         ),
 
