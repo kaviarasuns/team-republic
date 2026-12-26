@@ -137,7 +137,7 @@ export interface SeatWinnerRow extends LokSabhaWinnerRow {
   readonly constituency: ConstituencyRow;
 }
 
-export interface SeatWinnerRow {
+export interface ElectedRow {
   readonly constituencyId: string;
   readonly winner: LokSabhaWinnerRow["winner"] & Pick<CandidacyRow, "age">;
 }
@@ -238,7 +238,7 @@ export class ElectionRepository extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<ElectionPartyTallyRow>>;
     readonly listWinners: (
       electionIds: ReadonlyArray<string>,
-    ) => Effect.Effect<ReadonlyArray<SeatWinnerRow>>;
+    ) => Effect.Effect<ReadonlyArray<ElectedRow>>;
     readonly listElectionDocuments: (
       electionIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<{ readonly electionId: string; readonly source: SourceRow }>>;

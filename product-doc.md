@@ -42,6 +42,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - A visitor can find their Assembly constituency from their location, worked out entirely in the browser, and see its MLA and MP. Near a border the page offers the possible constituencies instead of guessing. They can keep one as "My seat", remembered on that device only and shown at the top of the home page (ADR 0021).
 - On the website, a voter can compare two to four candidates of one Assembly constituency and election, topic by topic: result, age, education, family assets and loans, criminal cases as declared, and profession and income where read. Candidates stand in the order of their votes and are never ranked by wealth or cases (ADR 0025).
 - Each of the 38 districts has a page: its constituencies on a small map, their sitting MLAs, the MPs who cover it, its Assembly elections since 2011, and its turnout and vote shares beside the state's (ADR 0027).
+- Election records shows twelve facts from Tamil Nadu's general elections since 1967, such as the closest win and the lowest turnout, for the Assembly and the Lok Sabha. Each has its source and can be shared as text (ADR 0026).
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
 - The web app shows the 234 Assembly constituencies, or the 39 Lok Sabha ones, on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
@@ -200,3 +201,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-26: The website compares candidates of one Assembly constituency side by side, ahead of the other V2 ideas (ADR 0025).
 - 2026-12-26: The website opens in Tamil for a first visit, whatever the browser's language, and names can be searched in Tamil letters (ADR 0023).
 - 2026-12-26: Each district has a page. Every year on it is counted by today's districts, so years can be compared (ADR 0027).
+- 2026-12-26: The election records leave out bye-elections and four seats whose printed voter numbers are not reliable; the page names those seats (ADR 0026).

@@ -431,9 +431,10 @@ function Note({ children }: { children: ReactNode }) {
 }
 
 function Sources({ sources, locale }: { sources: ReadonlyArray<SourceRef>; locale: Locale }) {
+  const L = labels[locale];
   return (
     <div className="mt-1 flex gap-1.5 px-2 text-xs text-neutral-600">
-      <span className="shrink-0 py-3.5">{labels[locale].source}:</span>
+      <span className="shrink-0 py-3.5">{L.source}:</span>
       <span className="flex min-w-0 flex-wrap gap-x-3">
         {sources.map((source, index) => (
           <SourceLink
@@ -441,7 +442,7 @@ function Sources({ sources, locale }: { sources: ReadonlyArray<SourceRef>; local
             source={source}
             className="py-3.5 text-neutral-800 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-800"
           >
-            {index === 0 ? `${source.publisher}, ` : null}
+            {index === 0 ? `${L.publishers[source.publisher] ?? source.publisher}, ` : null}
             {source.title}
           </SourceLink>
         ))}

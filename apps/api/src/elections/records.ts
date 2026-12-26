@@ -3,11 +3,11 @@ import { firstElectionOn2008Boundaries } from "../lok-sabha/election.ts";
 import { womenAmong } from "./election-summary.ts";
 import { groupBy } from "./party-record.ts";
 import type {
+  ElectedRow,
   ElectionPartyTallyRow,
   ElectionRow,
   PartyRow,
   SeatTallyRow,
-  SeatWinnerRow,
 } from "./repository.ts";
 import { constituencyTotal, voteShare } from "./result-math.ts";
 
@@ -18,7 +18,7 @@ const AS_MANY_VOTERS_AS_ELECTORS = [{ electionId: "tn-ae-1989", number: 186 }];
 interface Seat {
   readonly election: ElectionRow;
   readonly tally: SeatTallyRow;
-  readonly winner: SeatWinnerRow["winner"];
+  readonly winner: ElectedRow["winner"];
 }
 
 export type Figures =
@@ -194,7 +194,7 @@ export const electionRecords = (
     readonly seats: ReadonlyArray<SeatTallyRow>;
     readonly parties: ReadonlyArray<ElectionPartyTallyRow>;
   },
-  winners: ReadonlyArray<SeatWinnerRow>,
+  winners: ReadonlyArray<ElectedRow>,
 ) => {
   const oldestFirst = elections.toSorted((a, b) => a.year - b.year);
   const winnerOf = new Map(winners.map((row) => [row.constituencyId, row.winner]));
