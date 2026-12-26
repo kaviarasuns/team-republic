@@ -6,10 +6,12 @@ import { Database, DatabaseLive } from "../db/database.ts";
 import * as t from "../db/schema.ts";
 import { agreeDetails, countUnread, DetailReading } from "./details.ts";
 import {
+  holdersOfForm,
   inElection,
   type LoadOptions,
   parseReadingsArgs,
   readFileOfReadings,
+  refuseSharedForms,
   refuseSharedIds,
 } from "./load-readings.ts";
 
@@ -24,7 +26,11 @@ export const loadDetails = ({ files, dryRun, electionId }: LoadOptions) =>
     yield* db.transaction((tx) =>
       Effect.gen(function* () {
         const rows = yield* tx
-          .select({ id: t.affidavit.id, portalId: t.affidavit.portalAffidavitId })
+          .select({
+            id: t.affidavit.id,
+            portalId: t.affidavit.portalAffidavitId,
+            holders: holdersOfForm(tx),
+          })
           .from(t.affidavit)
           .where(
             and(
@@ -35,6 +41,7 @@ export const loadDetails = ({ files, dryRun, electionId }: LoadOptions) =>
           )
           .for("update");
         yield* refuseSharedIds(rows);
+        yield* refuseSharedForms(rows);
         for (const row of rows) {
           const details = agreeDetails(sets.flatMap((set) => set.get(row.portalId!) ?? []));
           unread[row.portalId!] = countUnread(details);

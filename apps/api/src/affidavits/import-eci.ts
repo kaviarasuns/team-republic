@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
-import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { Data, Effect, Layer } from "effect";
 import { parseCli, pickElections, rejectUnknownFlags } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
@@ -156,7 +156,22 @@ const importOne = (
         message: `affidavit ${chosen.affidavitId} is not a PDF (rerun with --refresh)`,
       });
     }
-    if (isAnotherPersonsForm(sha256Of(pdf.bytes))) {
+    const sha256 = sha256Of(pdf.bytes);
+    if (isAnotherPersonsForm(sha256, chosen.affidavitId)) {
+      yield* db
+        .delete(t.affidavit)
+        .where(
+          and(
+            eq(t.affidavit.candidacyId, target.candidacyId),
+            inArray(
+              t.affidavit.sourceDocumentId,
+              db
+                .select({ id: t.sourceDocument.id })
+                .from(t.sourceDocument)
+                .where(eq(t.sourceDocument.sha256, sha256)),
+            ),
+          ),
+        );
       return {
         ...base,
         outcome: "wrong_form",
@@ -246,10 +261,13 @@ const loadTargets = (electionId: string) =>
         isWinner: t.candidacy.isWinner,
         existingOrigin: t.affidavit.origin,
         existingReview: t.affidavit.reviewStatus,
+        existingAffidavitId: t.affidavit.portalAffidavitId,
+        existingSha256: t.sourceDocument.sha256,
       })
       .from(t.eciAffidavitEntry)
       .innerJoin(t.candidacy, eq(t.candidacy.id, t.eciAffidavitEntry.candidacyId))
       .leftJoin(t.affidavit, eq(t.affidavit.candidacyId, t.candidacy.id))
+      .leftJoin(t.sourceDocument, eq(t.sourceDocument.id, t.affidavit.sourceDocumentId))
       .where(eq(t.candidacy.electionId, electionId))
       .orderBy(t.eciAffidavitEntry.listedConstituency, t.eciAffidavitEntry.listedName);
     return rows;
@@ -284,6 +302,21 @@ export const coverage = (electionId: string) =>
     };
   });
 
+const sharedForms = (electionId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const rows = yield* db
+      .select({
+        affidavitIds: sql<string>`string_agg(${t.affidavit.portalAffidavitId}, ' and ' order by ${t.affidavit.portalAffidavitId})`,
+      })
+      .from(t.affidavit)
+      .innerJoin(t.candidacy, eq(t.candidacy.id, t.affidavit.candidacyId))
+      .where(eq(t.candidacy.electionId, electionId))
+      .groupBy(t.affidavit.sourceDocumentId)
+      .having(gt(count(), 1));
+    return rows.map((row) => row.affidavitIds);
+  });
+
 const readPreviousReport = (file: string) =>
   Effect.tryPromise({
     try: async () => {
@@ -308,10 +341,14 @@ export const importElection = (
       });
     }
     const all = options.winners ? linked.filter((row) => row.isWinner) : linked;
+    const isWrongForm = (row: (typeof all)[number]) =>
+      row.existingSha256 !== null &&
+      isAnotherPersonsForm(row.existingSha256, row.existingAffidavitId);
     const isKept = (row: (typeof all)[number]) =>
-      row.existingOrigin === "staff" ||
-      row.existingOrigin === "model" ||
-      row.existingReview === "verified";
+      !isWrongForm(row) &&
+      (row.existingOrigin === "staff" ||
+        row.existingOrigin === "model" ||
+        row.existingReview === "verified");
     const filledRowsKept = all.filter(isKept).length;
     const sampled =
       options.sample === null
@@ -327,7 +364,7 @@ export const importElection = (
       if (options.candidacyIds.length > 0 && !options.candidacyIds.includes(row.candidacyId)) {
         return false;
       }
-      if (row.existingOrigin === null) return true;
+      if (row.existingOrigin === null || isWrongForm(row)) return true;
       if (isKept(row)) return false;
       return options.reparse;
     });
@@ -386,6 +423,7 @@ export const importElection = (
       pdfKinds: tally((entry) => entry.pdfKind),
       textLayers: tally((entry) => entry.textLayer),
       storedInDatabase: yield* coverage(election.electionId),
+      sameFileForTwoCandidates: yield* sharedForms(election.electionId),
     };
     yield* Effect.tryPromise({
       try: async () => {

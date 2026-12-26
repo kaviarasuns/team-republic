@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NodeRuntime } from "@effect/platform-node";
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Data, Effect, Schema } from "effect";
 import { parseCli, pickElections, rejectUnknownFlags } from "../cli.ts";
 import { Database, DatabaseLive } from "../db/database.ts";
@@ -39,6 +40,8 @@ export interface LoadOptions {
   readonly electionId: string | null;
 }
 
+const sameForm = alias(t.affidavit, "same_form");
+
 type Tx = Parameters<Parameters<Database["Service"]["transaction"]>[0]>[0];
 
 export const inElection = (tx: Tx, electionId: string | null) =>
@@ -52,6 +55,12 @@ export const inElection = (tx: Tx, electionId: string | null) =>
           .where(eq(t.candidacy.electionId, electionId)),
       );
 
+export const holdersOfForm = (tx: Tx) =>
+  sql`(${tx
+    .select({ n: count() })
+    .from(sameForm)
+    .where(eq(sameForm.sourceDocumentId, t.affidavit.sourceDocumentId))})`.mapWith(Number);
+
 export const refuseSharedIds = (rows: ReadonlyArray<{ readonly portalId: string | null }>) => {
   const ids = rows.map((row) => row.portalId);
   const shared = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
@@ -59,6 +68,17 @@ export const refuseSharedIds = (rows: ReadonlyArray<{ readonly portalId: string 
     ? Effect.void
     : new ReadingsError({
         message: `affidavit ${shared.join(", ")} is stored for more than one candidate; name the election with --election`,
+      });
+};
+
+export const refuseSharedForms = (
+  rows: ReadonlyArray<{ readonly portalId: string | null; readonly holders: number }>,
+) => {
+  const shared = rows.filter((row) => row.holders > 1).map((row) => row.portalId);
+  return shared.length === 0
+    ? Effect.void
+    : new ReadingsError({
+        message: `the PDF of affidavit ${shared.join(", ")} is stored for more than one candidate; find out whose it is and add the other one to wrong-forms.ts`,
       });
 };
 
@@ -77,6 +97,7 @@ export const loadReadings = ({ files, dryRun, electionId }: LoadOptions) =>
             id: t.affidavit.id,
             portalId: t.affidavit.portalAffidavitId,
             origin: t.affidavit.origin,
+            holders: holdersOfForm(tx),
           })
           .from(t.affidavit)
           .where(
@@ -90,6 +111,7 @@ export const loadReadings = ({ files, dryRun, electionId }: LoadOptions) =>
           )
           .for("update");
         yield* refuseSharedIds(rows);
+        yield* refuseSharedForms(rows);
         matched = rows.length;
         for (const row of rows) {
           const result = agreeReadings(sets.flatMap((set) => set.get(row.portalId!) ?? []));

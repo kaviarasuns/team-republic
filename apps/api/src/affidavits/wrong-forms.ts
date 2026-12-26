@@ -7,4 +7,10 @@ const WRONG_FORM_SHA256 = new Set([
   "122c08b953c0b2c126e583190e493ed63f7dd0d36f39b331fc3b3c230624d8a6",
 ]);
 
-export const isAnotherPersonsForm = (sha256: string): boolean => WRONG_FORM_SHA256.has(sha256);
+const WRONG_FOR_ONE_AFFIDAVIT: ReadonlyMap<string, string> = new Map([
+  ["c66d5f158ad7290b79d48b67b2990616efb354a49699577b8541bb22747dc426", "17477"],
+]);
+
+export const isAnotherPersonsForm = (sha256: string, affidavitId: string | null): boolean =>
+  WRONG_FORM_SHA256.has(sha256) ||
+  (affidavitId !== null && WRONG_FOR_ONE_AFFIDAVIT.get(sha256) === affidavitId);
