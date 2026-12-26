@@ -1,0 +1,14 @@
+# The daily puzzle is about places, not politics
+
+The website has a puzzle at `/play`: name an Assembly constituency from its outline, in six guesses. It gives people a light reason to come back each day and to look up a real seat. The game itself shows no party, no person and no result. The link to the seat's page comes after the game is over.
+
+- **One seat a day, the same for everyone.** The day changes at midnight in India. India has one time zone and no summer time, so the day is counted from UTC plus 5:30 and the device's time zone plays no part. A game that is open at midnight can be finished; the new puzzle waits behind a button.
+- **A fixed shuffle.** The order is a shuffle of the constituency numbers 1 to 234 with a fixed seed (`apps/web/src/lib/daily-puzzle.ts`), repeated without change. So any 234 days in a row show every seat once. It uses no row ids, because a new import changes them. A test pins the order: changing it would change everybody's puzzle and break saved results.
+- **The answer can be found in the page's code.** Everything runs in the browser, with no new endpoint. Hiding the answer would need a server that judges every guess. There is nothing to win, so that is not worth it.
+- **Distance and direction** are measured between the centres of the two seats (the centre of their area, all parts counted), as the crow flies, with eight directions. The percentage is linear: 100% is the answer, 0% is as far apart as two seats in the state can be (about 657 km). A wrong guess never shows more than 99% and never fills all five squares.
+- **The outline** is the shape the maps use (ADR 0008), corrected for latitude and scaled to fill the frame. Because a Chennai seat and a hill seat then look equally big, a scale bar shows the real size. The simplified shapes of the smallest city seats have as few as eight corners.
+- **One hint.** The district appears after three wrong guesses, for everyone. A list of names filtered by district is then enough to have a fair chance.
+- **Guessing takes two steps.** Choosing a name fills the box and a second press guesses, so that a slip of the thumb does not cost a guess. Names are found in English or Tamil, by any part, by district, and by common other spellings ("Thirunelveli").
+- **Days in a row counts days played, not days won.** The puzzle is hard, and a wrong answer should not take away the reason to come back. The number of seats found is shown next to it.
+- **Results stay on the device,** under one key next to the language choice: the guesses of each day, from which everything else is worked out. Unreadable entries are ignored. If the browser blocks storage the game still works, and the page says that results are not kept. Practice is unlimited and is not saved.
+- **The shared text** has the puzzle's name and number, the score, squares and arrows. It names no place and has no web address (ADR 0016).

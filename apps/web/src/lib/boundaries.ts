@@ -5,8 +5,13 @@ const FILES: Readonly<Record<House, { readonly url: string; readonly key: "ac" |
   lok_sabha: { url: "/maps/tn-pc-2008.geojson", key: "pc" },
 };
 
-export const BOUNDARIES_CREDIT =
-  '<a href="https://github.com/datameet/maps/tree/master/assembly-constituencies" target="_blank" rel="noopener noreferrer">DataMeet</a> (CC BY 2.5 IN)';
+export const BOUNDARIES_SOURCE = {
+  name: "DataMeet",
+  url: "https://github.com/datameet/maps/tree/master/assembly-constituencies",
+  licence: "CC BY 2.5 IN",
+} as const;
+
+export const BOUNDARIES_CREDIT = `<a href="${BOUNDARIES_SOURCE.url}" target="_blank" rel="noopener noreferrer">${BOUNDARIES_SOURCE.name}</a> (${BOUNDARIES_SOURCE.licence})`;
 
 type Position = readonly [number, number];
 
