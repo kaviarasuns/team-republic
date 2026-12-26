@@ -280,7 +280,8 @@ export const labels = {
     partiesIntro:
       "Every party in the Election Commission's results for Tamil Nadu since 1967: Assembly and Lok Sabha elections.",
     searchParties: "Search by party name or abbreviation",
-    partySearchHelp: "Type in English letters, as the Election Commission prints the names.",
+    partySearchHelp:
+      "Type in Tamil or English letters. Names are shown as the Election Commission prints them.",
     noPartyMatches: "No party matches your search. Try fewer letters, or the abbreviation.",
     partiesFound: (count: string, total: number) =>
       total === 1 ? `${count} party found` : `${count} parties found`,
@@ -935,7 +936,8 @@ export const labels = {
     partiesIntro:
       "1967 முதல் தமிழ்நாட்டின் சட்டமன்ற, மக்களவைத் தேர்தல்களுக்குத் தேர்தல் ஆணையம் வெளியிட்ட முடிவுகளில் உள்ள எல்லாக் கட்சிகளும்.",
     searchParties: "கட்சியின் பெயர் அல்லது சுருக்கம் மூலம் தேடுக",
-    partySearchHelp: "தேர்தல் ஆணையம் அச்சிடும் விதத்தில், ஆங்கில எழுத்துகளில் தட்டச்சு செய்யவும்.",
+    partySearchHelp:
+      "தமிழிலோ ஆங்கிலத்திலோ தட்டச்சு செய்யலாம். தேர்தல் ஆணையம் அச்சிடும் விதத்தில் பெயர்கள் ஆங்கில எழுத்துகளில் காட்டப்படுகின்றன.",
     noPartyMatches:
       "உங்கள் தேடலுக்குப் பொருந்தும் கட்சி இல்லை. குறைவான எழுத்துகளிலோ சுருக்கத்திலோ தேடிப் பாருங்கள்.",
     partiesFound: (count: string, total: number) =>

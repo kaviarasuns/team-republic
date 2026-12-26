@@ -1,5 +1,11 @@
 import { formatPercent, type Locale } from "@team-republic/client";
-import type { PartyElectionResult, PartyListing, PartySeat } from "@team-republic/contracts";
+import {
+  isTamil,
+  type PartyElectionResult,
+  type PartyListing,
+  type PartySeat,
+} from "@team-republic/contracts";
+import { matchesTamil, shortNamesInTamil } from "./tamil-search.ts";
 
 const ASSEMBLY_SEATS = 234;
 
@@ -24,10 +30,27 @@ export const inListOrder = (parties: ReadonlyArray<PartyListing>): ReadonlyArray
       collator.compare(a.party.name.en ?? "", b.party.name.en ?? ""),
   );
 
+const findPartiesInTamil = (
+  parties: ReadonlyArray<PartyListing>,
+  query: string,
+): ReadonlyArray<PartyListing> => {
+  const isExact = ({ party }: PartyListing) =>
+    shortNamesInTamil(party.abbreviation).includes(plain(query));
+  return inListOrder(parties)
+    .filter(({ party }) =>
+      matchesTamil(query, {
+        english: [],
+        party: { abbreviation: party.abbreviation, name: party.name.en },
+      }),
+    )
+    .toSorted((a, b) => Number(isExact(b)) - Number(isExact(a)));
+};
+
 export const findParties = (
   parties: ReadonlyArray<PartyListing>,
   query: string,
 ): ReadonlyArray<PartyListing> => {
+  if (isTamil(query)) return findPartiesInTamil(parties, query);
   const words = query.split(/\s+/).map(plain);
   const abbreviations = ({ party, otherAbbreviations }: PartyListing) =>
     [party.abbreviation ?? "", ...otherAbbreviations].map(plain);

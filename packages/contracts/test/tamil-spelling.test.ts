@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
-import { tamilInitialLetters, tamilKeyPattern } from "../src/elections/tamil-spelling.ts";
+import { describe, expect, it } from "vitest";
+import { nameKeyWords, tamilInitialLetters, tamilKeyPattern } from "../src/tamil-spelling.ts";
 
 const finds = (word: string, key: string) => new RegExp(`^${tamilKeyPattern(word)}$`).test(key);
 
@@ -76,5 +76,11 @@ describe("tamilInitialLetters", () => {
     expect(tamilInitialLetters("எஸ்")).toBe("s");
     expect(tamilInitialLetters("இரா")).toBe("r");
     expect(tamilInitialLetters("மணி")).toBeNull();
+  });
+});
+
+describe("nameKeyWords", () => {
+  it("simplifies a name as the database does, word by word", () => {
+    expect(nameKeyWords("Dr. BHUVANESWARAN-Gopal, Edappadi")).toBe("tr puvanesvaran kopal etapati");
   });
 });
