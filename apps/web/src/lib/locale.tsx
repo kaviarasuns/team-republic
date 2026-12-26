@@ -9,15 +9,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { readStored, writeStored } from "./device-storage.ts";
 
 const STORAGE_KEY = "team-republic-locale";
 
 function readStoredLocale(): Locale {
-  if (typeof localStorage === "undefined") {
-    return "en";
-  }
-  const stored = localStorage.getItem(STORAGE_KEY);
-  return stored === "ta" ? "ta" : "en";
+  return readStored(STORAGE_KEY) === "ta" ? "ta" : "en";
 }
 
 type LocaleContextValue = {
@@ -33,7 +30,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    localStorage.setItem(STORAGE_KEY, next);
+    writeStored(STORAGE_KEY, next);
   }, []);
 
   const toggleLocale = useCallback(() => {
