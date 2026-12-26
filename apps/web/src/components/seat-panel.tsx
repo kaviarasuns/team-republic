@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { lockScroll, trapTab } from "../lib/modal.ts";
 import { displayName } from "../lib/names.ts";
+import { useRetry } from "../lib/use-retry.ts";
 import { ConstituencyHeading, ConstituencyResultBody } from "./constituency-result.tsx";
 import { YourMp } from "./mp.tsx";
 
@@ -216,6 +217,7 @@ function SeatResult({
   return (
     <AsyncResultView
       result={result}
+      retry={useRetry(resultAtom)}
       locale={locale}
       onSuccess={(data) => <ConstituencyResultBody data={data} locale={locale} level={2} />}
     />

@@ -24,12 +24,15 @@ import type {
   UnpublishedByeElection,
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useState } from "react";
 import { CheckedNote, MpAvatar, mpName } from "../../components/mp.tsx";
 import { ElectionSelect } from "../../components/year-picker.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
+import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
+import { useRetry } from "../../lib/use-retry.ts";
 
 export interface MpsSearch {
   readonly election?: ElectionId | undefined;
@@ -113,9 +116,19 @@ function MpsPage() {
   const L = labels[locale];
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const list = useAtomValue(lokSabhaElectionsAtom);
+  const retry = useRetry(lokSabhaElectionsAtom);
+  const past = AsyncResult.isSuccess(list)
+    ? list.value.elections.find(
+        ({ id }) => id === search.election && id !== list.value.currentElectionId,
+      )
+    : undefined;
+  const electionTitle = useElectionTitle();
+  usePageTitle(L.mps, past === undefined ? null : electionTitle(past));
   return (
     <AsyncResultView
-      result={useAtomValue(lokSabhaElectionsAtom)}
+      result={list}
+      retry={retry}
       locale={locale}
       onSuccess={({
         elections,
@@ -180,6 +193,7 @@ function SittingMps({ locale }: { locale: Locale }) {
       <p className="mt-1 text-sm text-neutral-600">{L.mpsIntro}</p>
       <AsyncResultView
         result={useAtomValue(mpsAtom)}
+        retry={useRetry(mpsAtom)}
         locale={locale}
         onSuccess={(data: MpList) => (
           <>
@@ -213,6 +227,7 @@ function PastWinners({
   return (
     <AsyncResultView
       result={useAtomValue(atom)}
+      retry={useRetry(atom)}
       locale={locale}
       onSuccess={(data: ElectionMap) => {
         const rows = data.constituencies.map((seat) => winnerRow(seat, locale));

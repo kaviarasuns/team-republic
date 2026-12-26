@@ -15,6 +15,7 @@ import type {
   UnpublishedByeElection,
 } from "@team-republic/contracts";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo } from "react";
 import {
   ConstituencyHeading,
@@ -25,7 +26,9 @@ import { CheckedNote, MpCard } from "../../components/mp.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
+import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
 import { SourceLink } from "../../lib/source-link.tsx";
+import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/mps/$constituencyId")({
   component: LokSabhaSeatPage,
@@ -42,10 +45,18 @@ function LokSabhaSeatPage() {
     [constituencyId],
   );
   const result = useAtomValue(seatAtom);
+  const retry = useRetry(seatAtom);
+  const shown = AsyncResult.isSuccess(result) ? result.value.result : null;
+  const electionTitle = useElectionTitle();
+  usePageTitle(
+    shown === null ? null : displayName(shown.constituency.name, locale),
+    shown === null ? null : electionTitle(shown.election),
+  );
   return (
     <div>
       <AsyncResultView
         result={result}
+        retry={retry}
         locale={locale}
         onSuccess={(data) => (
           <>

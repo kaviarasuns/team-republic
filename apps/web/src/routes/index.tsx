@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   electionMapAtom,
+  electionsAtom,
   featuredParties,
   formatNumber,
   labels,
@@ -41,7 +42,9 @@ import {
 } from "../lib/directory.ts";
 import { useLocale } from "../lib/locale.tsx";
 import { displayName } from "../lib/names.ts";
+import { useElectionTitle, usePageTitle } from "../lib/page-title.ts";
 import { symbolImageUrl } from "../lib/party-symbols.ts";
+import { useRetry } from "../lib/use-retry.ts";
 
 export interface ConstituenciesSearch {
   readonly election?: ElectionId | undefined;
@@ -67,13 +70,25 @@ function ConstituenciesPage() {
   const L = labels[locale];
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const elections = useAtomValue(electionsAtom);
+  const shownId =
+    search.election ??
+    (AsyncResult.isSuccess(elections)
+      ? elections.value.elections.find(({ kind }) => kind === "general")?.id
+      : undefined);
   const mapAtom = useMemo(
-    () =>
-      search.election === undefined ? latestElectionMapAtom : electionMapAtom(search.election),
-    [search.election],
+    () => (shownId === undefined ? latestElectionMapAtom : electionMapAtom(shownId)),
+    [shownId],
   );
   const result = useAtomValue(mapAtom);
+  const retry = useRetry(electionsAtom, mapAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
+  const openSeat = data?.constituencies.find(({ constituency }) => constituency.id === search.seat);
+  const electionTitle = useElectionTitle();
+  usePageTitle(
+    openSeat === undefined ? L.constituencies : displayName(openSeat.constituency.name, locale),
+    data === null ? null : electionTitle(data.election),
+  );
 
   return (
     <div>
@@ -102,7 +117,7 @@ function ConstituenciesPage() {
       {data !== null ? (
         <Directory data={data} seat={search.seat ?? null} locale={locale} />
       ) : (
-        <AsyncResultView result={result} locale={locale} onSuccess={() => null} />
+        <AsyncResultView result={result} retry={retry} locale={locale} onSuccess={() => null} />
       )}
     </div>
   );
