@@ -89,7 +89,10 @@ export const winnerPartyLabel = (outcome: ConstituencyOutcome, locale: Locale): 
   return party === null ? labels[locale].independent : partyText(party, locale);
 };
 
-export const marginPercent = (outcome: ConstituencyOutcome, locale: Locale): string => {
+export const marginPercent = (
+  outcome: Pick<ConstituencyOutcome, "margin" | "marginShare">,
+  locale: Locale,
+): string => {
   const share = outcome.marginShare ?? 0;
   if (share === 0 && outcome.margin !== null && outcome.margin > 0) {
     return `< ${formatPercent(0.01, locale)}`;

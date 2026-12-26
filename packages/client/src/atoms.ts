@@ -16,6 +16,11 @@ export const voteShareChangeAtom = (electionId: ElectionId, partyId?: PartyId) =
     partyId === undefined ? { electionId } : { electionId, partyId },
   );
 
+export const electionOverviewsAtom = ElectionClient.query("ListElectionOverviews", {});
+
+export const electionSummaryAtom = (electionId: ElectionId) =>
+  ElectionClient.query("GetElectionSummary", { electionId });
+
 export const latestElectionMapAtom = Atom.make((get) =>
   AsyncResult.flatMap(get(electionsAtom), ({ elections }) =>
     get(electionMapAtom(elections.find((election) => election.kind === "general")?.id)),

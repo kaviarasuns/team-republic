@@ -12,6 +12,8 @@ import {
   ElectionId,
   ElectionList,
   ElectionMap,
+  ElectionOverviewList,
+  ElectionSummary,
   LokSabhaElectionList,
   LokSabhaSeat,
   MpList,
@@ -59,6 +61,15 @@ export class ElectionRpcs extends RpcGroup.make(
     payload: { electionId: Schema.optional(ElectionId), partyId: Schema.optional(PartyId) },
     success: VoteShareChange,
     error: Schema.Union([ElectionNotFound, DataUnavailable]),
+  }),
+  Rpc.make("ListElectionOverviews", {
+    payload: {},
+    success: ElectionOverviewList,
+  }),
+  Rpc.make("GetElectionSummary", {
+    payload: { electionId: ElectionId },
+    success: ElectionSummary,
+    error: ElectionNotFound,
   }),
   Rpc.make("GetConstituencyResult", {
     payload: { constituencyId: ConstituencyId },

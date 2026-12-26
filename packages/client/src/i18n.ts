@@ -399,6 +399,61 @@ export const labels = {
       recordNotKept:
         "This browser is not saving your results. They will be gone when you close the page.",
     },
+    elections: "Elections",
+    electionsIntro: (since: number) =>
+      `Every Assembly and Lok Sabha general election in Tamil Nadu since ${since}, newest first. Open one to see its full story.`,
+    seatBars: {
+      assembly: (seats: string, majority: string) =>
+        `Each bar shows how many of the ${seats} seats each party won. The line marks half of them; a majority needs ${majority}.`,
+      lok_sabha: (seats: string) =>
+        `Each bar shows how many of Tamil Nadu's ${seats} Lok Sabha seats each party won.`,
+    },
+    others: "Others",
+    partyIdentityNote:
+      "Parties that split or merged are counted separately, under the names the Election Commission printed.",
+    mostSeats: (party: string, seats: string, total: string) =>
+      `${party} won the most seats: ${seats} of ${total}.`,
+    registeredVoters: "Registered voters",
+    inSeats: (count: string, total: string) => `in ${count} of ${total} seats`,
+    votesCounted: "Votes counted",
+    turnout: "Turnout",
+    womenStood: "Women who stood",
+    womenWon: "Women who won",
+    ofCandidates: (percent: string) => `${percent} of candidates`,
+    ofWinners: (percent: string) => `${percent} of winners`,
+    womenNotRecorded:
+      "The report for this election lists no woman among its candidates. We believe it did not record this, so we show no figure for women.",
+    turnoutNote:
+      "Turnout here is the votes counted for candidates and NOTA, as a share of registered voters. Rejected votes are not in our data, so it can be lower than the Election Commission's own turnout, which counts them.",
+    votersMisprinted: (count: string, total: number) =>
+      `For ${count} ${total === 1 ? "seat" : "seats"} the report prints fewer registered voters than votes, so turnout leaves ${total === 1 ? "it" : "them"} out.`,
+    votersMayBeWrong:
+      "This report prints some voter numbers wrongly, so a figure here may be wrong too.",
+    votesAndSeats: "Share of votes and share of seats",
+    votesAndSeatsNote:
+      "In each constituency only the candidate with the most votes wins, so a party's share of seats can be far above or below its share of votes. Parties in an alliance contest only some of the seats.",
+    seatShare: "Seat share",
+    partyResults: "Results by party",
+    seatsContested: "Seats contested",
+    independents: "Independents",
+    total: "Total",
+    contested: "Contested",
+    candidateCount: (count: string) => `${count} candidates`,
+    changeSince: (year: number) => `Change since ${year}`,
+    partyChangeNote: (year: number) =>
+      `Change is from the general election of ${year}: in seats won, and in percentage points of vote share. “–” means the party did not contest then.`,
+    firstNotaNote: (year: number) =>
+      `NOTA was counted for the first time in this election, so these vote shares are of a slightly wider total than those of ${year}.`,
+    showAllParties: (count: string) => `Show all ${count} parties`,
+    showFewerParties: "Show fewer parties",
+    highestTurnout: "Highest turnout",
+    lowestTurnout: "Lowest turnout",
+    votesOfVoters: (votes: string, voters: string) => `${votes} of ${voters} voters`,
+    mayNotHoldSeat: "A person listed here may no longer hold the seat.",
+    byeElectionsFrom: (year: number) =>
+      `We have Assembly bye-elections from ${year} on only. Any earlier one in this term is missing here.`,
+    rankMlasOfElection: "Rank all the MLAs elected",
+    seeEveryConstituency: "See every constituency",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -804,6 +859,61 @@ export const labels = {
       recordNote: "இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படுகிறது.",
       recordNotKept: "இந்த உலாவி உங்கள் முடிவுகளைச் சேமிக்கவில்லை. பக்கத்தை மூடினால் அவை அழிந்துவிடும்.",
     },
+    elections: "தேர்தல்கள்",
+    electionsIntro: (since: number) =>
+      `${since} முதல் தமிழ்நாட்டில் நடந்த எல்லாச் சட்டமன்ற, மக்களவைப் பொதுத் தேர்தல்களும் இங்கே உள்ளன; புதியது முதலில். முழு விவரத்துக்கு ஒரு தேர்தலைத் திறக்கவும்.`,
+    seatBars: {
+      assembly: (seats: string, majority: string) =>
+        `${seats} இடங்களில் ஒவ்வொரு கட்சியும் எத்தனை வென்றது என்பதைப் பட்டைகள் காட்டுகின்றன. நடுக்கோடு பாதி இடங்களைக் குறிக்கும்; பெரும்பான்மைக்கு ${majority} இடங்கள் தேவை.`,
+      lok_sabha: (seats: string) =>
+        `தமிழ்நாட்டின் ${seats} மக்களவை இடங்களில் ஒவ்வொரு கட்சியும் எத்தனை வென்றது என்பதைப் பட்டைகள் காட்டுகின்றன.`,
+    },
+    others: "மற்றவை",
+    partyIdentityNote:
+      "பிரிந்த அல்லது இணைந்த கட்சிகள், தேர்தல் ஆணையம் அச்சிட்ட பெயர்களில் தனித்தனியாகக் கணக்கிடப்படுகின்றன.",
+    mostSeats: (party: string, seats: string, total: string) =>
+      `அதிக இடங்களை வென்ற கட்சி ${party}: ${total}-இல் ${seats}.`,
+    registeredVoters: "பதிவு பெற்ற வாக்காளர்கள்",
+    inSeats: (count: string, total: string) => `${total}-இல் ${count} தொகுதிகளில்`,
+    votesCounted: "எண்ணப்பட்ட வாக்குகள்",
+    turnout: "வாக்குப்பதிவு",
+    womenStood: "போட்டியிட்ட பெண்கள்",
+    womenWon: "வென்ற பெண்கள்",
+    ofCandidates: (percent: string) => `வேட்பாளர்களில் ${percent}`,
+    ofWinners: (percent: string) => `வென்றவர்களில் ${percent}`,
+    womenNotRecorded:
+      "இந்தத் தேர்தலின் அறிக்கையில் பெண் வேட்பாளர் ஒருவர்கூடக் குறிப்பிடப்படவில்லை. அறிக்கை இதைப் பதிவு செய்யவில்லை என்று கருதுகிறோம்; எனவே பெண்களின் எண்ணிக்கையைக் காட்டவில்லை.",
+    turnoutNote:
+      "வேட்பாளர்களுக்கும் நோட்டாவுக்கும் கிடைத்த வாக்குகள், பதிவு பெற்ற வாக்காளர்களில் எத்தனை சதவீதம் என்பதே இங்குள்ள வாக்குப்பதிவு. நிராகரிக்கப்பட்ட வாக்குகளின் விவரம் எங்களிடம் இல்லை. அவற்றையும் சேர்க்கும் தேர்தல் ஆணையத்தின் சதவீதத்தைவிட இது குறைவாக இருக்கலாம்.",
+    votersMisprinted: (count: string, total: number) =>
+      `${count} ${total === 1 ? "தொகுதியில்" : "தொகுதிகளில்"}, வாக்குகளைவிட வாக்காளர் எண்ணிக்கை குறைவாக அறிக்கையில் அச்சாகியுள்ளது. எனவே வாக்குப்பதிவுக் கணக்கில் ${total === 1 ? "அது" : "அவை"} சேர்க்கப்படவில்லை.`,
+    votersMayBeWrong:
+      "இந்த அறிக்கையில் சில வாக்காளர் எண்ணிக்கைகள் தவறாக அச்சாகியுள்ளன. எனவே இங்குள்ள எண்ணிலும் பிழை இருக்கலாம்.",
+    votesAndSeats: "வாக்குகளில் பங்கும் இடங்களில் பங்கும்",
+    votesAndSeatsNote:
+      "ஒவ்வொரு தொகுதியிலும் அதிக வாக்குகள் பெற்றவர் மட்டுமே வெல்கிறார். எனவே ஒரு கட்சி வென்ற இடங்களின் சதவீதம், அதன் வாக்கு சதவீதத்தைவிட மிக அதிகமாகவோ மிகக் குறைவாகவோ இருக்கலாம். கூட்டணியில் உள்ள கட்சிகள் சில இடங்களில் மட்டுமே போட்டியிடுகின்றன.",
+    seatShare: "இடங்களின் சதவீதம்",
+    partyResults: "கட்சிவாரி முடிவுகள்",
+    seatsContested: "போட்டியிட்ட இடங்கள்",
+    independents: "சுயேச்சைகள்",
+    total: "மொத்தம்",
+    contested: "போட்டி",
+    candidateCount: (count: string) => `${count} வேட்பாளர்கள்`,
+    changeSince: (year: number) => `மாற்றம் (${year} முதல்)`,
+    partyChangeNote: (year: number) =>
+      `மாற்றம் என்பது ${year} பொதுத் தேர்தலுடன் ஒப்பிட்டது: வென்ற இடங்களிலும், வாக்கு சதவீதப் புள்ளிகளிலும். “–” என்றால் அந்தக் கட்சி அப்போது போட்டியிடவில்லை.`,
+    firstNotaNote: (year: number) =>
+      `நோட்டா முதன்முறையாக இந்தத் தேர்தலில் எண்ணப்பட்டது. எனவே இங்குள்ள வாக்கு சதவீதங்களின் மொத்தம், ${year}-இன் மொத்தத்தைவிடச் சற்று விரிவானது.`,
+    showAllParties: (count: string) => `${count} கட்சிகளையும் காட்டு`,
+    showFewerParties: "குறைவான கட்சிகளைக் காட்டு",
+    highestTurnout: "அதிக வாக்குப்பதிவு",
+    lowestTurnout: "குறைந்த வாக்குப்பதிவு",
+    votesOfVoters: (votes: string, voters: string) => `${voters} வாக்காளர்களில் ${votes}`,
+    mayNotHoldSeat: "இங்குள்ள ஒருவர் இப்போது அந்தத் தொகுதியின் உறுப்பினராக இல்லாமல் இருக்கலாம்.",
+    byeElectionsFrom: (year: number) =>
+      `${year} முதலான சட்டமன்ற இடைத்தேர்தல்கள் மட்டுமே எங்களிடம் உள்ளன. இந்தப் பதவிக்காலத்தில் அதற்கு முன் நடந்திருந்தால், அது இங்கே இருக்காது.`,
+    rankMlasOfElection: "இந்த எம்.எல்.ஏ.க்களின் தரவரிசை",
+    seeEveryConstituency: "எல்லாத் தொகுதிகளையும் பார்க்க",
     missingSeats: (count: string, _total: number) =>
       `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
   },
@@ -845,6 +955,11 @@ export const formatPoints = (value: number, locale: Locale): string =>
     maximumFractionDigits: 2,
     signDisplay: "exceptZero",
   })
+    .format(value)
+    .replace("-", "−");
+
+export const formatSeatChange = (value: number, locale: Locale): string =>
+  new Intl.NumberFormat(locale === "ta" ? "ta-IN" : "en-IN", { signDisplay: "exceptZero" })
     .format(value)
     .replace("-", "−");
 

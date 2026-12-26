@@ -37,3 +37,6 @@ Said of a seat that nobody holds, because its member died, resigned or was remov
 **Assembly segment**:
 The part of a Lok Sabha election's votes cast in one Assembly constituency. It counts voting machines only, not postal votes.
 _Avoid_: AC result
+
+**Turnout**:
+The votes counted for candidates and NOTA, as a share of the registered voters. Rejected votes are not stored, so it can be lower than the Election Commission's figure.

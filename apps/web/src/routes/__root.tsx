@@ -10,7 +10,11 @@ function RootComponent() {
   return (
     <AppShell
       width={
-        pathname === "/map" ? "full" : ["/", "/leaderboard"].includes(pathname) ? "wide" : "reading"
+        pathname === "/map"
+          ? "full"
+          : ["/", "/leaderboard"].includes(pathname) || pathname.startsWith("/elections")
+            ? "wide"
+            : "reading"
       }
     >
       <Outlet />
