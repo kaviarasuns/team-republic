@@ -123,6 +123,26 @@ export interface LokSabhaWinnerRow {
   >;
 }
 
+export interface SeatTallyRow {
+  readonly electionId: string;
+  readonly constituencyId: string;
+  readonly electors: number | null;
+  readonly notaVotes: number | null;
+  readonly candidateVotes: number;
+  readonly topVotes: ReadonlyArray<number>;
+}
+
+export interface ElectionPartyTallyRow {
+  readonly electionId: string;
+  readonly party: PartyRow | null;
+  readonly candidates: number;
+  readonly women: number;
+  readonly seatsContested: number;
+  readonly seatsWon: number;
+  readonly seatsWonByWomen: number;
+  readonly votes: number;
+}
+
 export interface FoundCandidateRow extends Pick<
   CandidacyRow,
   "candidateId" | "candidateNameEn" | "candidateNameTa" | "party" | "isWinner"
@@ -185,6 +205,18 @@ export class ElectionRepository extends Context.Service<
     readonly listElectionCandidacies: (
       electionId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;
+    readonly listSeatTallies: (
+      electionIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<SeatTallyRow>>;
+    readonly listElectionPartyTallies: (
+      electionIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<ElectionPartyTallyRow>>;
+    readonly listWinners: (electionId: string) => Effect.Effect<
+      ReadonlyArray<{
+        readonly constituencyId: string;
+        readonly winner: LokSabhaWinnerRow["winner"];
+      }>
+    >;
     readonly partySeatTotals: (
       house: House,
     ) => Effect.Effect<ReadonlyArray<{ readonly party: PartyRow; readonly seats: number }>>;
@@ -221,7 +253,9 @@ export class ElectionRepository extends Context.Service<
       fromYear: number,
       toYear: number,
     ) => Effect.Effect<ReadonlyArray<LokSabhaWinnerRow>>;
-    readonly listLokSabhaByeElections: Effect.Effect<
+    readonly listByeElections: (
+      house: House,
+    ) => Effect.Effect<
       ReadonlyArray<LokSabhaWinnerRow & { readonly constituency: ConstituencyRow }>
     >;
     readonly listParliamentMembers: Effect.Effect<ReadonlyArray<ParliamentMemberRow>>;

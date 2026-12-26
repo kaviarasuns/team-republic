@@ -20,6 +20,7 @@ export interface InMemoryData {
   readonly elections: ReadonlyArray<ElectionRow>;
   readonly constituencies: ReadonlyArray<ConstituencyRow>;
   readonly candidacies: ReadonlyArray<CandidacyRow>;
+  readonly electors?: ReadonlyMap<string, number>;
   readonly vacancies?: ReadonlyArray<VacancyRow>;
   readonly members?: ReadonlyArray<ParliamentMemberRow>;
   readonly segments?: ReadonlyMap<string, ReadonlyArray<SegmentRow>>;
@@ -121,6 +122,53 @@ const electionRepository = (data: InMemoryData) =>
         ),
       listElectionCandidacies: (electionId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.electionId === electionId)),
+      listSeatTallies: (electionIds) =>
+        Effect.sync(() =>
+          data.constituencies
+            .filter((c) => electionIds.includes(c.electionId))
+            .map((c) => {
+              const votes = data.candidacies
+                .filter((row) => row.constituencyId === c.id)
+                .map((row) => row.totalVotes);
+              return {
+                electionId: c.electionId,
+                constituencyId: c.id,
+                electors: data.electors?.get(c.id) ?? null,
+                notaVotes: c.notaVotes,
+                candidateVotes: votes.reduce((sum, count) => sum + count, 0),
+                topVotes: votes.sort((a, b) => b - a).slice(0, 2),
+              };
+            }),
+        ),
+      listElectionPartyTallies: (electionIds) =>
+        Effect.sync(() => {
+          const keyOf = (row: CandidacyRow) => `${row.electionId} ${row.party?.id}`;
+          const stored = data.candidacies.filter((row) => electionIds.includes(row.electionId));
+          return [...new Set(stored.map(keyOf))].flatMap((key) => {
+            const rows = stored.filter((row) => keyOf(row) === key);
+            const [first] = rows;
+            if (first === undefined) return [];
+            const women = rows.filter((row) => row.sex === "F");
+            return [
+              {
+                electionId: first.electionId,
+                party: first.party,
+                candidates: rows.length,
+                women: women.length,
+                seatsContested: new Set(rows.map((row) => row.constituencyId)).size,
+                seatsWon: rows.filter((row) => row.isWinner).length,
+                seatsWonByWomen: women.filter((row) => row.isWinner).length,
+                votes: rows.reduce((sum, row) => sum + row.totalVotes, 0),
+              },
+            ];
+          });
+        }),
+      listWinners: (electionId) =>
+        Effect.sync(() =>
+          data.candidacies
+            .filter((row) => row.electionId === electionId && row.isWinner)
+            .map((winner) => ({ constituencyId: winner.constituencyId, winner })),
+        ),
       partySeatTotals: (house) =>
         Effect.sync(() => {
           const general = new Set(
@@ -260,24 +308,25 @@ const electionRepository = (data: InMemoryData) =>
                 ),
             ),
         ),
-      listLokSabhaByeElections: Effect.sync(() =>
-        data.elections
-          .filter((e) => e.house === "lok_sabha" && e.kind === "bye")
-          .flatMap((election) =>
-            data.constituencies
-              .filter((c) => c.electionId === election.id)
-              .flatMap((constituency) =>
-                data.candidacies
-                  .filter((row) => row.constituencyId === constituency.id && row.isWinner)
-                  .map((winner) => ({
-                    election,
-                    constituency,
-                    constituencyId: constituency.id,
-                    winner,
-                  })),
-              ),
-          ),
-      ),
+      listByeElections: (house) =>
+        Effect.sync(() =>
+          data.elections
+            .filter((e) => e.house === house && e.kind === "bye")
+            .flatMap((election) =>
+              data.constituencies
+                .filter((c) => c.electionId === election.id)
+                .flatMap((constituency) =>
+                  data.candidacies
+                    .filter((row) => row.constituencyId === constituency.id && row.isWinner)
+                    .map((winner) => ({
+                      election,
+                      constituency,
+                      constituencyId: constituency.id,
+                      winner,
+                    })),
+                ),
+            ),
+        ),
       listParliamentMembers: Effect.sync(() => data.members ?? []),
       findLokSabhaSeatOf: (acNumber) =>
         Effect.sync(() => {

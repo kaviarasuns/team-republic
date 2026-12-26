@@ -443,6 +443,91 @@ export const PartyElectionSeats = Schema.Struct({
 });
 export type PartyElectionSeats = typeof PartyElectionSeats.Type;
 
+export const Turnout = Schema.Struct({
+  electors: Schema.Number,
+  votes: Schema.Number,
+  percent: Schema.Number,
+  seats: Schema.Number,
+});
+export type Turnout = typeof Turnout.Type;
+
+export const SeatsWon = Schema.Struct({
+  party: Schema.NullOr(Party),
+  seats: Schema.Number,
+});
+export type SeatsWon = typeof SeatsWon.Type;
+
+export const ElectionOverview = Schema.Struct({
+  election: Election,
+  houseSeats: Schema.Number,
+  seatsWithResult: Schema.Number,
+  seatsWon: Schema.Array(SeatsWon),
+  turnout: Schema.NullOr(Turnout),
+});
+export type ElectionOverview = typeof ElectionOverview.Type;
+
+export const ElectionOverviewList = Schema.Struct({
+  elections: Schema.Array(ElectionOverview),
+});
+export type ElectionOverviewList = typeof ElectionOverviewList.Type;
+
+export const PartyPerformance = Schema.Struct({
+  party: Schema.NullOr(Party),
+  candidates: Schema.Number,
+  seatsContested: Schema.Number,
+  seatsWon: Schema.Number,
+  seatShare: Schema.Number,
+  votes: Schema.Number,
+  voteShare: Schema.Number,
+  change: Schema.NullOr(Schema.Struct({ seatsWon: Schema.Number, voteShare: Schema.Number })),
+});
+export type PartyPerformance = typeof PartyPerformance.Type;
+
+export const SeatWin = Schema.Struct({
+  constituency: ConstituencySummary,
+  winner: SeatWinner.fields.winner,
+  margin: Schema.Number,
+  marginShare: Schema.Number,
+});
+export type SeatWin = typeof SeatWin.Type;
+
+export const SeatTurnout = Schema.Struct({
+  constituency: ConstituencySummary,
+  electors: Schema.Number,
+  votes: Schema.Number,
+  percent: Schema.Number,
+});
+export type SeatTurnout = typeof SeatTurnout.Type;
+
+export const ByeElectionWinner = Schema.Struct({
+  ...SeatWinner.fields,
+  constituency: ConstituencySummary,
+});
+export type ByeElectionWinner = typeof ByeElectionWinner.Type;
+
+export const ElectionSummary = Schema.Struct({
+  ...ElectionOverview.fields,
+  previousElection: Schema.NullOr(Election),
+  nextElection: Schema.NullOr(Election),
+  candidates: Schema.Number,
+  women: Schema.NullOr(Schema.Struct({ stood: Schema.Number, won: Schema.Number })),
+  nota: Schema.NullOr(Schema.Struct({ votes: Schema.Number, voteShare: Schema.Number })),
+  isFirstWithNota: Schema.Boolean,
+  totalVotes: Schema.Number,
+  parties: Schema.Array(PartyPerformance),
+  closestWins: Schema.Array(SeatWin),
+  largestWins: Schema.Array(SeatWin),
+  highestTurnout: Schema.Array(SeatTurnout),
+  lowestTurnout: Schema.Array(SeatTurnout),
+  byeElections: Schema.Array(ByeElectionWinner),
+  byeElectionsSince: Schema.NullOr(Schema.Number),
+  unpublishedByeElections: Schema.Array(
+    Schema.Struct({ constituency: ConstituencySummary, member: Schema.String }),
+  ),
+  sources: Schema.Array(SourceRef),
+});
+export type ElectionSummary = typeof ElectionSummary.Type;
+
 export const CriminalCase = Schema.Struct({
   description: Schema.String,
   status: Schema.Literals(["pending", "convicted"]),

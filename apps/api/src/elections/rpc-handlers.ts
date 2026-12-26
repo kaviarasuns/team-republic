@@ -14,6 +14,7 @@ import {
   type Election,
   type ElectionId,
   ElectionNotFound,
+  type ElectionOverview,
   ElectionRpcs,
   type MemberListCheck,
   type Party,
@@ -35,11 +36,12 @@ import {
 import { Effect } from "effect";
 import { PhotoConfig } from "../config.ts";
 import {
+  CONSTITUENCY_COUNT,
   FIRST_ELECTION_ON_2008_BOUNDARIES,
   FIRST_STORED_BYE_ELECTION_YEAR,
 } from "../ingest/elections.ts";
 import { PARLIAMENT_MEMBER_LIST, UNPUBLISHED_BYE_ELECTIONS } from "../lok-sabha/bye-elections.ts";
-import { yearsOnTheSameMap } from "../lok-sabha/election.ts";
+import { LOK_SABHA_SEATS, yearsOnTheSameMap } from "../lok-sabha/election.ts";
 import { SITTING } from "../lok-sabha/parliament.ts";
 import { PhotoRepository } from "../photos/repository.ts";
 import {
@@ -61,6 +63,14 @@ import {
   seatShare,
   tallyElections,
 } from "./party-record.ts";
+import {
+  type ElectionTallies,
+  nearestElections,
+  seatsWon,
+  summarise,
+  talliesOf,
+  turnout,
+} from "./election-summary.ts";
 import {
   type AffidavitRow,
   type CandidacyRow,
@@ -384,6 +394,31 @@ const toPartySeat = (row: PartyCandidacyRow): PartySeat => ({
   isWinner: row.isWinner,
 });
 
+const HOUSE_SEATS: Readonly<Record<Election["house"], number>> = {
+  assembly: CONSTITUENCY_COUNT,
+  lok_sabha: LOK_SABHA_SEATS,
+};
+
+const toOverview = (
+  election: ElectionRow,
+  { seats, parties }: ElectionTallies,
+): ElectionOverview => ({
+  election: toElection(election),
+  houseSeats: HOUSE_SEATS[election.house],
+  seatsWithResult: seats.length,
+  seatsWon: seatsWon(parties).map((row) => ({ ...row, party: toParty(row.party) })),
+  turnout: turnout(seats),
+});
+
+const documentsOf = (constituencies: ReadonlyArray<ConstituencyRow>): ReadonlyArray<SourceRef> => [
+  ...new Map(
+    constituencies.map(({ source }) => [
+      source.sourceDocumentId,
+      toSourceRef({ ...source, sheet: null, row: null, page: null }),
+    ]),
+  ).values(),
+];
+
 const unpublishedByeElections: ReadonlyArray<UnpublishedByeElection> =
   UNPUBLISHED_BYE_ELECTIONS.map(({ termElectionId, seatNumber, member }) => ({
     termElectionId: termElectionId as ElectionId,
@@ -416,6 +451,12 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
       Effect.all({
         constituencies: repo.listConstituencies(electionId),
         candidacies: repo.listElectionCandidacies(electionId),
+      });
+
+    const electionTallies = (electionIds: ReadonlyArray<string>) =>
+      Effect.all({
+        seats: repo.listSeatTallies(electionIds),
+        parties: repo.listElectionPartyTallies(electionIds),
       });
 
     const laterByeElections = (election: ElectionRow, constituency: ConstituencyRow) =>
@@ -580,12 +621,92 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           };
         }),
 
+      ListElectionOverviews: () =>
+        Effect.gen(function* () {
+          const [assembly, lokSabha] = yield* Effect.all([
+            repo.listElections,
+            repo.listLokSabhaElections,
+          ]);
+          const elections = [...assembly, ...lokSabha].filter(({ kind }) => kind === "general");
+          const ids = elections.map(({ id }) => id);
+          const tallies = yield* electionTallies(ids);
+          return {
+            elections: elections
+              .sort((a, b) => b.year - a.year || a.id.localeCompare(b.id))
+              .map((election) => toOverview(election, talliesOf(election.id, tallies))),
+          };
+        }),
+
+      GetElectionSummary: ({ electionId }) =>
+        Effect.gen(function* () {
+          const election = yield* repo.findElection(electionId);
+          if (election?.kind !== "general") return yield* new ElectionNotFound({ electionId });
+          const { previous, next } = nearestElections(
+            yield* election.house === "lok_sabha" ? repo.listLokSabhaElections : repo.listElections,
+            election,
+          );
+          const ids = previous === null ? [electionId] : [electionId, previous.id];
+          const [tallies, constituencies, winners, byeElections] = yield* Effect.all([
+            electionTallies(ids),
+            repo.listConstituencies(electionId),
+            repo.listWinners(electionId),
+            repo.listByeElections(election.house),
+          ]);
+          const current = talliesOf(electionId, tallies);
+          const summary = summarise(
+            current,
+            previous === null ? null : talliesOf(previous.id, tallies),
+          );
+          const constituencyOf = new Map(
+            constituencies.map((row) => [row.id, toConstituency(row)]),
+          );
+          const winnerOf = new Map(winners.map((row) => [row.constituencyId, row.winner]));
+          const named = <T extends { readonly constituencyId: string }>(rows: ReadonlyArray<T>) =>
+            rows.flatMap(({ constituencyId, ...row }) => {
+              const constituency = constituencyOf.get(constituencyId);
+              return constituency === undefined ? [] : [{ ...row, constituency }];
+            });
+          const won = (rows: typeof summary.closestWins) =>
+            named(rows).flatMap((row) => {
+              const winner = winnerOf.get(row.constituency.id);
+              return winner === undefined ? [] : [{ ...row, winner: toWinner(winner) }];
+            });
+          return {
+            ...summary,
+            ...toOverview(election, current),
+            previousElection: previous === null ? null : toElection(previous),
+            nextElection: next === null ? null : toElection(next),
+            parties: summary.parties.map((row) => ({ ...row, party: toParty(row.party) })),
+            closestWins: won(summary.closestWins),
+            largestWins: won(summary.largestWins),
+            highestTurnout: named(summary.highestTurnout),
+            lowestTurnout: named(summary.lowestTurnout),
+            byeElections: byeElections
+              .filter((seat) => seat.election.termElectionId === electionId)
+              .map((seat) => ({
+                ...toSeatWinner(seat),
+                constituency: toConstituency(seat.constituency),
+              })),
+            byeElectionsSince:
+              election.house === "assembly" && election.year < FIRST_STORED_BYE_ELECTION_YEAR
+                ? FIRST_STORED_BYE_ELECTION_YEAR
+                : null,
+            unpublishedByeElections: unpublishedByeElections
+              .filter((missing) => missing.termElectionId === electionId)
+              .flatMap(({ constituencyNumber, member }) => {
+                const seat = constituencies.find((row) => row.number === constituencyNumber);
+                return seat === undefined ? [] : [{ constituency: toConstituency(seat), member }];
+              }),
+            sources: documentsOf(constituencies),
+          };
+        }),
+
       GetConstituencyResult: ({ constituencyId }) => constituencyResult(constituencyId),
 
       ListLokSabhaElections: () =>
         Effect.gen(function* () {
           const [byeElections, elections, current, seatTotals] = yield* Effect.all([
-            repo.listLokSabhaByeElections,
+            repo.listByeElections("lok_sabha"),
             repo.listLokSabhaElections,
             repo.lokSabhaElection,
             repo.partySeatTotals("lok_sabha"),

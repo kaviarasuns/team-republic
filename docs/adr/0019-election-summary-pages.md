@@ -1,0 +1,17 @@
+# An election's summary is added up from the stored results
+
+`/elections` lists every Assembly and Lok Sabha general election since 1967. `/elections/<id>` tells one election's whole story: headline facts, every party, vote share against seat share, the closest and largest wins, turnout, and the bye-elections that followed.
+
+- **Added up in the API.** `ListElectionOverviews` and `GetElectionSummary` read one row per seat and one per party from SQL, and `election-summary.ts` does the rest with `result-math.ts`, so the pages use the same totals, shares and margins as the seat pages, the map and the leaderboard.
+- **Vote share** is out of every vote stored for the state, NOTA included. NOTA is outside the candidates' votes and is added once. NOTA was first counted in 2014 (Lok Sabha) and 2016 (Assembly); those two pages say that their total is slightly wider than the one before.
+- **Turnout** is the candidates' votes plus NOTA, divided by electors. ECI also counts rejected votes, and we do not store them, so our figure can be lower than ECI's, and every page says so.
+- **Electors printed wrongly.** Two seats in 1971 and one in 1989 print fewer electors than votes (ADR 0003). They are left out of both sides of the turnout, and the page says how many seats are counted. The same reports may have other mistakes that nothing contradicts: Valangiman's 97.87% in 1989 rests on 96,050 electors, against 107,560 in 1984. We do not correct it. The turnout lists of those two elections carry a warning.
+- **Women.** The 1971 reports mark all 859 candidates of both houses as men. We take that as "not recorded". When a report lists no woman at all, the page shows no figure and says why. A later "0 women won" is a fact and is shown.
+- **Missing seats.** The 2016 Assembly report has 232 of 234 seats. Shares of seats are of the seats with a result.
+- **Seats contested** counts seats, not candidates: in 1967 DMK has two candidates in Panamarathupatti.
+- **Change** is against the general election to the same house just before, whatever the boundaries, because the totals are for the whole state. It is the difference of the two rounded shares, as on the map. A party that did not contest then has "–", never 0. Parties are the same only as ADR 0004 says, so ADMK falls by 130 seats in 1989, when its two factions contested under their own names. The page says that splits and mergers are counted separately, and that alliances change which seats a party contests.
+- **Independents** are one row, not a party: they are left out of the comparison of votes and seats, and never lead. A candidacy without a party is always an independent, because the importers reject any other party that is not in the report's list.
+- **Colours.** The bars on `/elections` use the maps' colours: the three Assembly parties, and INC in the plum of the Lok Sabha map. All four pass the all-pairs check together (worst pair 9.2 for colour-blind readers). Every other party is grey, and the text under each bar lists the same parts in the same order. The page of one election uses only greys.
+- **Majority line** is on Assembly bars only. Tamil Nadu's 39 seats are a part of the Lok Sabha, so half of them means nothing.
+- **Wins** are ranked as on the leaderboard: closest by votes, largest by share of votes.
+- **Bye-elections** of the Assembly are stored from 2023 only, and pages of earlier terms say so instead of showing none. A bye-election has no summary page.
