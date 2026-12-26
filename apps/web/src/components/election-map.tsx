@@ -17,6 +17,7 @@ import {
   type SeatCollection,
   TAMIL_NADU_BOUNDS,
 } from "../lib/boundaries.ts";
+import { useLabels } from "../lib/locale.tsx";
 
 setWorkerUrl(workerUrl);
 
@@ -37,7 +38,6 @@ export function ElectionMap({
   onSelect,
   onHover,
   attribution,
-  label,
 }: {
   readonly boundaries: SeatCollection;
   readonly fills: ReadonlyMap<number, string>;
@@ -46,8 +46,8 @@ export function ElectionMap({
   readonly onSelect: (seat: number | null) => void;
   readonly onHover: (hover: SeatHover | null) => void;
   readonly attribution: string;
-  readonly label: string;
 }) {
+  const L = useLabels();
   const container = useRef<HTMLDivElement>(null);
   const [loadedMap, setLoadedMap] = useState<MapLibreMap | null>(null);
   const select = useEffectEvent(onSelect);
@@ -76,6 +76,12 @@ export function ElectionMap({
       pitchWithRotate: false,
       touchPitch: false,
       renderWorldCopies: false,
+      locale: {
+        "Map.Title": L.map,
+        "NavigationControl.ZoomIn": L.zoomIn,
+        "NavigationControl.ZoomOut": L.zoomOut,
+        "AttributionControl.ToggleAttribution": L.toggleSources,
+      },
     });
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
@@ -146,7 +152,7 @@ export function ElectionMap({
       setLoadedMap(null);
       map.remove();
     };
-  }, [boundaries]);
+  }, [boundaries, L]);
 
   useEffect(() => {
     if (loadedMap === null) return;
@@ -192,7 +198,7 @@ export function ElectionMap({
 
   return (
     <div className="absolute inset-0">
-      <div ref={container} role="region" aria-label={label} className="h-full w-full font-sans!" />
+      <div ref={container} className="h-full w-full font-sans!" />
     </div>
   );
 }

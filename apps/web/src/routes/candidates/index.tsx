@@ -31,7 +31,8 @@ export const Route = createFileRoute("/candidates/")({
   component: CandidatesPage,
 });
 
-export const isSearchable = (query: string): boolean => /[\p{L}\p{M}\p{N}]{2}/u.test(query);
+export const isSearchable = (query: string): boolean =>
+  /[\p{L}\p{N}]\p{M}*[\p{L}\p{N}]/u.test(query);
 
 function CandidatesPage() {
   const { locale } = useLocale();
@@ -64,7 +65,7 @@ function CandidatesPage() {
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
         maxLength={CANDIDATE_QUERY_MAX}
-        placeholder={L.searchCandidates}
+        placeholder={L.candidateNameHint}
         aria-label={L.searchCandidates}
         aria-describedby="candidate-search-help"
         autoComplete="off"

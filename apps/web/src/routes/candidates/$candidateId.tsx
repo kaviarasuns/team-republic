@@ -24,7 +24,7 @@ import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { hasUncheckedFigure } from "../../lib/compare.ts";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
-import { usePageTitle } from "../../lib/page-title.ts";
+import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
 import { SourceLink } from "../../lib/source-link.tsx";
 import { useRetry } from "../../lib/use-retry.ts";
 
@@ -193,6 +193,7 @@ function CandidacyDetails({
   locale: keyof typeof labels;
 }) {
   const L = labels[locale];
+  const electionTitle = useElectionTitle();
 
   return (
     <>
@@ -210,7 +211,8 @@ function CandidacyDetails({
         </Link>
       </h2>
       <p className="mt-1 text-sm text-neutral-600">
-        {displayName(candidacy.election.name, locale)} ({candidacy.election.year}){" · "}
+        {electionTitle(candidacy.election)}
+        {" · "}
         {candidacy.party ? (
           <PartyLink partyId={candidacy.party.id}>{partyText(candidacy.party, locale)}</PartyLink>
         ) : (

@@ -87,8 +87,6 @@ export const Route = createFileRoute("/map")({
   component: MapPage,
 });
 
-const ECI_CREDIT = "Election Commission of India";
-
 const noChangeAtom = Atom.make(AsyncResult.initial());
 
 function MapPage() {
@@ -237,8 +235,7 @@ function MapPage() {
             focus={focus}
             onSelect={(number) => selectSeat(number)}
             onHover={setHover}
-            attribution={`${L.boundaries}: ${BOUNDARIES_CREDIT} · ${L.results}: ${ECI_CREDIT}`}
-            label={L.map}
+            attribution={`${L.boundaries}: ${BOUNDARIES_CREDIT} · ${L.results}: ${L.electionCommission}`}
           />
         )}
         {layer === "change" ? (
@@ -296,9 +293,7 @@ function MapPage() {
           locale={locale}
           onSuccess={(value) => (
             <>
-              <p className="mb-4 text-sm text-neutral-600">
-                {displayName(value.election.name, locale)} ({value.election.year})
-              </p>
+              <p className="mb-4 text-sm text-neutral-600">{electionTitle(value.election)}</p>
               <LayerSwitch
                 layer={layer}
                 onChange={(next) => update({ layer: next })}

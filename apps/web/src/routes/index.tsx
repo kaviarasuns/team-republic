@@ -101,7 +101,7 @@ function ConstituenciesPage() {
           </h1>
           {data !== null ? (
             <p className="mt-1 text-sm text-neutral-600">
-              {displayName(data.election.name, locale)} ({data.election.year}) ·{" "}
+              {electionTitle(data.election)} ·{" "}
               {L.seatCount(
                 formatNumber(data.constituencies.length, locale),
                 data.constituencies.length,
@@ -425,8 +425,8 @@ function ReservationSwitch({
   const L = labels[locale];
   const options: ReadonlyArray<[ReservationFilter, string, string]> = [
     ["all", L.all, L.all],
-    ["SC", "SC", L.reserved.SC],
-    ["ST", "ST", L.reserved.ST],
+    ["SC", L.reservedShort.SC, L.reserved.SC],
+    ["ST", L.reservedShort.ST, L.reserved.ST],
   ];
   return (
     <div
@@ -576,12 +576,12 @@ function SeatRow({
       resetScroll={false}
       data-seat={constituency.id}
       aria-current={current || undefined}
-      className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1 transition-colors duration-100 ease-out hover:bg-neutral-100 active:bg-neutral-200/70 aria-[current]:bg-neutral-100"
+      className="flex min-h-9 flex-wrap items-center gap-x-2.5 rounded-lg px-2.5 py-1 transition-colors duration-100 ease-out hover:bg-neutral-100 active:bg-neutral-200/70 aria-[current]:bg-neutral-100"
     >
       <span className="w-7 shrink-0 text-xs text-neutral-500 tabular-nums">
         {formatNumber(constituency.number, locale)}
       </span>
-      <span className="min-w-0 flex-1 truncate font-medium text-neutral-900">
+      <span className="max-w-[calc(100%-2.375rem)] flex-auto break-words font-medium text-neutral-900">
         <Highlight text={displayName(constituency.name, locale)} query={query} />
       </span>
       {reservation === "SC" || reservation === "ST" ? (
@@ -589,13 +589,13 @@ function SeatRow({
           title={L.reserved[reservation]}
           className="shrink-0 rounded bg-neutral-100 px-1.5 py-px text-[11px] font-semibold text-neutral-600"
         >
-          {reservation}
+          {L.reservedShort[reservation]}
         </span>
       ) : null}
       {outcome.isVacant ? <VacantTag locale={locale} /> : null}
       {winner !== null ? (
         <span
-          className="flex shrink-0 items-center gap-1.5 text-xs text-neutral-500"
+          className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-neutral-500"
           title={`${L.winner}: ${
             winner.party !== null ? partyText(winner.party, locale) : L.independent
           }${winner.symbol !== null ? ` · ${L.symbol}: ${winner.symbol}` : ""}`}
