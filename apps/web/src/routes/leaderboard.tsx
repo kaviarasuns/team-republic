@@ -17,7 +17,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SeatPanel } from "../components/seat-panel.tsx";
 import { VacantTag } from "../components/vacant-tag.tsx";
-import { AsyncResultView, LoadFailed } from "../lib/async-result-view.tsx";
+import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { stepSeat } from "../lib/directory.ts";
 import {
   matchesMla,
@@ -94,39 +94,44 @@ function LeaderboardPage() {
   const L = labels[locale];
   const search = Route.useSearch();
   const elections = useAtomValue(electionsAtom);
+  const years = AsyncResult.isSuccess(elections)
+    ? elections.value.elections.filter(({ kind }) => kind === "general")
+    : [];
+  const shownId =
+    search.election === undefined
+      ? years[0]?.id
+      : years.find(({ id }) => id === search.election)?.id;
+  const notRanked =
+    AsyncResult.isSuccess(elections) && search.election !== undefined && shownId === undefined;
   const mapAtom = useMemo(
-    () =>
-      search.election === undefined ? latestElectionMapAtom : electionMapAtom(search.election),
-    [search.election],
+    () => (shownId === undefined ? latestElectionMapAtom : electionMapAtom(shownId)),
+    [shownId],
   );
   const result = useAtomValue(mapAtom);
   const retry = useRetry(electionsAtom, mapAtom);
-  const data = AsyncResult.isSuccess(result) ? result.value : null;
+  const data = AsyncResult.isSuccess(result) && !notRanked ? result.value : null;
   const electionTitle = useElectionTitle();
   const openSeat = data?.constituencies.find(({ constituency }) => constituency.id === search.seat);
   usePageTitle(
     openSeat === undefined ? L.leaderboard : displayName(openSeat.constituency.name, locale),
     data === null ? null : electionTitle(data.election),
   );
-  const years = AsyncResult.isSuccess(elections)
-    ? elections.value.elections.filter(({ kind }) => kind === "general")
-    : [];
 
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.leaderboard}</h1>
-      <YearChips
-        years={years}
-        shown={data?.election.id ?? search.election ?? years[0]?.id ?? null}
-        locale={locale}
-      />
-      {data !== null && AsyncResult.isFailure(elections) ? (
-        <LoadFailed className="mb-4" retry={retry} locale={locale} />
-      ) : null}
-      {data !== null ? (
-        <Leaderboard key={data.election.id} data={data} locale={locale} />
+      <YearChips years={years} shown={shownId ?? null} locale={locale} />
+      {notRanked ? (
+        <p className="py-8 text-center text-neutral-600" role="status">
+          {L.notFound}
+        </p>
       ) : (
-        <AsyncResultView result={result} retry={retry} locale={locale} onSuccess={() => null} />
+        <AsyncResultView
+          result={result}
+          retry={retry}
+          locale={locale}
+          onSuccess={(map) => <Leaderboard key={map.election.id} data={map} locale={locale} />}
+        />
       )}
     </div>
   );
@@ -200,11 +205,7 @@ function Leaderboard({ data, locale }: { data: ElectionMap; locale: Locale }) {
   );
 
   const selected = seats.find(({ constituency }) => constituency.id === seat);
-  const steps = useMemo(() => {
-    const ids = (list: ReadonlyArray<RankedMla>) => list.map((item) => item.seat.constituency.id);
-    const visible = ids(shown);
-    return seat !== undefined && visible.includes(seat) ? visible : ids(ranked);
-  }, [ranked, seat, shown]);
+  const steps = useMemo(() => shown.map((item) => item.seat.constituency.id), [shown]);
   const showSeat = useCallback(
     (next: ConstituencyId | undefined) =>
       void navigate({
@@ -246,6 +247,7 @@ function Leaderboard({ data, locale }: { data: ElectionMap; locale: Locale }) {
             seats={seats}
             electionId={data.election.id}
             onOpenTable={() => openTable(board.sort, board.order)}
+            onOpenSeat={() => setQuery("")}
             locale={locale}
           />
         ))}
@@ -353,12 +355,14 @@ function Board({
   seats,
   electionId,
   onOpenTable,
+  onOpenSeat,
   locale,
 }: {
   board: (typeof BOARDS)[number];
   seats: ReadonlyArray<WonSeat>;
   electionId: ElectionId;
   onOpenTable: () => void;
+  onOpenSeat: () => void;
   locale: Locale;
 }) {
   const L = labels[locale];
@@ -390,6 +394,7 @@ function Board({
               from="/leaderboard"
               to="/leaderboard"
               search={{ election: electionId, ...sorting(sort, order), seat: seat.constituency.id }}
+              onClick={onOpenSeat}
               resetScroll={false}
               className={
                 index === 0

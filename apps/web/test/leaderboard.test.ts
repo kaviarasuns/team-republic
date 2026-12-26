@@ -98,6 +98,23 @@ describe("rankMlas", () => {
   });
 });
 
+describe("rankMlas with no votes recorded", () => {
+  it("gives no place for a share of zero votes", () => {
+    const empty = wonSeats([outcome(1, 0, 0, 0), outcome(2, 60, 100, 20)]);
+    for (const measure of ["share", "margin"] as const) {
+      expect(
+        rankMlas(empty, measure, "desc").map(({ place, seat }) => [
+          place,
+          seat.constituency.number,
+        ]),
+      ).toEqual([
+        [1, 2],
+        [null, 1],
+      ]);
+    }
+  });
+});
+
 describe("matchesMla", () => {
   const [seat] = wonSeats([
     outcome(7, 1, 2, 1, { abbreviation: "ABC", name: { en: "Example Party", ta: null } }),

@@ -22,11 +22,11 @@ const measured = ({ winner, margin, totalVotes }: WonSeat, measure: Measure): nu
     case "votes":
       return winner.totalVotes;
     case "share":
-      return winner.totalVotes / totalVotes;
+      return totalVotes === 0 ? null : winner.totalVotes / totalVotes;
     case "lead":
       return margin;
     case "margin":
-      return margin === null ? null : margin / totalVotes;
+      return margin === null || totalVotes === 0 ? null : margin / totalVotes;
   }
 };
 
