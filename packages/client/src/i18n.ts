@@ -521,12 +521,48 @@ export const labels = {
     noneDeclaredMeans: "The candidate's affidavit says there is nothing to declare here.",
     nilMeans: "The affidavit gives this amount as nil.",
     electionCommission: "Election Commission of India",
+    publishers: {} as Readonly<Record<string, string>>,
     sourceSheet: (sheet: string) => `sheet ${sheet}`,
     sourceRow: (row: number) => `row ${row}`,
     reservedShort: { SC: "SC", ST: "ST" },
     candidateNameHint: "Name in Tamil or English",
     pageNotFound: "Page not found",
     toggleSources: "Show or hide sources",
+    districts: "Districts",
+    districtsIntro:
+      "Open a district to see its constituencies, its MLAs and MPs, and how it voted. The list runs from A to Z.",
+    searchDistricts: "Search by district or constituency",
+    noDistrictMatches: "No district or constituency matches your search.",
+    districtsFound: (count: string, total: number) =>
+      total === 1 ? `${count} district found` : `${count} districts found`,
+    districtName: (name: string) => `${name} district`,
+    seeDistrict: (name: string) => `See ${name} district`,
+    districtSize: (assembly: number, lokSabha: number) =>
+      `${assembly} Assembly constituencies, in ${lokSabha} Lok Sabha ${lokSabha === 1 ? "constituency" : "constituencies"}`,
+    districtMapNote:
+      "Each number is a constituency in the list. The colour is the party its MLA was elected for.",
+    districtMapVacant: "A vacant constituency has no colour.",
+    districtSeats: "Constituencies and MLAs",
+    districtSeatsNote:
+      "Each constituency is under one district, as in the Chief Electoral Officer's list, even if part of its area is in another.",
+    wonInYear: (year: number, name: string, party: string) => `${year}: ${name} (${party})`,
+    districtMps: "MPs for this district",
+    districtMpsNote:
+      "A Lok Sabha constituency can cross district borders. Each one here shows which constituencies of this district are in it.",
+    districtHistory: (since: number) => `Assembly elections since ${since}`,
+    districtHistoryNote:
+      "Every year counts the constituencies that are in this district today. Six districts were created in 2019 and 2020, so in an earlier election some of these constituencies may have been in another district.",
+    closestResult: "Closest result",
+    stateFigure: (figure: string) => `Tamil Nadu ${figure}`,
+    districtAgainstState: "Compared with Tamil Nadu",
+    wholeStateName: "Tamil Nadu",
+    districtAgainstStateNote: (year: number) => `Assembly general election of ${year}`,
+    districtPartiesNote:
+      "Share of all votes, NOTA included. Parties that won a seat here, or got at least 3% of the votes here or in the state.",
+    contestedHere: (count: string, total: string) => `Contested ${count} of ${total} seats here`,
+    didNotContestHere: "Did not contest here",
+    districtShareNote:
+      "Alliances decide which seats a party contests, so its share here can differ from the state just because it contested more or fewer seats here.",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -1056,6 +1092,12 @@ export const labels = {
     noneDeclaredMeans: "இங்கு அறிவிக்க எதுவும் இல்லை என்று வேட்பாளரின் பிரமாணப் பத்திரம் சொல்கிறது.",
     nilMeans: "இந்தத் தொகை ஏதுமில்லை என்று பிரமாணப் பத்திரம் குறிப்பிடுகிறது.",
     electionCommission: "இந்தியத் தேர்தல் ஆணையம்",
+    publishers: {
+      "Election Commission of India": "இந்தியத் தேர்தல் ஆணையம்",
+      "Chief Electoral Officer, Tamil Nadu": "தலைமைத் தேர்தல் அதிகாரி, தமிழ்நாடு",
+      "Tamil Nadu Legislative Assembly": "தமிழ்நாடு சட்டமன்றப் பேரவை",
+      "Lok Sabha Secretariat": "மக்களவைச் செயலகம்",
+    } as Readonly<Record<string, string>>,
     sourceSheet: (sheet: string) => `தாள் ${sheet}`,
     sourceRow: (row: number) => `வரிசை ${row}`,
     reservedShort: { SC: "எஸ்.சி.", ST: "எஸ்.டி." },
@@ -1066,6 +1108,41 @@ export const labels = {
       total === 1
         ? `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிக்கு முடிவு இல்லை.`
         : `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
+    districts: "மாவட்டங்கள்",
+    districtsIntro:
+      "ஒரு மாவட்டத்தைத் திறந்து அதன் தொகுதிகள், எம்.எல்.ஏ.க்கள், எம்.பி.க்கள், வாக்களித்த விதம் ஆகியவற்றைப் பார்க்கலாம். பட்டியல் அகர வரிசையில் உள்ளது.",
+    searchDistricts: "மாவட்டம் அல்லது தொகுதியைத் தேடுக",
+    noDistrictMatches: "உங்கள் தேடலுக்குப் பொருந்தும் மாவட்டமோ தொகுதியோ இல்லை.",
+    districtsFound: (count: string, total: number) =>
+      total === 1 ? `${count} மாவட்டம் கிடைத்தது` : `${count} மாவட்டங்கள் கிடைத்தன`,
+    districtName: (name: string) => `${name} மாவட்டம்`,
+    seeDistrict: (name: string) => `${name} மாவட்டத்தைப் பார்க்க`,
+    districtSize: (assembly: number, lokSabha: number) =>
+      `${assembly} சட்டமன்றத் தொகுதிகள்; அவை ${lokSabha} மக்களவைத் ${lokSabha === 1 ? "தொகுதியில்" : "தொகுதிகளில்"} உள்ளன`,
+    districtMapNote:
+      "ஒவ்வொரு எண்ணும் பட்டியலில் உள்ள ஒரு தொகுதி. எம்.எல்.ஏ. எந்தக் கட்சி சார்பில் வென்றார் என்பதை நிறம் காட்டுகிறது.",
+    districtMapVacant: "காலியாக உள்ள தொகுதிக்கு நிறம் இல்லை.",
+    districtSeats: "தொகுதிகளும் எம்.எல்.ஏ.க்களும்",
+    districtSeatsNote:
+      "தலைமைத் தேர்தல் அதிகாரியின் பட்டியலில் உள்ளபடி, ஒவ்வொரு தொகுதியும் ஒரே மாவட்டத்தின் கீழ் உள்ளது; அதன் ஒரு பகுதி வேறு மாவட்டத்தில் இருந்தாலும் இப்படியே.",
+    wonInYear: (year: number, name: string, party: string) => `${year}: ${name} (${party})`,
+    districtMps: "இந்த மாவட்டத்தின் எம்.பி.க்கள்",
+    districtMpsNote:
+      "ஒரு மக்களவைத் தொகுதி மாவட்ட எல்லையைத் தாண்டியும் இருக்கலாம். இந்த மாவட்டத்தின் எந்தத் தொகுதிகள் அதில் உள்ளன என்பது ஒவ்வொன்றிலும் உள்ளது.",
+    districtHistory: (since: number) => `${since} முதல் சட்டமன்றத் தேர்தல்கள்`,
+    districtHistoryNote:
+      "இன்று இந்த மாவட்டத்தில் உள்ள தொகுதிகளே எல்லா ஆண்டுகளுக்கும் கணக்கிடப்பட்டுள்ளன. 2019, 2020 ஆண்டுகளில் ஆறு மாவட்டங்கள் உருவாக்கப்பட்டன; எனவே முந்தைய தேர்தலில் இவற்றில் சில தொகுதிகள் வேறு மாவட்டத்தில் இருந்திருக்கலாம்.",
+    closestResult: "மிகக் குறைந்த வித்தியாசம்",
+    stateFigure: (figure: string) => `தமிழ்நாடு ${figure}`,
+    districtAgainstState: "தமிழ்நாட்டுடன் ஒப்பீடு",
+    wholeStateName: "தமிழ்நாடு",
+    districtAgainstStateNote: (year: number) => `${year} சட்டமன்றப் பொதுத் தேர்தல்`,
+    districtPartiesNote:
+      "நோட்டா உட்பட மொத்த வாக்குகளில் பங்கு. இங்கே ஒரு தொகுதியிலாவது வென்ற கட்சிகளும், இங்கோ மாநில அளவிலோ குறைந்தது 3% வாக்குகள் பெற்ற கட்சிகளும் உள்ளன.",
+    contestedHere: (count: string, total: string) => `இங்குள்ள ${total} தொகுதிகளில் ${count}-இல் போட்டி`,
+    didNotContestHere: "இங்கே போட்டியிடவில்லை",
+    districtShareNote:
+      "ஒரு கட்சி எந்தத் தொகுதிகளில் போட்டியிடும் என்பதைக் கூட்டணிகள் முடிவு செய்கின்றன. இங்கே அதிக அல்லது குறைந்த தொகுதிகளில் போட்டியிட்டதாலேயே அதன் சதவீதம் மாநில அளவிலிருந்து வேறுபடலாம்.",
   },
 } as const;
 

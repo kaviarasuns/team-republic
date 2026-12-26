@@ -18,6 +18,10 @@ export class PartyNotFound extends Schema.TaggedError<PartyNotFound>()("PartyNot
   partyId: Schema.String,
 }) {}
 
+export class DistrictNotFound extends Schema.TaggedError<DistrictNotFound>()("DistrictNotFound", {
+  slug: Schema.String,
+}) {}
+
 export class DataUnavailable extends Schema.TaggedError<DataUnavailable>()("DataUnavailable", {
   message: Schema.String,
 }) {}

@@ -123,6 +123,20 @@ export interface LokSabhaWinnerRow {
   >;
 }
 
+export interface DistrictSeatRow {
+  readonly number: number;
+  readonly nameEn: string;
+  readonly nameTa: string;
+  readonly reservation: Reservation;
+  readonly districtEn: string;
+  readonly districtTa: string;
+  readonly sources: ReadonlyArray<SourceRow>;
+}
+
+export interface SeatWinnerRow extends LokSabhaWinnerRow {
+  readonly constituency: ConstituencyRow;
+}
+
 export interface SeatTallyRow {
   readonly electionId: string;
   readonly constituencyId: string;
@@ -210,6 +224,7 @@ export class ElectionRepository extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<SeatTallyRow>>;
     readonly listElectionPartyTallies: (
       electionIds: ReadonlyArray<string>,
+      seatNumbers?: ReadonlyArray<number>,
     ) => Effect.Effect<ReadonlyArray<ElectionPartyTallyRow>>;
     readonly listWinners: (electionId: string) => Effect.Effect<
       ReadonlyArray<{
@@ -253,13 +268,18 @@ export class ElectionRepository extends Context.Service<
       fromYear: number,
       toYear: number,
     ) => Effect.Effect<ReadonlyArray<LokSabhaWinnerRow>>;
-    readonly listByeElections: (
-      house: House,
-    ) => Effect.Effect<
-      ReadonlyArray<LokSabhaWinnerRow & { readonly constituency: ConstituencyRow }>
-    >;
+    readonly listByeElections: (house: House) => Effect.Effect<ReadonlyArray<SeatWinnerRow>>;
+    readonly listDistrictSeats: Effect.Effect<ReadonlyArray<DistrictSeatRow>>;
+    readonly listAssemblyWinners: (
+      seatNumbers: ReadonlyArray<number>,
+      fromYear: number,
+    ) => Effect.Effect<ReadonlyArray<SeatWinnerRow>>;
     readonly listParliamentMembers: Effect.Effect<ReadonlyArray<ParliamentMemberRow>>;
-    readonly findLokSabhaSeatOf: (acNumber: number) => Effect.Effect<ConstituencyRow | null>;
+    readonly listLokSabhaSeatsOf: (
+      acNumbers: ReadonlyArray<number>,
+    ) => Effect.Effect<
+      ReadonlyArray<{ readonly acNumber: number; readonly constituency: ConstituencyRow }>
+    >;
     readonly listSegments: (constituencyId: string) => Effect.Effect<ReadonlyArray<SegmentRow>>;
     readonly listDeclaredTotals: (
       constituencyId: string,

@@ -1,8 +1,9 @@
 import { localizedName, type Locale } from "@team-republic/client";
-import type {
-  ConstituencyId,
-  ConstituencyOutcome,
-  ConstituencySummary,
+import {
+  type ConstituencyId,
+  type ConstituencyOutcome,
+  type ConstituencySummary,
+  districtSlug,
 } from "@team-republic/contracts";
 
 export type ReservationFilter = "all" | "SC" | "ST";
@@ -12,6 +13,7 @@ export type GroupKind = "district" | "letter";
 export interface SeatGroup {
   readonly key: string;
   readonly label: string;
+  readonly districtSlug: string | null;
   readonly seats: ReadonlyArray<ConstituencyOutcome>;
 }
 
@@ -61,7 +63,7 @@ export const groupSeats = (
   kind: GroupKind,
   locale: Locale,
 ): ReadonlyArray<SeatGroup> => {
-  const groups = new Map<string, { key: string; label: string; seats: ConstituencyOutcome[] }>();
+  const groups = new Map<string, SeatGroup & { readonly seats: ConstituencyOutcome[] }>();
   const name = (seat: ConstituencyOutcome) => localizedName(seat.constituency.name, locale) ?? "";
 
   if (kind === "district") {
@@ -73,6 +75,7 @@ export const groupSeats = (
       const group = groups.get(key) ?? {
         key,
         label: localizedName(district, locale) ?? key,
+        districtSlug: district.en === null ? null : districtSlug(district.en),
         seats: [],
       };
       group.seats.push(seat);
@@ -85,7 +88,12 @@ export const groupSeats = (
   const byName = [...seats].sort((a, b) => compare(name(a), name(b)));
   for (const seat of byName) {
     const letter = fileLetter(name(seat), locale);
-    const group = groups.get(letter) ?? { key: letter, label: letter, seats: [] };
+    const group = groups.get(letter) ?? {
+      key: letter,
+      label: letter,
+      districtSlug: null,
+      seats: [],
+    };
     group.seats.push(seat);
     groups.set(letter, group);
   }

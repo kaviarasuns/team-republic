@@ -492,6 +492,17 @@ function GroupCard({
           />
         </li>
       ))}
+      {collapsible && group.districtSlug !== null ? (
+        <li>
+          <Link
+            to="/districts/$district"
+            params={{ district: group.districtSlug }}
+            className="flex min-h-11 items-center px-2.5 text-sm font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-2"
+          >
+            {labels[locale].seeDistrict(group.label)}
+          </Link>
+        </li>
+      ) : null}
     </ul>
   );
   const card =
@@ -542,7 +553,19 @@ function GroupCard({
   return (
     <section id={groupId(group.key)} data-group={group.key} className={card}>
       <header className="flex items-baseline justify-between px-3.5 pt-3 pb-1.5">
-        <h2 className="text-[13px] font-bold">{group.label}</h2>
+        <h2 className="text-[13px] font-bold">
+          {group.districtSlug === null ? (
+            group.label
+          ) : (
+            <Link
+              to="/districts/$district"
+              params={{ district: group.districtSlug }}
+              className="underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
+            >
+              {group.label}
+            </Link>
+          )}
+        </h2>
         {count}
       </header>
       {list}

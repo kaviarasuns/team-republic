@@ -67,6 +67,11 @@ export const assemblySeatMpAtom = (constituencyId: ConstituencyId) =>
 export const assemblySeatHistoryAtom = (constituencyId: ConstituencyId) =>
   ElectionClient.query("GetAssemblySeatHistory", { constituencyId });
 
+export const districtsAtom = ElectionClient.query("ListDistricts", {});
+
+export const districtAtom = (slug: string) =>
+  ElectionClient.query("GetDistrict", { slug }, { reactivityKeys: PHOTO_REACTIVITY_KEYS });
+
 export const candidateSearchAtom = (query: string) =>
   ElectionClient.query("SearchCandidates", { query });
 

@@ -9,13 +9,14 @@ import {
   partyText,
   type SeatMember,
 } from "@team-republic/client";
-import type {
-  ConstituencyResult,
-  ConstituencySummary,
-  Election,
-  LaterByeElection,
-  ResultRow,
-  SeatVacancy,
+import {
+  type ConstituencyResult,
+  type ConstituencySummary,
+  districtSlug,
+  type Election,
+  type LaterByeElection,
+  type ResultRow,
+  type SeatVacancy,
 } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
@@ -61,12 +62,18 @@ export function ConstituencyHeading({
         <span>{displayName(constituency.name, locale)}</span>
       </Heading>
       {constituency.district !== null || (reservation !== null && reservation !== "GEN") ? (
-        <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-neutral-700">
-          {constituency.district !== null ? (
-            <span className="rounded-full bg-neutral-100 px-2.5 py-1">
-              {displayName(constituency.district, locale)}
-            </span>
-          ) : null}
+        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-neutral-700">
+          {constituency.district === null || constituency.district.en === null ? null : (
+            <Link
+              to="/districts/$district"
+              params={{ district: districtSlug(constituency.district.en) }}
+              className="group -my-2.5 flex min-h-11 items-center"
+            >
+              <span className="rounded-full bg-neutral-100 px-2.5 py-1 underline decoration-neutral-400 underline-offset-2 group-hover:bg-neutral-200">
+                {L.districtName(displayName(constituency.district, locale))}
+              </span>
+            </Link>
+          )}
           {reservation !== null && reservation !== "GEN" ? (
             <span className="rounded-full bg-neutral-100 px-2.5 py-1">
               {L.reserved[reservation]}

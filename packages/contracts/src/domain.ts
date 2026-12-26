@@ -528,6 +528,79 @@ export const ElectionSummary = Schema.Struct({
 });
 export type ElectionSummary = typeof ElectionSummary.Type;
 
+export const DistrictSeat = Schema.Struct({
+  number: Schema.Number,
+  name: LocalizedName,
+  reservation: Reservation,
+});
+export type DistrictSeat = typeof DistrictSeat.Type;
+
+export const District = Schema.Struct({
+  slug: Schema.String,
+  name: LocalizedName,
+  seats: Schema.Array(DistrictSeat),
+});
+export type District = typeof District.Type;
+
+export const DistrictList = Schema.Struct({
+  districts: Schema.Array(District),
+  sources: Schema.Array(SourceRef),
+});
+export type DistrictList = typeof DistrictList.Type;
+
+export const DistrictResult = Schema.Struct({
+  ...SeatWinner.fields,
+  number: Schema.Number,
+  margin: Schema.NullOr(Schema.Number),
+  marginShare: Schema.NullOr(Schema.Number),
+});
+export type DistrictResult = typeof DistrictResult.Type;
+
+export const DistrictSeatToday = Schema.Struct({
+  ...DistrictSeat.fields,
+  isVacant: Schema.Boolean,
+  lastResult: Schema.NullOr(DistrictResult),
+});
+export type DistrictSeatToday = typeof DistrictSeatToday.Type;
+
+export const DistrictMpSeat = Schema.Struct({
+  ...MpSeat.fields,
+  assemblySeats: Schema.Array(Schema.Number),
+});
+export type DistrictMpSeat = typeof DistrictMpSeat.Type;
+
+export const DistrictElection = Schema.Struct({
+  election: Election,
+  seatsWithResult: Schema.Number,
+  seatsWon: Schema.Array(SeatsWon),
+  turnout: Schema.NullOr(Turnout),
+  stateTurnout: Schema.NullOr(Turnout),
+  closest: Schema.NullOr(DistrictResult),
+});
+export type DistrictElection = typeof DistrictElection.Type;
+
+export const DistrictPartyShare = Schema.Struct({
+  party: Party,
+  seatsContested: Schema.Number,
+  voteShare: Schema.NullOr(Schema.Number),
+  stateVoteShare: Schema.Number,
+});
+export type DistrictPartyShare = typeof DistrictPartyShare.Type;
+
+export const DistrictRecord = Schema.Struct({
+  slug: Schema.String,
+  name: LocalizedName,
+  seats: Schema.Array(DistrictSeatToday),
+  vacancyCheck: Schema.NullOr(MemberListCheck),
+  lokSabhaSeats: Schema.Array(DistrictMpSeat),
+  mpCheck: Schema.NullOr(MemberListCheck),
+  elections: Schema.Array(DistrictElection),
+  partyShares: Schema.Array(DistrictPartyShare),
+  partySeatTotals: Schema.Array(PartySeats),
+  sources: Schema.Array(SourceRef),
+});
+export type DistrictRecord = typeof DistrictRecord.Type;
+
 export const CriminalCase = Schema.Struct({
   description: Schema.String,
   status: Schema.Literals(["pending", "convicted"]),
