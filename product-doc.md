@@ -36,6 +36,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - The website has a candidate search. It covers every stored Assembly and Lok Sabha election, allows for common spelling differences, and shows one row per candidate and election (ADR 0017). Names are typed in English letters, because ECI's files have no Tamil names.
 - The website has a leaderboard of the MLAs elected in each Assembly general election since 1967, ranked by margin, vote share or votes. It ranks election results only, not an MLA's work in office and nothing from an affidavit (ADR 0018).
 - The website has a page for every party in ECI's Tamil Nadu results since 1967: its seats, votes and vote share in each Assembly and Lok Sabha general election, and its results by constituency. The list runs A to Z with seat winners first, and a split or a new name stays a separate party unless ECI's reports link the two (ADR 0020).
+- The website has a daily puzzle at `/play`: name an Assembly constituency from its outline, in six guesses, with distance and direction clues. Everyone gets the same seat each day. It shows no party, person or result, and keeps results only on the device (ADR 0022).
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
 - The web app shows the 234 Assembly constituencies, or the 39 Lok Sabha ones, on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
@@ -188,3 +189,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-26: The website can search candidates by name. It does not say that two rows with the same name are one person (ADR 0017).
 - 2026-12-26: The website ranks the MLAs elected in each general election by their result: four short boards, then every MLA in a table (ADR 0018).
 - 2026-12-26: Every party gets a page with its whole record. The list is alphabetical, not a ranking (ADR 0020).
+- 2026-12-26: The website gets a daily puzzle about places, not politics, to give people a light reason to come back (ADR 0022).
