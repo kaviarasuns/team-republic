@@ -9,6 +9,7 @@ import {
   ConstituencyResultBody,
 } from "../../components/constituency-result.tsx";
 import { YourMp } from "../../components/mp.tsx";
+import { SeatHistory } from "../../components/seat-history.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
@@ -52,6 +53,7 @@ function ConstituencyResultPage() {
             />
             <YourMp constituencyId={data.constituency.id} locale={locale} />
             <ConstituencyResultBody data={data} locale={locale} />
+            <SeatHistory constituencyId={data.constituency.id} locale={locale} />
           </>
         )}
       />

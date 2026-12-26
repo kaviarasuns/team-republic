@@ -139,6 +139,12 @@ export class ElectionRepository extends Context.Service<
     ) => Effect.Effect<
       ReadonlyArray<{ readonly election: ElectionRow; readonly constituency: ConstituencyRow }>
     >;
+    readonly listAssemblySeats: (
+      number: number,
+      fromYear: number,
+    ) => Effect.Effect<
+      ReadonlyArray<{ readonly electionId: string; readonly constituencyId: string }>
+    >;
     readonly listElectionCandidacies: (
       electionId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;

@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import {
+  AssemblySeatHistory,
   AssemblySeatMp,
   CandidateId,
   CandidateProfile,
@@ -74,6 +75,11 @@ export class ElectionRpcs extends RpcGroup.make(
   Rpc.make("GetAssemblySeatMp", {
     payload: { constituencyId: ConstituencyId },
     success: AssemblySeatMp,
+    error: ConstituencyNotFound,
+  }),
+  Rpc.make("GetAssemblySeatHistory", {
+    payload: { constituencyId: ConstituencyId },
+    success: AssemblySeatHistory,
     error: ConstituencyNotFound,
   }),
   Rpc.make("GetCandidateProfile", {

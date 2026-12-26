@@ -10,6 +10,7 @@ import { displayName } from "../lib/names.ts";
 import { useRetry } from "../lib/use-retry.ts";
 import { ConstituencyHeading, ConstituencyResultBody } from "./constituency-result.tsx";
 import { YourMp } from "./mp.tsx";
+import { SeatHistory } from "./seat-history.tsx";
 
 const CLOSE_MS = 200;
 
@@ -219,7 +220,12 @@ function SeatResult({
       result={result}
       retry={useRetry(resultAtom)}
       locale={locale}
-      onSuccess={(data) => <ConstituencyResultBody data={data} locale={locale} level={2} />}
+      onSuccess={(data) => (
+        <>
+          <ConstituencyResultBody data={data} locale={locale} level={2} />
+          <SeatHistory constituencyId={constituency.id} locale={locale} level={3} />
+        </>
+      )}
     />
   );
 }
