@@ -12,7 +12,7 @@ import type {
   SourceRef,
 } from "@team-republic/contracts";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { ShareText } from "../components/share-text.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
 import { useLocale } from "../lib/locale.tsx";
@@ -39,6 +39,7 @@ import {
 } from "../lib/records.ts";
 import { seatPage } from "../lib/seat-page.ts";
 import { SourceLink } from "../lib/source-link.tsx";
+import { useScrollToHash } from "../lib/scroll-to-hash.ts";
 import { useRetry } from "../lib/use-retry.ts";
 
 export interface RecordsSearch {
@@ -49,6 +50,8 @@ export const Route = createFileRoute("/records")({
   validateSearch: (search: Record<string, unknown>): RecordsSearch => ({
     house: search.house === "lok_sabha" ? "lok_sabha" : undefined,
   }),
+  loaderDeps: ({ search }) => ({ house: search.house }),
+  loader: ({ context, deps }) => context.startLoading(recordsAtom(deps.house ?? "assembly")),
   component: RecordsPage,
 });
 
@@ -102,12 +105,7 @@ function RecordsPage() {
 
 function Records({ records, locale }: { records: ElectionRecords; locale: Locale }) {
   const L = labels[locale];
-  const hash = useLocation({ select: (location) => location.hash });
-  useEffect(() => {
-    const open = () => document.getElementById(hash)?.scrollIntoView();
-    open();
-    void document.fonts.ready.then(open);
-  }, [hash]);
+  useScrollToHash();
   return (
     <>
       <p className="mt-2 max-w-2xl text-neutral-700">

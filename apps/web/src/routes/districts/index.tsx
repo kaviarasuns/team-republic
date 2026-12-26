@@ -12,6 +12,7 @@ import { usePageTitle } from "../../lib/page-title.ts";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/districts/")({
+  loader: ({ context }) => context.startLoading(districtsAtom),
   component: DistrictsPage,
 });
 

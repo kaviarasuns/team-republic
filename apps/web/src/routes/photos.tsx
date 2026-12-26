@@ -25,7 +25,7 @@ function PhotosPage() {
       <h1 className="text-2xl font-semibold text-neutral-900">{L.photosTitle}</h1>
       <p>{L.photosIntro}</p>
       <p>{L.photoSources}</p>
-      <section id="send" className="space-y-2">
+      <section id="send" className="scroll-mt-28 space-y-2 sm:scroll-mt-20">
         <h2 className="text-lg font-semibold text-neutral-900">{L.sendPhoto}</h2>
         <p>{L.sendPhotoHelp}</p>
       </section>

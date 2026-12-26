@@ -48,7 +48,7 @@ export function PartyPicker({
         id={id}
         value={selected}
         onChange={(event) => onChange(event.target.value as PartyId)}
-        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base shadow-sm"
+        className="w-full rounded-lg border border-neutral-300 bg-white min-h-11 px-3 py-2 text-base shadow-sm"
       >
         {parties.map((party) => (
           <option key={party.id} value={party.id}>
@@ -108,11 +108,8 @@ export function SeatChangeCard({
   }
   const { constituency } = seat;
   return (
-    <section
-      aria-live="polite"
-      className="mb-5 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3"
-    >
-      <p className="text-xs text-neutral-500">
+    <section className="mb-5 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
+      <p className="text-xs text-neutral-600">
         {formatNumber(constituency.number, locale)}
         {constituency.reservation !== null ? ` · ${L.reserved[constituency.reservation]}` : ""}
       </p>

@@ -30,7 +30,7 @@ export function LoadFailed({
       <button
         type="button"
         onClick={retry}
-        className="min-h-10 rounded-lg border border-red-300 bg-white px-4 text-sm font-medium text-red-900 hover:bg-red-100"
+        className="min-h-11 rounded-lg border border-red-300 bg-white px-4 text-sm font-medium text-red-900 hover:bg-red-100"
       >
         {L.tryAgain}
       </button>

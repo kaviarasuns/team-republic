@@ -1,7 +1,7 @@
 type Position = readonly [number, number];
 
-export interface BoundaryFeature {
-  readonly properties: { readonly ac: number };
+export interface SeatBoundary {
+  readonly seat: number;
   readonly geometry:
     | { readonly type: "Polygon"; readonly coordinates: ReadonlyArray<ReadonlyArray<Position>> }
     | {
@@ -25,13 +25,12 @@ const mercator = ([longitude, latitude]: Position): Position => [
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
-export const projectSeats = (features: ReadonlyArray<BoundaryFeature>): ProjectedSeats => {
-  const seats = features.map((feature) => ({
-    ac: feature.properties.ac,
-    rings: (feature.geometry.type === "Polygon"
-      ? feature.geometry.coordinates
-      : feature.geometry.coordinates.flat()
-    ).map((ring) => ring.map(mercator)),
+export const projectSeats = (boundaries: ReadonlyArray<SeatBoundary>): ProjectedSeats => {
+  const seats = boundaries.map(({ seat, geometry }) => ({
+    seat,
+    rings: (geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat()).map(
+      (ring) => ring.map(mercator),
+    ),
   }));
   const points = seats.flatMap((seat) => seat.rings.flat());
   const xs = points.map(([x]) => x);
@@ -51,7 +50,7 @@ export const projectSeats = (features: ReadonlyArray<BoundaryFeature>): Projecte
     height: round((Math.max(...ys) - top) * unitsPerRadian),
     paths: new Map(
       seats
-        .map(({ ac, rings }) => [ac, rings.map(pathOf).join("")] as const)
+        .map(({ seat, rings }) => [seat, rings.map(pathOf).join("")] as const)
         .sort(([left], [right]) => left - right),
     ),
   };

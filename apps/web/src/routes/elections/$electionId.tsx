@@ -43,6 +43,8 @@ import { seatPage } from "../../lib/seat-page.ts";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/elections/$electionId")({
+  loader: ({ context, params }) =>
+    context.startLoading(electionSummaryAtom(params.electionId as ElectionId)),
   component: ElectionPage,
 });
 

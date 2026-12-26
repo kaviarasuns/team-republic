@@ -1,14 +1,19 @@
 /// <reference types="node" />
 import { readFileSync, writeFileSync } from "node:fs";
-import { type BoundaryFeature, projectSeats } from "../src/map/project-seats.ts";
+import { projectSeats, type SeatBoundary } from "@team-republic/client";
 
 const SOURCE = new URL("../../web/public/maps/tn-ac-2008.geojson", import.meta.url);
 const OUTPUT = new URL("../src/map/seat-shapes.gen.ts", import.meta.url);
 
 const { features } = JSON.parse(readFileSync(SOURCE, "utf8")) as {
-  readonly features: ReadonlyArray<BoundaryFeature>;
+  readonly features: ReadonlyArray<{
+    readonly properties: { readonly ac: number };
+    readonly geometry: SeatBoundary["geometry"];
+  }>;
 };
-const { width, height, paths } = projectSeats(features);
+const { width, height, paths } = projectSeats(
+  features.map(({ properties, geometry }) => ({ seat: properties.ac, geometry })),
+);
 if (paths.size !== 234) throw new Error(`expected 234 constituencies, got ${paths.size}`);
 
 writeFileSync(

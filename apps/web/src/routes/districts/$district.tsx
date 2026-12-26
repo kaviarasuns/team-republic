@@ -37,6 +37,7 @@ import { SourceLink } from "../../lib/source-link.tsx";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/districts/$district")({
+  loader: ({ context, params }) => context.startLoading(districtAtom(params.district)),
   component: DistrictPage,
 });
 

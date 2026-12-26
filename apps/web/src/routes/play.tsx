@@ -7,13 +7,12 @@ import {
   type Locale,
 } from "@team-republic/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useEffect, useMemo, useState } from "react";
 import { judgeGuesses, PuzzleBoard } from "../components/puzzle-board.tsx";
 import { ShareText, strongButton } from "../components/share-text.tsx";
 import { AsyncResultView } from "../lib/async-result-view.tsx";
-import { loadBoundaries } from "../lib/boundaries.ts";
+import { assemblyBoundariesAtom } from "../lib/boundaries.ts";
 import { msToNextPuzzle, puzzleDate, puzzleDay, seatOfDay } from "../lib/daily-puzzle.ts";
 import { readStored, writeStored } from "../lib/device-storage.ts";
 import { useLocale } from "../lib/locale.tsx";
@@ -33,17 +32,17 @@ export interface PlaySearch {
   readonly mode?: "practice" | undefined;
 }
 
+const seatsAtom = constituenciesAtom();
+
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>): PlaySearch =>
     search.mode === "practice" ? { mode: "practice" } : {},
+  loader: ({ context }) => context.startLoading(seatsAtom, assemblyBoundariesAtom),
   component: PlayPage,
 });
-
-const seatsAtom = constituenciesAtom();
-const shapesAtom = Atom.make(Effect.tryPromise((signal) => loadBoundaries("assembly", signal)));
 const bookAtom = Atom.make((get) =>
   AsyncResult.map(
-    AsyncResult.all([get(seatsAtom), get(shapesAtom)]),
+    AsyncResult.all([get(seatsAtom), get(assemblyBoundariesAtom)]),
     ([{ constituencies }, shapes]) => puzzleBook(constituencies, shapes),
   ),
 );
@@ -56,7 +55,7 @@ function PlayPage() {
   const L = labels[locale];
   const { mode } = Route.useSearch();
   const result = useAtomValue(bookAtom);
-  const retry = useRetry(seatsAtom, shapesAtom);
+  const retry = useRetry(seatsAtom, assemblyBoundariesAtom);
   usePageTitle(L.play.name);
   const exact = { exact: true, includeSearch: true };
   return (
