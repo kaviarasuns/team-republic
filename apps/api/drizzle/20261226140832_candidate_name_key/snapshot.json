@@ -1,0 +1,50 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "e29b3754-dfb2-4042-befb-324db4f29ca1",
+  "prevIds": [
+    "111d9710-db1d-4aa2-b860-73676857a0a5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "candidate",
+        "name_key"
+      ],
+      "writes": [
+        "s|col|public.candidate.name_key",
+        "n|col|public.candidate.name_key",
+        "e|col|public.candidate.name_key"
+      ],
+      "reads": [
+        "n|tbl|public.candidate",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "candidate",
+        "name": "name_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "regexp_replace(translate(regexp_replace(lower(coalesce(name_en, '') || coalesce(name_ta, '')), '[[:space:][:punct:]]+', '', 'g'), 'dzwbgh', 'tlvpk'), '(.)\\1+', '\\1', 'g')",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

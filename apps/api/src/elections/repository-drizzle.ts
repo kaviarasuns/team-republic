@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lte } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
@@ -6,6 +6,7 @@ import * as t from "../db/schema.ts";
 import { tamilSeatName } from "../districts/tamil-seat-name.ts";
 import { STATE_CODE } from "../ingest/elections.ts";
 import { firstElectionOn2008Boundaries, LOK_SABHA_ELECTION } from "../lok-sabha/election.ts";
+import { candidateMatches, closestSpellingFirst } from "./candidate-search.ts";
 import {
   type CandidacyRow,
   type ConstituencyRow,
@@ -368,6 +369,44 @@ export const ElectionRepositoryDrizzle = Layer.effect(
               ),
             ).pipe(Effect.map((rows) => rows.map(toCandidacyRow)))
           : Effect.succeed([]),
+
+      searchCandidates: (words, limit) =>
+        run(
+          db
+            .select({
+              election: electionColumns,
+              constituency: constituencyColumns,
+              ...winnerColumns,
+              isWinner: t.candidacy.isWinner,
+              total: sql<string>`count(*) over ()`,
+            })
+            .from(t.candidacy)
+            .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
+            .innerJoin(t.constituency, eq(t.constituency.id, t.candidacy.constituencyId))
+            .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
+            .innerJoin(t.candidate, eq(t.candidate.id, t.candidacy.candidateId))
+            .leftJoin(t.party, eq(t.party.id, t.candidacy.partyId))
+            .leftJoin(t.acDistrict, currentDistrict)
+            .leftJoin(t.lokSabhaSeatName, lokSabhaSeat)
+            .where(candidateMatches(words))
+            .orderBy(
+              ...closestSpellingFirst(words),
+              desc(t.election.year),
+              desc(t.election.id),
+              desc(t.candidacy.isWinner),
+              desc(t.candidacy.totalVotes),
+              t.candidate.id,
+            )
+            .limit(limit),
+        ).pipe(
+          Effect.map((found) => ({
+            total: Number(found[0]?.total ?? 0),
+            rows: found.map(({ constituency, total: _, ...row }) => ({
+              ...row,
+              constituency: toConstituencyRow(constituency),
+            })),
+          })),
+        ),
 
       findCandidate: (id) =>
         isUuid(id)

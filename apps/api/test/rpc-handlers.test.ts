@@ -612,6 +612,26 @@ describe("ElectionRpcs", () => {
       ),
     );
 
+    it.effect("finds candidates by name, and asks nothing for initials alone", () =>
+      runWith((client) =>
+        Effect.gen(function* () {
+          const found = yield* client.SearchCandidates({ query: " BYE, second " });
+          expect(found.total).toBe(1);
+          expect(found.candidates[0]).toMatchObject({
+            candidateId: "cand-b25-5",
+            name: { en: "Second Bye Winner", ta: null },
+            isWinner: true,
+            election: { id: "tn-be-2025-02-ac005" },
+            constituency: { id: "b25-5" },
+          });
+          expect(yield* client.SearchCandidates({ query: "w." })).toEqual({
+            total: 0,
+            candidates: [],
+          });
+        }),
+      ),
+    );
+
     it.effect("marks a vacant seat in its own term only", () =>
       Effect.gen(function* () {
         const vacancyOf = (constituencyId: string) =>

@@ -206,6 +206,17 @@ export const labels = {
     noWinnerMatches: "No winner or constituency matches your search.",
     wonBy: (votes: string) => `won by ${votes} votes`,
     otherLokSabhaElections: "Other Lok Sabha elections in this constituency",
+    candidates: "Candidates",
+    searchCandidates: "Search candidates by name",
+    candidateSearchHelp:
+      "Type a name in English letters, as the Election Commission prints it. Add an initial or a constituency to narrow it down.",
+    candidatesFound: (count: string, total: number) =>
+      total === 1 ? `${count} candidate found` : `${count} candidates found`,
+    firstCandidates: (shown: string, total: string) => `First ${shown} of ${total} candidates`,
+    oneRowPerElection:
+      "Each row is one candidate in one election. Two rows with the same name may be different people.",
+    noCandidateMatches: "No candidate matches your search. Try a shorter or different spelling.",
+    searchCandidatesFor: (name: string) => `Search candidates for “${name}”`,
     seatHistory: "Past results in this constituency",
     shownAbove: "Shown above",
     noResultInReport: "No result in this election's report",
@@ -435,6 +446,17 @@ export const labels = {
     noWinnerMatches: "உங்கள் தேடலுக்குப் பொருந்தும் வெற்றியாளர் அல்லது தொகுதி இல்லை.",
     wonBy: (votes: string) => `${votes} வாக்குகளில் வெற்றி`,
     otherLokSabhaElections: "இந்தத் தொகுதியின் மற்ற மக்களவைத் தேர்தல்கள்",
+    candidates: "வேட்பாளர்கள்",
+    searchCandidates: "வேட்பாளரைப் பெயரால் தேடுக",
+    candidateSearchHelp:
+      "தேர்தல் ஆணையம் அச்சிடுவதுபோல் பெயரை ஆங்கில எழுத்துகளில் தட்டச்சு செய்யவும். தேடலைச் சுருக்க முதலெழுத்தையோ தொகுதியையோ சேர்க்கவும்.",
+    candidatesFound: (count: string, _total: number) => `${count} வேட்பாளர்கள் கிடைத்தனர்`,
+    firstCandidates: (shown: string, total: string) => `${total} வேட்பாளர்களில் முதல் ${shown} பேர்`,
+    oneRowPerElection:
+      "ஒவ்வொரு வரியும் ஒரு தேர்தலில் ஒரு வேட்பாளரைக் குறிக்கும். ஒரே பெயருள்ள இரு வரிகள் வெவ்வேறு நபர்களாக இருக்கலாம்.",
+    noCandidateMatches:
+      "உங்கள் தேடலுக்குப் பொருந்தும் வேட்பாளர் இல்லை. சுருக்கமாகவோ வேறு எழுத்துக்கூட்டலிலோ முயலவும்.",
+    searchCandidatesFor: (name: string) => `“${name}” என்ற வேட்பாளரைத் தேடுக`,
     seatHistory: "இந்தத் தொகுதியின் கடந்த கால முடிவுகள்",
     shownAbove: "மேலே உள்ளது",
     noResultInReport: "இந்தத் தேர்தலின் அறிக்கையில் முடிவு இல்லை",

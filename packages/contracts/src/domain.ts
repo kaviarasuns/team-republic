@@ -234,6 +234,22 @@ export const AssemblySeatHistory = Schema.Struct({
 });
 export type AssemblySeatHistory = typeof AssemblySeatHistory.Type;
 
+export const FoundCandidate = Schema.Struct({
+  candidateId: CandidateId,
+  name: LocalizedName,
+  party: Schema.NullOr(Party),
+  isWinner: Schema.Boolean,
+  election: Election,
+  constituency: ConstituencySummary,
+});
+export type FoundCandidate = typeof FoundCandidate.Type;
+
+export const CandidateSearch = Schema.Struct({
+  total: Schema.Number,
+  candidates: Schema.Array(FoundCandidate),
+});
+export type CandidateSearch = typeof CandidateSearch.Type;
+
 export const UnpublishedByeElection = Schema.Struct({
   termElectionId: ElectionId,
   constituencyNumber: Schema.Number,

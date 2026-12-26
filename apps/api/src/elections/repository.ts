@@ -123,6 +123,14 @@ export interface LokSabhaWinnerRow {
   >;
 }
 
+export interface FoundCandidateRow extends Pick<
+  CandidacyRow,
+  "candidateId" | "candidateNameEn" | "candidateNameTa" | "party" | "isWinner"
+> {
+  readonly election: ElectionRow;
+  readonly constituency: ConstituencyRow;
+}
+
 export class ElectionRepository extends Context.Service<
   ElectionRepository,
   {
@@ -154,6 +162,13 @@ export class ElectionRepository extends Context.Service<
     readonly listCandidacies: (
       constituencyId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;
+    readonly searchCandidates: (
+      words: ReadonlyArray<string>,
+      limit: number,
+    ) => Effect.Effect<{
+      readonly total: number;
+      readonly rows: ReadonlyArray<FoundCandidateRow>;
+    }>;
     readonly findCandidate: (id: string) => Effect.Effect<{
       readonly id: string;
       readonly nameEn: string | null;

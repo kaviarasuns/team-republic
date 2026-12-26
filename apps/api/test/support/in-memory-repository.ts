@@ -139,6 +139,20 @@ const electionRepository = (data: InMemoryData) =>
         }),
       listCandidacies: (constituencyId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.constituencyId === constituencyId)),
+      searchCandidates: (words, limit) =>
+        Effect.sync(() => {
+          const rows = data.candidacies.flatMap((row) => {
+            const election = data.elections.find((e) => e.id === row.electionId);
+            const constituency = data.constituencies.find((c) => c.id === row.constituencyId);
+            const name = row.candidateNameEn?.toLowerCase() ?? "";
+            return election !== undefined &&
+              constituency !== undefined &&
+              words.every((word) => name.includes(word))
+              ? [{ ...row, election, constituency }]
+              : [];
+          });
+          return { total: rows.length, rows: rows.slice(0, limit) };
+        }),
       findCandidate: (id) =>
         Effect.sync(() => {
           const row = data.candidacies.find((c) => c.candidateId === id);
