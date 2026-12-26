@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import type { EciEntryRow, PhotoReportInput } from "../../src/photos/repository.ts";
 import { PhotoRepository } from "../../src/photos/repository.ts";
 import type { PhotoRecord } from "../../src/photos/selection.ts";
+import { groupBy } from "../../src/elections/party-record.ts";
 import {
   type AffidavitRow,
   type CandidacyRow,
@@ -10,6 +11,7 @@ import {
   type ElectionRow,
   ElectionRepository,
   type ParliamentMemberRow,
+  type PartyRow,
   type SegmentRow,
   type VacancyRow,
 } from "../../src/elections/repository.ts";
@@ -72,6 +74,11 @@ export const inMemoryPhotoRepository = (data: InMemoryData) => {
 
 export const inMemoryRepository = (data: InMemoryData) =>
   Layer.merge(electionRepository(data), inMemoryPhotoRepository(data));
+
+const identified = (party: PartyRow) => ({ ...party, key: `abbr:${party.abbreviation}` });
+
+const votesIn = (data: InMemoryData, isCounted: (row: CandidacyRow) => boolean): number =>
+  data.candidacies.filter(isCounted).reduce((sum, row) => sum + row.totalVotes, 0);
 
 const electionRepository = (data: InMemoryData) =>
   Layer.succeed(
@@ -137,6 +144,73 @@ const electionRepository = (data: InMemoryData) =>
           }
           return [...totals.values()];
         }),
+      listPartyTallies: Effect.sync(() =>
+        groupBy(
+          data.candidacies.filter((row) => row.party !== null),
+          (row) => `${row.party?.id} ${row.electionId}`,
+        ).flatMap((rows) => {
+          const { party, electionId } = rows[0];
+          return party === null
+            ? []
+            : [
+                {
+                  party: identified(party),
+                  electionId,
+                  seatsContested: new Set(rows.map((row) => row.constituencyId)).size,
+                  seatsWon: rows.filter((row) => row.isWinner).length,
+                  symbols: [...new Set(rows.map((row) => row.symbol))],
+                },
+              ];
+        }),
+      ),
+      findParty: (id) =>
+        Effect.sync(() => {
+          const party = data.candidacies.find((row) => row.party?.id === id)?.party ?? null;
+          return party === null ? null : identified(party);
+        }),
+      listGeneralElectionVotes: Effect.sync(() =>
+        data.elections
+          .filter((e) => e.kind === "general")
+          .sort((a, b) => a.year - b.year)
+          .flatMap((election) => {
+            const seats = data.constituencies.filter((c) => c.electionId === election.id);
+            const [first] = seats;
+            return first === undefined
+              ? []
+              : [
+                  {
+                    election,
+                    seats: seats.length,
+                    candidateVotes: votesIn(data, (row) => row.electionId === election.id),
+                    notaVotes: seats.reduce((sum, seat) => sum + (seat.notaVotes ?? 0), 0),
+                    source: first.source,
+                  },
+                ];
+          }),
+      ),
+      listPartyCandidacies: (partyId, electionId) =>
+        Effect.sync(() =>
+          data.candidacies.flatMap((row) => {
+            const election = data.elections.find((e) => e.id === row.electionId);
+            const constituency = data.constituencies.find((c) => c.id === row.constituencyId);
+            return row.party?.id === partyId &&
+              (electionId === undefined || row.electionId === electionId) &&
+              election !== undefined &&
+              constituency !== undefined
+              ? [
+                  {
+                    ...row,
+                    election,
+                    constituency,
+                    candidateVotes: votesIn(
+                      data,
+                      (other) => other.constituencyId === constituency.id,
+                    ),
+                  },
+                ]
+              : [];
+          }),
+        ),
       listCandidacies: (constituencyId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.constituencyId === constituencyId)),
       searchCandidates: (words, limit) =>

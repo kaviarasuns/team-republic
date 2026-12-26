@@ -5,6 +5,7 @@ import {
   formatPercent,
   labels,
   type Locale,
+  partyShort,
   partyText,
   type SeatMember,
 } from "@team-republic/client";
@@ -22,6 +23,7 @@ import { displayName } from "../lib/names.ts";
 import { SourceLink } from "../lib/source-link.tsx";
 import { AssetComparisonTable } from "./asset-comparison.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
+import { PartyLink } from "./party-link.tsx";
 import { ShareResult } from "./share-result.tsx";
 
 const numberLink =
@@ -115,9 +117,13 @@ export function ConstituencyResultBody({
           </dd>
           {winner !== null ? (
             <dd className="truncate text-xs text-neutral-600">
-              {winner.party === null
-                ? L.independent
-                : (winner.party.abbreviation ?? displayName(winner.party.name, locale))}
+              {winner.party === null ? (
+                L.independent
+              ) : (
+                <PartyLink partyId={winner.party.id} className="inline-block py-1">
+                  {partyShort(winner.party, locale)}
+                </PartyLink>
+              )}
             </dd>
           ) : null}
         </div>
@@ -290,7 +296,10 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
         </p>
         <p className="truncate text-xs text-neutral-600">
           {row.party !== null ? (
-            <>
+            <PartyLink
+              partyId={row.party.id}
+              className="-mb-1 block w-fit max-w-full truncate py-1"
+            >
               {row.party.abbreviation === null ? null : (
                 <>
                   <span className="font-medium text-neutral-800">{row.party.abbreviation}</span>{" "}
@@ -298,7 +307,7 @@ function CandidateItem({ row, locale }: { row: ResultRow; locale: Locale }) {
                 </>
               )}
               {displayName(row.party.name, locale)}
-            </>
+            </PartyLink>
           ) : (
             L.independent
           )}

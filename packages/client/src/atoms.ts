@@ -62,6 +62,13 @@ export const candidateProfileAtom = (candidateId: CandidateId) =>
     { reactivityKeys: PHOTO_REACTIVITY_KEYS },
   );
 
+export const partiesAtom = ElectionClient.query("ListParties", {});
+
+export const partyAtom = (partyId: PartyId) => ElectionClient.query("GetParty", { partyId });
+
+export const partyElectionSeatsAtom = (partyId: PartyId, electionId: ElectionId) =>
+  ElectionClient.query("GetPartyElectionSeats", { partyId, electionId });
+
 export const photoCreditsAtom = ElectionClient.query(
   "ListPhotoCredits",
   {},

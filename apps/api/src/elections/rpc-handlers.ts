@@ -17,6 +17,9 @@ import {
   ElectionRpcs,
   type MemberListCheck,
   type Party,
+  type PartyListing,
+  PartyNotFound,
+  type PartySeat,
   type PartySeats,
   type SeatWinner,
   type UnpublishedByeElection,
@@ -46,7 +49,18 @@ import {
   pickPhoto,
   type PhotoRecord,
 } from "../photos/selection.ts";
+import { otherAbbreviations } from "../ingest/party-identity.ts";
 import { isInitial, searchWords } from "./candidate-search.ts";
+import {
+  electionResults as partyElectionResults,
+  type ElectionTally,
+  groupBy,
+  houseTallies,
+  latestSymbol,
+  repeatWins,
+  seatShare,
+  tallyElections,
+} from "./party-record.ts";
 import {
   type AffidavitRow,
   type CandidacyRow,
@@ -54,8 +68,10 @@ import {
   type DeclaredTotalsRow,
   type ElectionRow,
   ElectionRepository,
+  type IdentifiedPartyRow,
   type ParliamentMemberRow,
   type LokSabhaWinnerRow,
+  type PartyCandidacyRow,
   type PartyRow,
   type SegmentRow,
   type SourceRow,
@@ -347,6 +363,25 @@ const toSeatWinner = (seat: LokSabhaWinnerRow): SeatWinner => ({
   election: toElection(seat.election),
   constituencyId: seat.constituencyId as ConstituencyId,
   winner: toWinner(seat.winner),
+});
+
+const toPartyListing = (
+  party: IdentifiedPartyRow,
+  tallies: ReadonlyArray<ElectionTally>,
+): PartyListing => ({
+  party: toNamedParty(party),
+  otherAbbreviations: otherAbbreviations(party.key),
+  symbol: latestSymbol(tallies),
+  tallies: houseTallies(tallies),
+});
+
+const toPartySeat = (row: PartyCandidacyRow): PartySeat => ({
+  constituency: toConstituency(row.constituency),
+  candidateId: row.candidateId as CandidateId,
+  candidateName: { en: row.candidateNameEn, ta: row.candidateNameTa },
+  votes: row.totalVotes,
+  voteShare: seatShare(row),
+  isWinner: row.isWinner,
 });
 
 const unpublishedByeElections: ReadonlyArray<UnpublishedByeElection> =
@@ -801,6 +836,73 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             id: candidate.id as CandidateId,
             name: { en: candidate.nameEn, ta: candidate.nameTa },
             candidacies: enriched.flat().sort((a, b) => b.election.year - a.election.year),
+          };
+        }),
+
+      ListParties: () =>
+        Effect.gen(function* () {
+          const [rows, assembly, lokSabha] = yield* Effect.all([
+            repo.listPartyTallies,
+            repo.listElections,
+            repo.listLokSabhaElections,
+          ]);
+          const elections = new Map([...assembly, ...lokSabha].map((row) => [row.id, row]));
+          return {
+            parties: groupBy(rows, ({ party }) => party.id).map((own) =>
+              toPartyListing(
+                own[0].party,
+                own.flatMap((row) => {
+                  const election = elections.get(row.electionId);
+                  return election === undefined ? [] : [{ ...row, election }];
+                }),
+              ),
+            ),
+          };
+        }),
+
+      GetParty: ({ partyId }) =>
+        Effect.gen(function* () {
+          const party = yield* repo.findParty(partyId);
+          if (party === null) return yield* new PartyNotFound({ partyId });
+          const [candidacies, elections] = yield* Effect.all([
+            repo.listPartyCandidacies(partyId),
+            repo.listGeneralElectionVotes,
+          ]);
+          return {
+            ...toPartyListing(party, tallyElections(candidacies)),
+            elections: partyElectionResults(candidacies, elections).map((row) => ({
+              ...row,
+              election: toElection(row.election),
+              source: toSourceRef(row.source),
+            })),
+            repeatWins: repeatWins(candidacies).map((row) => ({
+              ...row,
+              constituency: toConstituency(row.constituency),
+            })),
+            byeElections: candidacies
+              .filter(({ election }) => election.kind === "bye")
+              .sort(
+                (a, b) =>
+                  b.election.year - a.election.year || b.election.id.localeCompare(a.election.id),
+              )
+              .map((row) => ({ ...toPartySeat(row), election: toElection(row.election) })),
+          };
+        }),
+
+      GetPartyElectionSeats: ({ partyId, electionId }) =>
+        Effect.gen(function* () {
+          const [party, election] = yield* Effect.all([
+            repo.findParty(partyId),
+            repo.findElection(electionId),
+          ]);
+          if (party === null) return yield* new PartyNotFound({ partyId });
+          if (election === null) return yield* new ElectionNotFound({ electionId });
+          const candidacies = yield* repo.listPartyCandidacies(partyId, electionId);
+          return {
+            election: toElection(election),
+            seats: candidacies
+              .map(toPartySeat)
+              .sort((a, b) => a.constituency.number - b.constituency.number || b.votes - a.votes),
           };
         }),
 

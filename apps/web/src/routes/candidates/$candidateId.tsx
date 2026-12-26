@@ -18,6 +18,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useState } from "react";
 import { AffidavitDetails } from "../../components/affidavit-details.tsx";
 import { CandidateAvatar } from "../../components/candidate-avatar.tsx";
+import { PartyLink } from "../../components/party-link.tsx";
 import { ReportPhotoForm } from "../../components/report-photo-form.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import { useLocale } from "../../lib/locale.tsx";
@@ -209,7 +210,11 @@ function CandidacyDetails({
       </h2>
       <p className="mt-1 text-sm text-neutral-600">
         {displayName(candidacy.election.name, locale)} ({candidacy.election.year}){" · "}
-        {candidacy.party ? partyText(candidacy.party, locale) : L.independent}
+        {candidacy.party ? (
+          <PartyLink partyId={candidacy.party.id}>{partyText(candidacy.party, locale)}</PartyLink>
+        ) : (
+          L.independent
+        )}
       </p>
       <p className="mt-2 text-sm text-neutral-800">
         {L.votes}:{" "}

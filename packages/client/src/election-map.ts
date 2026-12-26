@@ -7,7 +7,7 @@ import type {
 } from "@team-republic/contracts";
 import { formatPercent, labels, type Locale, partyText } from "./i18n.ts";
 
-const FIRST_MAP_YEAR: Readonly<Record<House, number>> = { assembly: 2011, lok_sabha: 2009 };
+export const FIRST_MAP_YEAR: Readonly<Record<House, number>> = { assembly: 2011, lok_sabha: 2009 };
 
 export type MapLayer = "party" | "margin";
 

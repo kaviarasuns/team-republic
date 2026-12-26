@@ -4,6 +4,7 @@ import {
   checkSameParty,
   isMisspelt,
   nameKey,
+  otherAbbreviations,
   storedAbbreviation,
 } from "../../src/ingest/party-identity.ts";
 
@@ -129,5 +130,11 @@ describe("party keys in the 1967 to 2004 Lok Sabha reports", () => {
     expect(isMisspelt("JANATA PARY (JP)")).toBe(true);
     expect(isMisspelt("JANATA PARTY (JP)")).toBe(false);
     expect(isMisspelt(null)).toBe(false);
+  });
+
+  it("lists the other abbreviations of a party, but not of one that shares its abbreviation", () => {
+    expect(otherAbbreviations("abbr:ADMK")).toEqual(["AIADMK", "ADK"]);
+    expect(otherAbbreviations("abbr:THMM")).toEqual(["TMM"]);
+    expect(otherAbbreviations("abbr:THMM/name-not-printed")).toEqual([]);
   });
 });

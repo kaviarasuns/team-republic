@@ -361,6 +361,88 @@ export const VoteShareChange = Schema.Struct({
 });
 export type VoteShareChange = typeof VoteShareChange.Type;
 
+export const PartySymbol = Schema.Struct({
+  name: Schema.String,
+  year: Schema.Number,
+});
+export type PartySymbol = typeof PartySymbol.Type;
+
+export const PartyHouseTally = Schema.Struct({
+  house: House,
+  elections: Schema.Number,
+  firstYear: Schema.Number,
+  lastYear: Schema.Number,
+  seatsContested: Schema.Number,
+  seatsWon: Schema.Number,
+});
+export type PartyHouseTally = typeof PartyHouseTally.Type;
+
+export const PartyListing = Schema.Struct({
+  party: Party,
+  otherAbbreviations: Schema.Array(Schema.String),
+  symbol: Schema.NullOr(PartySymbol),
+  tallies: Schema.Array(PartyHouseTally),
+});
+export type PartyListing = typeof PartyListing.Type;
+
+export const PartyList = Schema.Struct({
+  parties: Schema.Array(PartyListing),
+});
+export type PartyList = typeof PartyList.Type;
+
+export const PartyElectionResult = Schema.Struct({
+  election: Election,
+  source: SourceRef,
+  seatsInReport: Schema.Number,
+  result: Schema.NullOr(
+    Schema.Struct({
+      seatsContested: Schema.Number,
+      seatsWon: Schema.Number,
+      votes: Schema.Number,
+      voteShare: Schema.Number,
+      contestedVoteShare: Schema.Number,
+    }),
+  ),
+});
+export type PartyElectionResult = typeof PartyElectionResult.Type;
+
+export const PartySeat = Schema.Struct({
+  constituency: ConstituencySummary,
+  candidateId: CandidateId,
+  candidateName: LocalizedName,
+  votes: Schema.Number,
+  voteShare: Schema.Number,
+  isWinner: Schema.Boolean,
+});
+export type PartySeat = typeof PartySeat.Type;
+
+export const PartyByeElection = Schema.Struct({
+  ...PartySeat.fields,
+  election: Election,
+});
+export type PartyByeElection = typeof PartyByeElection.Type;
+
+export const PartyRepeatWin = Schema.Struct({
+  house: House,
+  constituency: ConstituencySummary,
+  years: Schema.Array(Schema.Number),
+});
+export type PartyRepeatWin = typeof PartyRepeatWin.Type;
+
+export const PartyRecord = Schema.Struct({
+  ...PartyListing.fields,
+  elections: Schema.Array(PartyElectionResult),
+  repeatWins: Schema.Array(PartyRepeatWin),
+  byeElections: Schema.Array(PartyByeElection),
+});
+export type PartyRecord = typeof PartyRecord.Type;
+
+export const PartyElectionSeats = Schema.Struct({
+  election: Election,
+  seats: Schema.Array(PartySeat),
+});
+export type PartyElectionSeats = typeof PartyElectionSeats.Type;
+
 export const CriminalCase = Schema.Struct({
   description: Schema.String,
   status: Schema.Literals(["pending", "convicted"]),

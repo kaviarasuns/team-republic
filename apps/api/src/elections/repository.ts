@@ -131,6 +131,35 @@ export interface FoundCandidateRow extends Pick<
   readonly constituency: ConstituencyRow;
 }
 
+export interface IdentifiedPartyRow extends PartyRow {
+  readonly key: string;
+}
+
+export interface PartyTallyRow {
+  readonly party: IdentifiedPartyRow;
+  readonly electionId: string;
+  readonly seatsContested: number;
+  readonly seatsWon: number;
+  readonly symbols: ReadonlyArray<string | null>;
+}
+
+export interface ElectionVotesRow {
+  readonly election: ElectionRow;
+  readonly seats: number;
+  readonly candidateVotes: number;
+  readonly notaVotes: number;
+  readonly source: SourceRow;
+}
+
+export interface PartyCandidacyRow extends Pick<
+  CandidacyRow,
+  "candidateId" | "candidateNameEn" | "candidateNameTa" | "symbol" | "totalVotes" | "isWinner"
+> {
+  readonly election: ElectionRow;
+  readonly constituency: ConstituencyRow;
+  readonly candidateVotes: number;
+}
+
 export class ElectionRepository extends Context.Service<
   ElectionRepository,
   {
@@ -159,6 +188,13 @@ export class ElectionRepository extends Context.Service<
     readonly partySeatTotals: (
       house: House,
     ) => Effect.Effect<ReadonlyArray<{ readonly party: PartyRow; readonly seats: number }>>;
+    readonly listPartyTallies: Effect.Effect<ReadonlyArray<PartyTallyRow>>;
+    readonly findParty: (id: string) => Effect.Effect<IdentifiedPartyRow | null>;
+    readonly listGeneralElectionVotes: Effect.Effect<ReadonlyArray<ElectionVotesRow>>;
+    readonly listPartyCandidacies: (
+      partyId: string,
+      electionId?: string,
+    ) => Effect.Effect<ReadonlyArray<PartyCandidacyRow>>;
     readonly listCandidacies: (
       constituencyId: string,
     ) => Effect.Effect<ReadonlyArray<CandidacyRow>>;
