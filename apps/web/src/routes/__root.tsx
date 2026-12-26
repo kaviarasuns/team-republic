@@ -8,7 +8,11 @@ export const Route = createRootRoute({
 function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
-    <AppShell width={pathname === "/map" ? "full" : pathname === "/" ? "wide" : "reading"}>
+    <AppShell
+      width={
+        pathname === "/map" ? "full" : ["/", "/leaderboard"].includes(pathname) ? "wide" : "reading"
+      }
+    >
       <Outlet />
     </AppShell>
   );

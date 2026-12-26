@@ -243,6 +243,42 @@ export const labels = {
     pictureFailed: "The picture could not be made. Please close this and try again.",
     shareFailed: "The picture could not be shared. You can save it instead.",
     pictureOfResult: "Picture of this result. The same facts follow as text.",
+    leaderboard: "MLA leaderboard",
+    leaderboardMenu: "Leaderboard",
+    mla: "MLA",
+    mlasElected: (count: string, year: number) => `${count} MLAs elected in ${year}`,
+    leaderboardBoards: {
+      margin: {
+        title: "Largest margins",
+        note: "Lead over the runner-up, as a share of all votes",
+      },
+      share: {
+        title: "Highest vote shares",
+        note: "Share of all votes in the constituency, NOTA included",
+      },
+      votes: { title: "Most votes", note: "Bigger constituencies have more votes to win" },
+      closest: { title: "Closest wins", note: "Smallest lead over the runner-up" },
+    },
+    leaderboardMeasure: {
+      votes: "Votes",
+      share: "Vote share",
+      lead: "Margin",
+      margin: "Margin %",
+    },
+    voteCount: (count: string, total: number) => (total === 1 ? `${count} vote` : `${count} votes`),
+    shareOfVotes: (percent: string) => `${percent} of all votes`,
+    fullRanking: "See the full ranking",
+    rankBy: "Rank by",
+    highestFirst: (measure: string) => `${measure}, highest first`,
+    lowestFirst: (measure: string) => `${measure}, lowest first`,
+    searchMlas: "Search by MLA, party or constituency",
+    noMlaMatches: "No MLA, party or constituency matches your search.",
+    leaderboardNote:
+      "This ranks election results, not an MLA's work in office. A person listed here may no longer hold the seat. Bye-elections are not counted.",
+    missingSeats: (count: string, total: number) =>
+      total === 1
+        ? `This election's report has no result for ${count} seat.`
+        : `This election's report has no result for ${count} seats.`,
   },
   ta: {
     appName: "டீம் ரிபப்ளிக்",
@@ -483,6 +519,44 @@ export const labels = {
     pictureFailed: "படத்தை உருவாக்க முடியவில்லை. இதை மூடிவிட்டு மீண்டும் முயலவும்.",
     shareFailed: "படத்தைப் பகிர முடியவில்லை. அதற்குப் பதிலாகப் படத்தைச் சேமிக்கலாம்.",
     pictureOfResult: "இந்த முடிவின் படம். அதே விவரங்கள் அடுத்து உரையாக உள்ளன.",
+    leaderboard: "எம்.எல்.ஏ. தரவரிசை",
+    leaderboardMenu: "தரவரிசை",
+    mla: "எம்.எல்.ஏ.",
+    mlasElected: (count: string, year: number) => `${year}-இல் தேர்ந்தெடுக்கப்பட்ட ${count} எம்.எல்.ஏ.க்கள்`,
+    leaderboardBoards: {
+      margin: {
+        title: "அதிக வித்தியாசத்தில் வெற்றி",
+        note: "இரண்டாம் இடத்தைவிட அதிகம் பெற்ற வாக்குகள், மொத்த வாக்குகளின் சதவீதமாக",
+      },
+      share: {
+        title: "அதிக வாக்கு சதவீதம்",
+        note: "தொகுதியின் மொத்த வாக்குகளில் பங்கு; நோட்டா உட்பட",
+      },
+      votes: { title: "அதிக வாக்குகள்", note: "பெரிய தொகுதிகளில் வாக்குகளும் அதிகம்" },
+      closest: {
+        title: "குறைந்த வித்தியாசத்தில் வெற்றி",
+        note: "இரண்டாம் இடத்தைவிட மிகக் குறைவாகவே அதிகம் பெற்றவர்கள்",
+      },
+    },
+    leaderboardMeasure: {
+      votes: "வாக்குகள்",
+      share: "வாக்கு சதவீதம்",
+      lead: "வித்தியாசம்",
+      margin: "வித்தியாசம் %",
+    },
+    voteCount: (count: string, total: number) =>
+      total === 1 ? `${count} வாக்கு` : `${count} வாக்குகள்`,
+    shareOfVotes: (percent: string) => `மொத்த வாக்குகளில் ${percent}`,
+    fullRanking: "முழுத் தரவரிசையைப் பார்க்க",
+    rankBy: "வரிசை",
+    highestFirst: (measure: string) => `${measure}: அதிகம் முதலில்`,
+    lowestFirst: (measure: string) => `${measure}: குறைவு முதலில்`,
+    searchMlas: "எம்.எல்.ஏ., கட்சி அல்லது தொகுதியைத் தேடவும்",
+    noMlaMatches: "உங்கள் தேடலுக்குப் பொருந்தும் எம்.எல்.ஏ., கட்சி அல்லது தொகுதி இல்லை.",
+    leaderboardNote:
+      "இது தேர்தல் முடிவுகளின் தரவரிசை; எம்.எல்.ஏ.க்களின் பணியை மதிப்பிடுவது அல்ல. இங்குள்ள ஒருவர் இப்போது அந்தத் தொகுதியின் எம்.எல்.ஏ.வாக இல்லாமல் இருக்கலாம். இடைத்தேர்தல்கள் சேர்க்கப்படவில்லை.",
+    missingSeats: (count: string, _total: number) =>
+      `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
   },
 } as const;
 
