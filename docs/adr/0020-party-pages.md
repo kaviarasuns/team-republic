@@ -4,7 +4,7 @@ The website lists every party in the stored results (`/parties`) and has a page 
 
 - **Identity is ADR 0004's.** A page is one row of `party`. Nothing is merged or linked beyond the lists in `party-identity.ts`, and the pages say so, with the three AIADMK entries of the 1989 Assembly report as the example. The other abbreviations in those lists are shown and searched, so "AIADMK" finds ADMK.
 - **Order of the list.** Parties that won a seat in a general election come first, then the rest, each from A to Z by abbreviation. The page states the order. Sorting by seats or votes would be a ranking.
-- **Two shares, both named.** The share of all votes divides by every vote in the state, the other by the votes in the seats the party contested. Both count NOTA as everywhere else (`result-math.ts`). The first can move only because an alliance gave the party more or fewer seats, and the page says so.
+- **Two shares, both named.** The share of all votes divides by every vote in the state, the other by the votes in the seats the party contested. Both count NOTA as everywhere else (`result-math.ts`). An alliance that gives the party more or fewer seats can move the first one by itself, without any voter changing sides, and the page says so.
 - **A gap is not 0%.** A row runs from the party's first to its last general election in that house. An election between them without candidates shows a dash in the chart and words in the table. A share too small for two decimals reads "< 0.01%".
 - **Seats without a result are not counted.** The 2016 Assembly report has 232 seats, and the page says that two are missing.
 - **A seat counts once.** The 1967 report prints two DMK candidates in Panamarathupatti. Both have their votes counted, in one seat contested.

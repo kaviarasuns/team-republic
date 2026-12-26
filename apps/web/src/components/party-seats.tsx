@@ -207,12 +207,11 @@ export function PartyElectionSeats({
                   formatNumber(contested, locale),
                 )}
               </p>
-              <SeatList title={L.everySeatContested} seats={all} house={house} locale={locale} />
               <div className="grid gap-x-4 md:grid-cols-2">
                 <SeatList title={L.highestShares} seats={highest} house={house} locale={locale} />
                 <SeatList title={L.lowestShares} seats={lowest} house={house} locale={locale} />
               </div>
-              {all.length > 0 ? null : (
+              {highest.length === 0 ? null : (
                 <SeatList
                   title={L.seatsWon}
                   seats={won}
@@ -221,6 +220,7 @@ export function PartyElectionSeats({
                   locale={locale}
                 />
               )}
+              <SeatList title={L.everySeatContested} seats={all} house={house} locale={locale} />
             </div>
           );
         }}

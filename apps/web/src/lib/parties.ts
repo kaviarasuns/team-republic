@@ -67,7 +67,7 @@ export const shareExtremes = (seats: ReadonlyArray<PartySeat>) => {
   return byShare.length <= EXTREMES * 2
     ? { all: byShare, highest: [], lowest: [] }
     : {
-        all: [],
+        all: byShare,
         highest: byShare.slice(0, EXTREMES),
         lowest: byShare.slice(-EXTREMES).toReversed(),
       };

@@ -103,9 +103,9 @@ describe("shareExtremes", () => {
     expect(shares(shareExtremes(seats(3)).all)).toEqual([2, 1, 0]);
   });
 
-  it("gives the five highest and the five lowest", () => {
+  it("adds the five highest and the five lowest to a longer list", () => {
     const { all, highest, lowest } = shareExtremes(seats(11));
-    expect(all).toEqual([]);
+    expect(all).toHaveLength(11);
     expect(shares(highest)).toEqual([10, 9, 8, 7, 6]);
     expect(shares(lowest)).toEqual([0, 1, 2, 3, 4]);
   });
