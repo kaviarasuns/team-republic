@@ -19,12 +19,13 @@ import type {
 } from "@team-republic/contracts";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
+import { MIN_COMPARED } from "../lib/compare.ts";
 import { displayName } from "../lib/names.ts";
 import { SourceLink } from "../lib/source-link.tsx";
 import { AssetComparisonTable } from "./asset-comparison.tsx";
 import { CandidateAvatar } from "./candidate-avatar.tsx";
 import { PartyLink } from "./party-link.tsx";
-import { ShareResult } from "./share-result.tsx";
+import { quietButton, ShareResult } from "./share-result.tsx";
 
 const numberLink =
   "text-neutral-900 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800";
@@ -149,8 +150,17 @@ export function ConstituencyResultBody({
         </div>
       </dl>
       {data.election.house === "lok_sabha" && member === null ? null : (
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap gap-2 *:min-h-11">
           <ShareResult data={data} member={member} locale={locale} />
+          {data.election.house === "assembly" && data.candidates.length >= MIN_COMPARED ? (
+            <Link
+              to="/constituencies/$constituencyId/compare"
+              params={{ constituencyId: data.constituency.id }}
+              className={`inline-flex items-center ${quietButton}`}
+            >
+              {L.compareCandidates}
+            </Link>
+          ) : null}
         </div>
       )}
 

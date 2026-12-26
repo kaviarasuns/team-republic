@@ -13,9 +13,9 @@ import { lockScroll, trapTab } from "../lib/modal.ts";
 import { CARD_HEIGHT, CARD_WIDTH } from "../lib/share-card-layout.ts";
 import { drawShareCard } from "../lib/share-card-picture.ts";
 
-const quietButton =
+export const quietButton =
   "cursor-pointer rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-neutral-900 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.18)] hover:bg-neutral-100";
-const strongButton =
+export const strongButton =
   "cursor-pointer rounded-lg bg-neutral-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-neutral-700";
 
 export function ShareResult({

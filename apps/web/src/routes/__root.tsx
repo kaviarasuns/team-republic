@@ -1,22 +1,21 @@
 import { createRootRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { AppShell } from "../components/app-shell.tsx";
+import { AppShell, type ShellWidth } from "../components/app-shell.tsx";
 
 export const Route = createRootRoute({
   component: RootComponent,
 });
 
+const WIDE = [/^\/$/, /^\/leaderboard$/, /^\/elections(\/|$)/, /\/compare$/];
+
+const widthOf = (pathname: string): ShellWidth => {
+  if (pathname === "/map") return "full";
+  return WIDE.some((pattern) => pattern.test(pathname)) ? "wide" : "reading";
+};
+
 function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
-    <AppShell
-      width={
-        pathname === "/map"
-          ? "full"
-          : ["/", "/leaderboard"].includes(pathname) || pathname.startsWith("/elections")
-            ? "wide"
-            : "reading"
-      }
-    >
+    <AppShell width={widthOf(pathname)}>
       <Outlet />
     </AppShell>
   );

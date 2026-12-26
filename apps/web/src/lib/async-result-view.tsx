@@ -8,6 +8,7 @@ type AsyncResultViewProps<A, E> = {
   retry: () => void;
   locale: Locale;
   onSuccess: (value: A) => ReactNode;
+  notFound?: string;
 };
 
 export function LoadFailed({
@@ -37,7 +38,12 @@ export function LoadFailed({
   );
 }
 
-function errorMessage(error: unknown, retry: () => void, locale: Locale): ReactNode {
+function errorMessage(
+  error: unknown,
+  retry: () => void,
+  locale: Locale,
+  notFound: string | undefined,
+): ReactNode {
   const L = labels[locale];
   if (
     typeof error === "object" &&
@@ -65,7 +71,7 @@ function errorMessage(error: unknown, retry: () => void, locale: Locale): ReactN
             className="rounded-lg border border-neutral-200 bg-white px-4 py-6 text-neutral-700"
             role="status"
           >
-            {L.notFound}
+            {notFound ?? L.notFound}
           </p>
         );
       default:
@@ -80,6 +86,7 @@ export function AsyncResultView<A, E>({
   retry,
   locale,
   onSuccess,
+  notFound,
 }: AsyncResultViewProps<A, E>) {
   const L = labels[locale];
 
@@ -93,7 +100,7 @@ export function AsyncResultView<A, E>({
         </p>
       ),
     onSuccess: (success) => onSuccess(success.value),
-    onError: (error) => errorMessage(error, retry, locale),
+    onError: (error) => errorMessage(error, retry, locale, notFound),
     onDefect: () => <LoadFailed retry={retry} locale={locale} />,
   });
 }

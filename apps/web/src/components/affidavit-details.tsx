@@ -51,7 +51,7 @@ function Panel({
   );
 }
 
-function PageLink({
+export function PageLink({
   document,
   page,
   locale,
@@ -158,6 +158,36 @@ function SectionPanel({
   );
 }
 
+export function IncomeTables({
+  rows,
+  locale,
+}: {
+  rows: NonNullable<Details["income"]>["rows"];
+  locale: Locale;
+}) {
+  const L = detailLabels[locale];
+  const holders = [...new Set(rows.map(({ holder }) => holder))];
+  return holders.map((holder) => (
+    <table key={holder} className="w-full border-collapse">
+      <caption className="pb-1 text-left text-neutral-900">{L.holder[holder]}</caption>
+      <tbody>
+        {rows
+          .filter((row) => row.holder === holder)
+          .map(({ year, rupees }) => (
+            <tr key={year} className="border-t border-neutral-100 text-neutral-700">
+              <th scope="row" className="py-1 pr-3 text-left font-normal whitespace-nowrap">
+                {year}
+              </th>
+              <td className="py-1 text-right tabular-nums">
+                {rupees === null ? L.unread : rupeesText(rupees, locale)}
+              </td>
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  ));
+}
+
 function IncomePanel({
   income,
   document,
@@ -168,34 +198,43 @@ function IncomePanel({
   locale: Locale;
 }) {
   const L = detailLabels[locale];
-  const holders = [...new Set(income.rows.map(({ holder }) => holder))];
   return (
     <Panel title={L.income} value={income.rows.length === 0 ? L.nothingDeclared : null}>
       <p className="text-xs text-neutral-600">
         {L.incomeNote} <PageLink document={document} page={income.page} locale={locale} />
       </p>
       <div className="mt-2 grid gap-4 sm:grid-cols-2">
-        {holders.map((holder) => (
-          <table key={holder} className="w-full border-collapse">
-            <caption className="pb-1 text-left text-neutral-900">{L.holder[holder]}</caption>
-            <tbody>
-              {income.rows
-                .filter((row) => row.holder === holder)
-                .map(({ year, rupees }) => (
-                  <tr key={year} className="border-t border-neutral-100 text-neutral-700">
-                    <th scope="row" className="py-1 text-left font-normal">
-                      {year}
-                    </th>
-                    <td className="py-1 text-right tabular-nums">
-                      {rupees === null ? L.unread : rupeesText(rupees, locale)}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        ))}
+        <IncomeTables rows={income.rows} locale={locale} />
       </div>
     </Panel>
+  );
+}
+
+export const statementsOf = (
+  statements: ReadonlyArray<AffidavitStatement>,
+  kind: AffidavitStatement["kind"],
+) => {
+  const own = statements.filter((statement) => statement.kind === kind);
+  return { first: own[0], said: own.filter(({ read, text }) => !read || text !== null) };
+};
+
+export function StatementList({
+  said,
+  locale,
+}: {
+  said: ReadonlyArray<AffidavitStatement>;
+  locale: Locale;
+}) {
+  const L = detailLabels[locale];
+  return (
+    <ul className="space-y-1 text-neutral-700">
+      {said.map(({ holder, kind, read, text }) => (
+        <li key={holder ?? kind}>
+          {holder === null ? null : <span className="text-neutral-900">{L.holder[holder]}: </span>}
+          {read ? text : L.unread}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -211,22 +250,11 @@ function StatementsPanel({
   locale: Locale;
 }) {
   const L = detailLabels[locale];
-  const own = statements.filter((statement) => statement.kind === kind);
-  const said = own.filter(({ read, text }) => !read || text !== null);
-  const first = own[0];
+  const { first, said } = statementsOf(statements, kind);
   if (first === undefined) return null;
   return (
     <Panel title={L.statement[kind]} value={said.length === 0 ? L.nothingDeclared : null}>
-      <ul className="space-y-1 text-neutral-700">
-        {said.map(({ holder, read, text }) => (
-          <li key={holder ?? kind}>
-            {holder === null ? null : (
-              <span className="text-neutral-900">{L.holder[holder]}: </span>
-            )}
-            {read ? text : L.unread}
-          </li>
-        ))}
-      </ul>
+      <StatementList said={said} locale={locale} />
       <p className="mt-1">
         <PageLink document={document} page={first.page} locale={locale} />
       </p>

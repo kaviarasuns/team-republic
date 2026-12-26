@@ -1,5 +1,5 @@
 import { labels, localizedName, type Locale } from "@team-republic/client";
-import type { ConstituencyOutcome } from "@team-republic/contracts";
+import type { ConstituencyOutcome, LocalizedName, Party } from "@team-republic/contracts";
 import { matchesQuery } from "./directory.ts";
 
 export const MEASURES = ["votes", "share", "lead", "margin"] as const;
@@ -56,8 +56,18 @@ export const rankMlas = (
 };
 
 export const matchesMla = (seat: WonSeat, query: string, locale: Locale): boolean => {
-  if (matchesQuery(seat.constituency, query, locale)) return true;
   const { name, party } = seat.winner;
+  return (
+    matchesQuery(seat.constituency, query, locale) || matchesPerson(name, party, query, locale)
+  );
+};
+
+export const matchesPerson = (
+  name: LocalizedName,
+  party: Party | null,
+  query: string,
+  locale: Locale,
+): boolean => {
   const texts =
     party === null
       ? [labels[locale].independent, labels[locale].independentShort]
