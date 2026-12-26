@@ -11,6 +11,9 @@ import {
   type ConstituencySummary,
   DataUnavailable,
   type DeclaredTotals,
+  type District,
+  DistrictNotFound,
+  type DistrictResult,
   type Election,
   type ElectionId,
   ElectionNotFound,
@@ -63,6 +66,14 @@ import {
   seatShare,
   tallyElections,
 } from "./party-record.ts";
+import {
+  closestResult,
+  type DistrictResultRow,
+  districtsOf,
+  lastResult,
+  sharesAgainstState,
+  withMargins,
+} from "./district-record.ts";
 import {
   type ElectionTallies,
   nearestElections,
@@ -394,6 +405,33 @@ const toPartySeat = (row: PartyCandidacyRow): PartySeat => ({
   isWinner: row.isWinner,
 });
 
+const toDistrict = ({
+  slug,
+  nameEn,
+  nameTa,
+  seats,
+}: ReturnType<typeof districtsOf>[number]): District => ({
+  slug,
+  name: { en: nameEn, ta: nameTa },
+  seats: seats.map((seat) => ({
+    number: seat.number,
+    name: { en: seat.nameEn, ta: seat.nameTa },
+    reservation: seat.reservation,
+  })),
+});
+
+const toDistrictResult = ({
+  constituency,
+  margin: lead,
+  marginShare,
+  ...row
+}: DistrictResultRow): DistrictResult => ({
+  ...toSeatWinner(row),
+  number: constituency.number,
+  margin: lead,
+  marginShare,
+});
+
 const HOUSE_SEATS: Readonly<Record<Election["house"], number>> = {
   assembly: CONSTITUENCY_COUNT,
   lok_sabha: LOK_SABHA_SEATS,
@@ -410,9 +448,9 @@ const toOverview = (
   turnout: turnout(seats),
 });
 
-const documentsOf = (constituencies: ReadonlyArray<ConstituencyRow>): ReadonlyArray<SourceRef> => [
+const documentsOf = (sources: ReadonlyArray<SourceRow>): ReadonlyArray<SourceRef> => [
   ...new Map(
-    constituencies.map(({ source }) => [
+    sources.map((source) => [
       source.sourceDocumentId,
       toSourceRef({ ...source, sheet: null, row: null, page: null }),
     ]),
@@ -487,6 +525,34 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
         return new Map(
           chosen.flatMap((photo) => (photo === null ? [] : [[photo.candidacyId, toPhoto(photo)]])),
         );
+      });
+
+    const mpSeats = (election: ElectionRow) =>
+      Effect.gen(function* () {
+        const [constituencies, candidacies, members] = yield* Effect.all([
+          repo.listConstituencies(election.id),
+          repo.listElectionCandidacies(election.id),
+          repo.listParliamentMembers,
+        ]);
+        const photoOf = yield* winnerPhotos(candidacies);
+        const winners = new Map(
+          candidacies.filter((row) => row.isWinner).map((row) => [row.constituencyId, row]),
+        );
+        return {
+          seats: [...constituencies]
+            .sort((a, b) => a.number - b.number)
+            .map((constituency) => ({
+              constituency: toConstituency(constituency),
+              mp: seatHolder(
+                election,
+                constituency,
+                winners.get(constituency.id) ?? null,
+                members,
+                photoOf,
+              ),
+            })),
+          check: memberListCheck(members),
+        };
       });
 
     const currentAssembly = repo.latestGeneralElection.pipe(
@@ -697,7 +763,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                 const seat = constituencies.find((row) => row.number === constituencyNumber);
                 return seat === undefined ? [] : [{ constituency: toConstituency(seat), member }];
               }),
-            sources: documentsOf(constituencies),
+            sources: documentsOf(constituencies.map(({ source }) => source)),
           };
         }),
 
@@ -736,31 +802,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
           if (election === null) {
             return yield* new DataUnavailable({ message: "No Lok Sabha election is stored yet." });
           }
-          const [constituencies, candidacies, members] = yield* Effect.all([
-            repo.listConstituencies(election.id),
-            repo.listElectionCandidacies(election.id),
-            repo.listParliamentMembers,
-          ]);
-          const photoOf = yield* winnerPhotos(candidacies);
-          const winners = new Map(
-            candidacies.filter((row) => row.isWinner).map((row) => [row.constituencyId, row]),
-          );
-          return {
-            election: toElection(election),
-            seats: [...constituencies]
-              .sort((a, b) => a.number - b.number)
-              .map((constituency) => ({
-                constituency: toConstituency(constituency),
-                mp: seatHolder(
-                  election,
-                  constituency,
-                  winners.get(constituency.id) ?? null,
-                  members,
-                  photoOf,
-                ),
-              })),
-            check: memberListCheck(members),
-          };
+          return { election: toElection(election), ...(yield* mpSeats(election)) };
         }),
 
       GetLokSabhaSeat: ({ constituencyId }) =>
@@ -827,9 +869,9 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             current !== null && (own?.id === current.id || own?.termElectionId === current.id);
           const seat =
             isCurrentTerm && lokSabha !== null
-              ? yield* repo.findLokSabhaSeatOf(constituency.number)
-              : null;
-          if (seat === null || lokSabha === null) return { seat: null };
+              ? (yield* repo.listLokSabhaSeatsOf([constituency.number]))[0]?.constituency
+              : undefined;
+          if (seat === undefined || lokSabha === null) return { seat: null };
           const [candidacies, members] = yield* Effect.all([
             repo.listCandidacies(seat.id),
             repo.listParliamentMembers,
@@ -890,6 +932,104 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
               }),
             ),
             byeElectionsSince,
+          };
+        }),
+
+      ListDistricts: () =>
+        repo.listDistrictSeats.pipe(
+          Effect.map((rows) => ({
+            districts: districtsOf(rows).map(toDistrict),
+            sources: documentsOf(rows.flatMap(({ sources }) => sources)),
+          })),
+        ),
+
+      GetDistrict: ({ slug }) =>
+        Effect.gen(function* () {
+          const district = districtsOf(yield* repo.listDistrictSeats).find(
+            (row) => row.slug === slug,
+          );
+          if (district === undefined) return yield* new DistrictNotFound({ slug });
+          const numbers = district.seats.map(({ number }) => number);
+          const elections = (yield* repo.listElections).filter(
+            ({ year }) => year >= FIRST_ELECTION_ON_2008_BOUNDARIES,
+          );
+          const ids = elections.map(({ id }) => id);
+          const lokSabha = yield* repo.lokSabhaElection;
+          const [stateTallies, partiesHere, winners, vacancies, lokSabhaSeats, mps, seatTotals] =
+            yield* Effect.all([
+              electionTallies(ids),
+              repo.listElectionPartyTallies(ids, numbers),
+              repo.listAssemblyWinners(numbers, FIRST_ELECTION_ON_2008_BOUNDARIES),
+              repo.listVacancies,
+              repo.listLokSabhaSeatsOf(numbers),
+              lokSabha === null ? Effect.succeed({ seats: [], check: null }) : mpSeats(lokSabha),
+              repo.partySeatTotals("assembly"),
+            ]);
+          const here = new Set(winners.map(({ constituencyId }) => constituencyId));
+          const talliesHere = {
+            seats: stateTallies.seats.filter((seat) => here.has(seat.constituencyId)),
+            parties: partiesHere,
+          };
+          const results = withMargins(winners, talliesHere.seats);
+          const general = elections
+            .filter(({ kind }) => kind === "general")
+            .sort((a, b) => b.year - a.year);
+          const [current] = general;
+          const { seats, ...named } = toDistrict(district);
+          const seatsToday = seats.map((seat) => {
+            const last = current === undefined ? null : lastResult(results, current, seat.number);
+            const vacancy =
+              current === undefined || last === null
+                ? null
+                : vacancyOf(current, last.constituency, vacancies);
+            return {
+              ...seat,
+              vacancy,
+              lastResult: last === null ? null : toDistrictResult(last),
+            };
+          });
+          return {
+            ...named,
+            seats: seatsToday.map(({ vacancy, ...seat }) => ({
+              ...seat,
+              isVacant: vacancy !== null,
+            })),
+            vacancyCheck:
+              seatsToday.find(({ vacancy }) => vacancy !== null)?.vacancy?.check ?? null,
+            lokSabhaSeats: mps.seats.flatMap((seat) => {
+              const assemblySeats = lokSabhaSeats
+                .filter(({ constituency }) => constituency.id === seat.constituency.id)
+                .map(({ acNumber }) => acNumber);
+              return assemblySeats.length === 0 ? [] : [{ ...seat, assemblySeats }];
+            }),
+            mpCheck: mps.check,
+            elections: general.map((election) => {
+              const own = talliesOf(election.id, talliesHere);
+              const closest = closestResult(results, election.id);
+              return {
+                election: toElection(election),
+                seatsWithResult: own.seats.length,
+                seatsWon: seatsWon(own.parties).map((row) => ({
+                  ...row,
+                  party: toParty(row.party),
+                })),
+                turnout: turnout(own.seats),
+                stateTurnout: turnout(talliesOf(election.id, stateTallies).seats),
+                closest: closest === null ? null : toDistrictResult(closest),
+              };
+            }),
+            partyShares:
+              current === undefined
+                ? []
+                : sharesAgainstState(
+                    talliesOf(current.id, talliesHere),
+                    talliesOf(current.id, stateTallies),
+                  ).map((row) => ({ ...row, party: toNamedParty(row.party) })),
+            partySeatTotals: rankedSeats(seatTotals),
+            sources: documentsOf([
+              ...winners.map(({ constituency }) => constituency.source),
+              ...district.seats.flatMap(({ sources }) => sources),
+            ]),
           };
         }),
 

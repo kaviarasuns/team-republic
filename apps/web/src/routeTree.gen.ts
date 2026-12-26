@@ -17,6 +17,8 @@ import { Route as PlayRouteImport } from './routes/play'
 import { Route as CandidatesIndexRouteImport } from './routes/candidates/index'
 import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$candidateId'
 import { Route as ConstituenciesConstituencyIdRouteImport } from './routes/constituencies/$constituencyId'
+import { Route as DistrictsIndexRouteImport } from './routes/districts/index'
+import { Route as DistrictsDistrictRouteImport } from './routes/districts/$district'
 import { Route as ElectionsIndexRouteImport } from './routes/elections/index'
 import { Route as ElectionsElectionIdRouteImport } from './routes/elections/$electionId'
 import { Route as MpsIndexRouteImport } from './routes/mps/index'
@@ -66,6 +68,16 @@ const ConstituenciesConstituencyIdRoute =
     path: '/constituencies/$constituencyId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const DistrictsIndexRoute = DistrictsIndexRouteImport.update({
+  id: '/districts/',
+  path: '/districts/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DistrictsDistrictRoute = DistrictsDistrictRouteImport.update({
+  id: '/districts/$district',
+  path: '/districts/$district',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ElectionsIndexRoute = ElectionsIndexRouteImport.update({
   id: '/elections/',
   path: '/elections/',
@@ -111,10 +123,12 @@ export interface FileRoutesByFullPath {
   '/play': typeof PlayRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
+  '/districts/$district': typeof DistrictsDistrictRoute
   '/elections/$electionId': typeof ElectionsElectionIdRoute
   '/mps/$constituencyId': typeof MpsConstituencyIdRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
   '/candidates/': typeof CandidatesIndexRoute
+  '/districts/': typeof DistrictsIndexRoute
   '/elections/': typeof ElectionsIndexRoute
   '/mps/': typeof MpsIndexRoute
   '/parties/': typeof PartiesIndexRoute
@@ -128,10 +142,12 @@ export interface FileRoutesByTo {
   '/play': typeof PlayRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
+  '/districts/$district': typeof DistrictsDistrictRoute
   '/elections/$electionId': typeof ElectionsElectionIdRoute
   '/mps/$constituencyId': typeof MpsConstituencyIdRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
   '/candidates': typeof CandidatesIndexRoute
+  '/districts': typeof DistrictsIndexRoute
   '/elections': typeof ElectionsIndexRoute
   '/mps': typeof MpsIndexRoute
   '/parties': typeof PartiesIndexRoute
@@ -146,10 +162,12 @@ export interface FileRoutesById {
   '/play': typeof PlayRoute
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
+  '/districts/$district': typeof DistrictsDistrictRoute
   '/elections/$electionId': typeof ElectionsElectionIdRoute
   '/mps/$constituencyId': typeof MpsConstituencyIdRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
   '/candidates/': typeof CandidatesIndexRoute
+  '/districts/': typeof DistrictsIndexRoute
   '/elections/': typeof ElectionsIndexRoute
   '/mps/': typeof MpsIndexRoute
   '/parties/': typeof PartiesIndexRoute
@@ -165,10 +183,12 @@ export interface FileRouteTypes {
     | '/play'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
+    | '/districts/$district'
     | '/elections/$electionId'
     | '/mps/$constituencyId'
     | '/parties/$partyId'
     | '/candidates/'
+    | '/districts/'
     | '/elections/'
     | '/mps/'
     | '/parties/'
@@ -182,10 +202,12 @@ export interface FileRouteTypes {
     | '/play'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
+    | '/districts/$district'
     | '/elections/$electionId'
     | '/mps/$constituencyId'
     | '/parties/$partyId'
     | '/candidates'
+    | '/districts'
     | '/elections'
     | '/mps'
     | '/parties'
@@ -199,10 +221,12 @@ export interface FileRouteTypes {
     | '/play'
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
+    | '/districts/$district'
     | '/elections/$electionId'
     | '/mps/$constituencyId'
     | '/parties/$partyId'
     | '/candidates/'
+    | '/districts/'
     | '/elections/'
     | '/mps/'
     | '/parties/'
@@ -217,10 +241,12 @@ export interface RootRouteChildren {
   PlayRoute: typeof PlayRoute
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
   ConstituenciesConstituencyIdRoute: typeof ConstituenciesConstituencyIdRoute
+  DistrictsDistrictRoute: typeof DistrictsDistrictRoute
   ElectionsElectionIdRoute: typeof ElectionsElectionIdRoute
   MpsConstituencyIdRoute: typeof MpsConstituencyIdRoute
   PartiesPartyIdRoute: typeof PartiesPartyIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
+  DistrictsIndexRoute: typeof DistrictsIndexRoute
   ElectionsIndexRoute: typeof ElectionsIndexRoute
   MpsIndexRoute: typeof MpsIndexRoute
   PartiesIndexRoute: typeof PartiesIndexRoute
@@ -285,6 +311,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConstituenciesConstituencyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/districts/': {
+      id: '/districts/'
+      path: '/districts'
+      fullPath: '/districts/'
+      preLoaderRoute: typeof DistrictsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/districts/$district': {
+      id: '/districts/$district'
+      path: '/districts/$district'
+      fullPath: '/districts/$district'
+      preLoaderRoute: typeof DistrictsDistrictRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/elections/': {
       id: '/elections/'
       path: '/elections'
@@ -345,10 +385,12 @@ const rootRouteChildren: RootRouteChildren = {
   PlayRoute: PlayRoute,
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
   ConstituenciesConstituencyIdRoute: ConstituenciesConstituencyIdRoute,
+  DistrictsDistrictRoute: DistrictsDistrictRoute,
   ElectionsElectionIdRoute: ElectionsElectionIdRoute,
   MpsConstituencyIdRoute: MpsConstituencyIdRoute,
   PartiesPartyIdRoute: PartiesPartyIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
+  DistrictsIndexRoute: DistrictsIndexRoute,
   ElectionsIndexRoute: ElectionsIndexRoute,
   MpsIndexRoute: MpsIndexRoute,
   PartiesIndexRoute: PartiesIndexRoute,

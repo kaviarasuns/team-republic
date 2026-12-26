@@ -27,6 +27,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ReactNode, useId, useMemo, useState } from "react";
 import { PartyLink } from "../../components/party-link.tsx";
+import { ShareBar, ShareKey } from "../../components/share-bar.tsx";
+import { Sources } from "../../components/sources.tsx";
 import { AsyncResultView } from "../../lib/async-result-view.tsx";
 import {
   largestParties,
@@ -38,7 +40,6 @@ import { useLocale } from "../../lib/locale.tsx";
 import { displayName } from "../../lib/names.ts";
 import { useElectionTitle, usePageTitle } from "../../lib/page-title.ts";
 import { seatPage } from "../../lib/seat-page.ts";
-import { SourceLink } from "../../lib/source-link.tsx";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/elections/$electionId")({
@@ -174,20 +175,7 @@ function Summary({ summary, locale }: { summary: ElectionSummary; locale: Locale
 
       <ByeElections summary={summary} locale={locale} />
 
-      <p className="mt-8 text-sm text-neutral-600">
-        {L.source}:{" "}
-        {summary.sources.map((source, index) => (
-          <span key={source.sourceDocumentId}>
-            {index === 0 ? null : ", "}
-            <SourceLink
-              source={source}
-              className="inline-block py-3 text-neutral-800 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-800"
-            >
-              {L.electionCommission}, {source.title}
-            </SourceLink>
-          </span>
-        ))}
-      </p>
+      <Sources sources={summary.sources} locale={locale} />
     </>
   );
 }
@@ -286,36 +274,6 @@ const VOTES_COLOR = "bg-neutral-400";
 
 const SEATS_COLOR = "bg-neutral-900";
 
-function ShareBar({
-  label,
-  percent,
-  widest,
-  color,
-  locale,
-}: {
-  label: string;
-  percent: number;
-  widest: number;
-  color: string;
-  locale: Locale;
-}) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="sr-only">{label}</span>
-      <span className="min-w-0 flex-1">
-        <span
-          aria-hidden
-          className={`block h-2.5 rounded-r ${color}`}
-          style={{ width: `${share(percent, widest)}%` }}
-        />
-      </span>
-      <span className="w-14 text-right text-sm text-neutral-900 tabular-nums">
-        {formatPercent(percent, locale)}
-      </span>
-    </span>
-  );
-}
-
 function VotesAndSeats({
   parties,
   locale,
@@ -329,16 +287,12 @@ function VotesAndSeats({
     <section className="lg:sticky lg:top-20">
       <h2 className="text-lg font-semibold text-neutral-900">{L.votesAndSeats}</h2>
       <div className="mt-3 rounded-xl bg-white p-3.5 shadow-card">
-        <p aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-neutral-700">
-          <span className="inline-flex items-center gap-1.5">
-            <span className={`size-2.5 rounded-[3px] ${VOTES_COLOR}`} />
-            {L.voteShare}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className={`size-2.5 rounded-[3px] ${SEATS_COLOR}`} />
-            {L.seatShare}
-          </span>
-        </p>
+        <ShareKey
+          items={[
+            [VOTES_COLOR, L.voteShare],
+            [SEATS_COLOR, L.seatShare],
+          ]}
+        />
         <ul className="mt-3 space-y-3">
           {parties.map((row) => (
             <li key={row.party.id}>

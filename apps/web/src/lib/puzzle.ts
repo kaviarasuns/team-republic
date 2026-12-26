@@ -170,10 +170,10 @@ const spokenText = (text: string): string =>
     plainText(text),
   );
 
-export const searchSeats = (
-  seats: ReadonlyArray<ConstituencySummary>,
+export const searchSeats = <T extends Pick<ConstituencySummary, "name" | "district">>(
+  seats: ReadonlyArray<T>,
   query: string,
-): ReadonlyArray<ConstituencySummary> => {
+): ReadonlyArray<T> => {
   if (plainText(query) === "") return seats;
   const place = (texts: ReadonlyArray<string | null | undefined>): number => {
     const places = texts.flatMap((text) =>

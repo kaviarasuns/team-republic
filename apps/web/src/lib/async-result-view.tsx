@@ -66,6 +66,7 @@ function errorMessage(
       case "CandidateNotFound":
       case "ElectionNotFound":
       case "PartyNotFound":
+      case "DistrictNotFound":
         return (
           <p
             className="rounded-lg border border-neutral-200 bg-white px-4 py-6 text-neutral-700"

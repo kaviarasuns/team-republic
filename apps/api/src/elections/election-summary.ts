@@ -6,7 +6,7 @@ const SEATS_LISTED = 5;
 const sum = <T>(rows: ReadonlyArray<T>, value: (row: T) => number): number =>
   rows.reduce((total, row) => total + value(row), 0);
 
-const seatTotal = (seat: SeatTallyRow): number =>
+export const seatTotal = (seat: SeatTallyRow): number =>
   constituencyTotal([{ totalVotes: seat.candidateVotes }], seat.notaVotes);
 
 const tallyName = ({ party }: ElectionPartyTallyRow): string =>

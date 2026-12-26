@@ -9,6 +9,8 @@ import {
   ConstituencyId,
   ConstituencyList,
   ConstituencyResult,
+  DistrictList,
+  DistrictRecord,
   ElectionId,
   ElectionList,
   ElectionMap,
@@ -31,6 +33,7 @@ import {
   CandidateNotFound,
   ConstituencyNotFound,
   DataUnavailable,
+  DistrictNotFound,
   ElectionNotFound,
   PartyNotFound,
   PhotoNotFound,
@@ -99,6 +102,15 @@ export class ElectionRpcs extends RpcGroup.make(
     payload: { constituencyId: ConstituencyId },
     success: AssemblySeatHistory,
     error: ConstituencyNotFound,
+  }),
+  Rpc.make("ListDistricts", {
+    payload: {},
+    success: DistrictList,
+  }),
+  Rpc.make("GetDistrict", {
+    payload: { slug: Schema.String },
+    success: DistrictRecord,
+    error: DistrictNotFound,
   }),
   Rpc.make("SearchCandidates", {
     payload: { query: Schema.String.check(Schema.isMaxLength(CANDIDATE_QUERY_MAX)) },

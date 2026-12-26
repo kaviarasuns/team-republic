@@ -52,6 +52,7 @@ describe("groupSeats", () => {
     const groups = groupSeats(seats, "district", "en");
     expect(groups.map((g) => g.label)).toEqual(["South", "North"]);
     expect(groups[0]?.seats.map((s) => s.constituency.number)).toEqual([1, 3]);
+    expect(groups.map((g) => g.districtSlug)).toEqual(["south", "north"]);
   });
 
   it("files names by first letter, alphabetically", () => {
