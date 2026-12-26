@@ -216,6 +216,24 @@ export const SeatWinner = Schema.Struct({
 });
 export type SeatWinner = typeof SeatWinner.Type;
 
+export const PastSeatResult = Schema.Struct({
+  election: Election,
+  result: Schema.NullOr(
+    Schema.Struct({
+      constituencyId: ConstituencyId,
+      winner: Schema.NullOr(SeatWinner.fields.winner),
+      margin: Schema.NullOr(Schema.Number),
+    }),
+  ),
+});
+export type PastSeatResult = typeof PastSeatResult.Type;
+
+export const AssemblySeatHistory = Schema.Struct({
+  elections: Schema.Array(PastSeatResult),
+  byeElectionsSince: Schema.Number,
+});
+export type AssemblySeatHistory = typeof AssemblySeatHistory.Type;
+
 export const UnpublishedByeElection = Schema.Struct({
   termElectionId: ElectionId,
   constituencyNumber: Schema.Number,

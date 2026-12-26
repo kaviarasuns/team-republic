@@ -290,6 +290,10 @@ export const TN_ASSEMBLY_BYE_ELECTIONS: readonly TnAssemblyByeElection[] = [
   },
 ];
 
+export const FIRST_STORED_BYE_ELECTION_YEAR = Math.min(
+  ...TN_ASSEMBLY_BYE_ELECTIONS.map(({ year }) => year),
+);
+
 export const findTnAssemblyByeElection = (id: string): TnAssemblyByeElection | null =>
   TN_ASSEMBLY_BYE_ELECTIONS.find((election) => election.id === id) ?? null;
 

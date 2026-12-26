@@ -31,7 +31,10 @@ import {
 } from "@team-republic/contracts";
 import { Effect } from "effect";
 import { PhotoConfig } from "../config.ts";
-import { FIRST_ELECTION_ON_2008_BOUNDARIES } from "../ingest/elections.ts";
+import {
+  FIRST_ELECTION_ON_2008_BOUNDARIES,
+  FIRST_STORED_BYE_ELECTION_YEAR,
+} from "../ingest/elections.ts";
 import { PARLIAMENT_MEMBER_LIST, UNPUBLISHED_BYE_ELECTIONS } from "../lok-sabha/bye-elections.ts";
 import { yearsOnTheSameMap } from "../lok-sabha/election.ts";
 import { SITTING } from "../lok-sabha/parliament.ts";
@@ -331,14 +334,16 @@ const toSegment = (
   ];
 };
 
+const toWinner = (row: LokSabhaWinnerRow["winner"]): SeatWinner["winner"] => ({
+  candidateId: row.candidateId as CandidateId,
+  name: { en: row.candidateNameEn, ta: row.candidateNameTa },
+  party: toParty(row.party),
+});
+
 const toSeatWinner = (seat: LokSabhaWinnerRow): SeatWinner => ({
   election: toElection(seat.election),
   constituencyId: seat.constituencyId as ConstituencyId,
-  winner: {
-    candidateId: seat.winner.candidateId as CandidateId,
-    name: { en: seat.winner.candidateNameEn, ta: seat.winner.candidateNameTa },
-    party: toParty(seat.winner.party),
-  },
+  winner: toWinner(seat.winner),
 });
 
 const unpublishedByeElections: ReadonlyArray<UnpublishedByeElection> =
@@ -390,14 +395,7 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
             return {
               election: toElection(seat.election),
               constituencyId: seat.constituency.id as ConstituencyId,
-              winner:
-                winner === null
-                  ? null
-                  : {
-                      candidateId: winner.candidateId as CandidateId,
-                      name: { en: winner.candidateNameEn, ta: winner.candidateNameTa },
-                      party: toParty(winner.party),
-                    },
+              winner: winner === null ? null : toWinner(winner),
             };
           }),
         );
@@ -688,6 +686,51 @@ export const ElectionRpcsLive = ElectionRpcs.toLayer(
                 yield* winnerPhotos(candidacies),
               ),
             },
+          };
+        }),
+
+      GetAssemblySeatHistory: ({ constituencyId }) =>
+        Effect.gen(function* () {
+          const constituency = yield* repo.findConstituency(constituencyId);
+          const own =
+            constituency === null ? null : yield* repo.findElection(constituency.electionId);
+          if (constituency === null || own?.house !== "assembly") {
+            return yield* new ConstituencyNotFound({ constituencyId });
+          }
+          const byeElectionsSince = FIRST_STORED_BYE_ELECTION_YEAR;
+          if (own.year < FIRST_ELECTION_ON_2008_BOUNDARIES) {
+            return { elections: [], byeElectionsSince };
+          }
+          const [elections, seats] = yield* Effect.all([
+            repo.listElections,
+            repo.listAssemblySeats(constituency.number, FIRST_ELECTION_ON_2008_BOUNDARIES),
+          ]);
+          const seatIn = new Map(seats.map((seat) => [seat.electionId, seat.constituencyId]));
+          const shown = elections
+            .filter(
+              (election) =>
+                seatIn.has(election.id) ||
+                (election.kind === "general" && election.year >= FIRST_ELECTION_ON_2008_BOUNDARIES),
+            )
+            .sort((a, b) => b.year - a.year || b.id.localeCompare(a.id));
+          return {
+            elections: yield* Effect.forEach(shown, (election) =>
+              Effect.gen(function* () {
+                const seatId = seatIn.get(election.id);
+                if (seatId === undefined) return { election: toElection(election), result: null };
+                const rows = yield* repo.listCandidacies(seatId);
+                const winner = rows.find((row) => row.isWinner);
+                return {
+                  election: toElection(election),
+                  result: {
+                    constituencyId: seatId as ConstituencyId,
+                    winner: winner === undefined ? null : toWinner(winner),
+                    margin: margin(rows),
+                  },
+                };
+              }),
+            ),
+            byeElectionsSince,
           };
         }),
 

@@ -49,6 +49,9 @@ export const lokSabhaSeatAtom = (constituencyId: ConstituencyId) =>
 export const assemblySeatMpAtom = (constituencyId: ConstituencyId) =>
   ElectionClient.query("GetAssemblySeatMp", { constituencyId });
 
+export const assemblySeatHistoryAtom = (constituencyId: ConstituencyId) =>
+  ElectionClient.query("GetAssemblySeatHistory", { constituencyId });
+
 export const candidateProfileAtom = (candidateId: CandidateId) =>
   ElectionClient.query(
     "GetCandidateProfile",

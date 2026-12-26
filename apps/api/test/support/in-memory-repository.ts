@@ -102,6 +102,16 @@ const electionRepository = (data: InMemoryData) =>
                 .map((constituency) => ({ election, constituency })),
             ),
         ),
+      listAssemblySeats: (number, fromYear) =>
+        Effect.sync(() =>
+          data.elections
+            .filter((e) => e.house === "assembly" && e.year >= fromYear)
+            .flatMap((election) =>
+              data.constituencies
+                .filter((c) => c.electionId === election.id && c.number === number)
+                .map((c) => ({ electionId: election.id, constituencyId: c.id })),
+            ),
+        ),
       listElectionCandidacies: (electionId) =>
         Effect.sync(() => data.candidacies.filter((c) => c.electionId === electionId)),
       partySeatTotals: (house) =>

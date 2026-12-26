@@ -1,6 +1,6 @@
 # Team Republic — Product Doc (working name)
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
 ## Vision
 A politically neutral app for Indian election history and candidate information, starting with Tamil Nadu and India.
@@ -32,6 +32,7 @@ The voter can find a constituency, check the candidates before polling day, and 
 - The constituency shows the sitting MLA. That person is the latest general-election winner, or the winner of a later bye-election in the ECI reports. If the Assembly's own members page lists the seat as vacant, the constituency says so, with the reason, above the result.
 - On the website, a seat in the current Assembly also names its sitting MP, and an MPs page lists the 39 Lok Sabha constituencies. Each has a page with the MP, the 2024 result and how each Assembly constituency inside it voted. The MP is checked against Parliament's list of members every week, and a seat nobody holds shows as vacant. For a member who won in 2024, the page also shows their photo, under the same photo rules as candidates, and the family assets and loans they declared, with a link to the full affidavit. The page also lists the winners of the 14 earlier elections since 1967. A constituency links only to its results on the same boundaries: 1967 and 1971, 1977 to 2004, and 2009 on.
 - The app is in Tamil and in English. It stores a Tamil name and an English name for a candidate, a party, and a place when the government file contains that form. If the file has one language, that form is stored and the other name stays empty.
+- On the website, an Assembly seat also lists its past results since 2011, when today's boundaries came into use: the winner, party and margin of each general election, and of the bye-elections since 2023.
 - When a new official result is stored, an open constituency screen updates from the event log under Tech stack. The number still comes from an ECI statistical report or an ECI bye-election report.
 - Every result figure links to the ECI file it came from. Every affidavit figure links to the affidavit PDF it came from.
 - The web app shows the 234 Assembly constituencies, or the 39 Lok Sabha ones, on a map, for one election at a time. The voter can colour it by the winning party, by the winning margin, or by the change in one party's vote share since the general election before, and can pick a seat to see its result. The phone app has the map with the first two, with pinch to zoom and a search that jumps to a seat.
@@ -180,3 +181,4 @@ Note: t3code itself uses Effect's SQL client with raw SQL on SQLite, no ORM. We 
 - 2026-12-25: A reader can save or share a seat's result as a picture, on the website first. It carries only checked ECI results. Affidavit figures stay off it, because they are read by machine and a picture leaves their warning behind. It names Team Republic but prints no web address while the site is private. If the seat is vacant or a later bye-election filled it, the picture says so (ADR 0016).
 - 2026-12-25: The website map shows where a party gained or lost vote share between two consecutive general elections, ahead of the other V2 ideas (ADR 0008). The phone app follows later.
 - 2026-12-25: The website shows the MPs' photos and what the 39 winners of 2024 declared in their affidavits, read by AI the same way as the Assembly winners' (ADR 0007). Only the winners' affidavits are read, so a Lok Sabha page does not compare candidates.
+- 2026-12-26: The next stretch of work is the website only. It starts with a seat's past results on Assembly pages, matched on the constituency number from 2011 on (ADR 0008).

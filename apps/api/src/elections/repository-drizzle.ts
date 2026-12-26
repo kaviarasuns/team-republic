@@ -306,6 +306,21 @@ export const ElectionRepositoryDrizzle = Layer.effect(
           ),
         ),
 
+      listAssemblySeats: (number, fromYear) =>
+        run(
+          db
+            .select({ electionId: t.election.id, constituencyId: t.constituency.id })
+            .from(t.constituency)
+            .innerJoin(t.election, eq(t.election.id, t.constituency.electionId))
+            .where(
+              and(
+                eq(t.election.house, "assembly"),
+                gte(t.election.year, fromYear),
+                eq(t.constituency.number, number),
+              ),
+            ),
+        ),
+
       listElectionCandidacies: (electionId) =>
         run(
           selectCandidacies().where(

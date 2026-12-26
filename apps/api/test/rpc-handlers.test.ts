@@ -516,6 +516,7 @@ describe("ElectionRpcs", () => {
     });
     const data: InMemoryData = {
       elections: [
+        general("g-2006", 2006),
         general("g-2016", 2016),
         general("g-2021", 2021),
         bye("tn-be-2023-02-ac005", 2023, "g-2021"),
@@ -525,6 +526,7 @@ describe("ElectionRpcs", () => {
         bye("tn-be-2026-10-ac005", 2026, "g-2021"),
       ],
       constituencies: [
+        seat("g06-5", "g-2006", 5),
         seat("g21-5", "g-2021", 5),
         seat("b23-5", "tn-be-2023-02-ac005", 5),
         seat("b25-5", "tn-be-2025-02-ac005", 5),
@@ -581,6 +583,33 @@ describe("ElectionRpcs", () => {
           name: { en: "Name Only Party", ta: null },
         });
       }),
+    );
+
+    it.effect("lists a seat's elections on today's boundaries, newest first", () =>
+      runWith((client) =>
+        Effect.gen(function* () {
+          const history = yield* client.GetAssemblySeatHistory({
+            constituencyId: "g21-5" as ConstituencyId,
+          });
+          expect(
+            history.elections.map(({ election, result }) => [
+              election.id,
+              result === null ? "no result" : (result.winner?.name.en ?? null),
+            ]),
+          ).toEqual([
+            ["tn-be-2026-10-ac005", null],
+            ["tn-be-2025-02-ac005", "Second Bye Winner"],
+            ["tn-be-2023-02-ac005", "First Bye Winner"],
+            ["g-2021", "General Winner"],
+            ["tn-be-2019-04-ac005", "Earlier Term Winner"],
+            ["g-2016", "no result"],
+          ]);
+          const older = yield* client.GetAssemblySeatHistory({
+            constituencyId: "g06-5" as ConstituencyId,
+          });
+          expect(older.elections).toEqual([]);
+        }),
+      ),
     );
 
     it.effect("marks a vacant seat in its own term only", () =>

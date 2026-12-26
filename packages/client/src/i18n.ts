@@ -206,6 +206,11 @@ export const labels = {
     noWinnerMatches: "No winner or constituency matches your search.",
     wonBy: (votes: string) => `won by ${votes} votes`,
     otherLokSabhaElections: "Other Lok Sabha elections in this constituency",
+    seatHistory: "Past results in this constituency",
+    shownAbove: "Shown above",
+    noResultInReport: "No result in this election's report",
+    seatHistoryNote: (since: number, byeElectionsSince: number) =>
+      `Elections since ${since}, when today's boundaries came into use. Bye-elections before ${byeElectionsSince} are not included.`,
     pastResultNote: (year: number) => `This is the ${year} result.`,
     seeCurrentMp: "See the MP today",
     electionTitle: {
@@ -430,6 +435,11 @@ export const labels = {
     noWinnerMatches: "உங்கள் தேடலுக்குப் பொருந்தும் வெற்றியாளர் அல்லது தொகுதி இல்லை.",
     wonBy: (votes: string) => `${votes} வாக்குகளில் வெற்றி`,
     otherLokSabhaElections: "இந்தத் தொகுதியின் மற்ற மக்களவைத் தேர்தல்கள்",
+    seatHistory: "இந்தத் தொகுதியின் கடந்த கால முடிவுகள்",
+    shownAbove: "மேலே உள்ளது",
+    noResultInReport: "இந்தத் தேர்தலின் அறிக்கையில் முடிவு இல்லை",
+    seatHistoryNote: (since: number, byeElectionsSince: number) =>
+      `இன்றைய தொகுதி எல்லைகள் நடைமுறைக்கு வந்த ${since} முதலான தேர்தல்கள். ${byeElectionsSince}-க்கு முந்தைய இடைத்தேர்தல்கள் சேர்க்கப்படவில்லை.`,
     pastResultNote: (year: number) => `இது ${year}-ஆம் ஆண்டின் முடிவு.`,
     seeCurrentMp: "இன்றைய எம்.பி.யைப் பார்க்க",
     electionTitle: {
