@@ -454,6 +454,43 @@ export const labels = {
       `We have Assembly bye-elections from ${year} on only. Any earlier one in this term is missing here.`,
     rankMlasOfElection: "Rank all the MLAs elected",
     seeEveryConstituency: "See every constituency",
+    findMySeat: "Find my constituency",
+    useMyLocation: "Use my location",
+    locationPrivacy: "Your location stays on this device. We never see or save it.",
+    locating: "Finding your location… Allow it if your browser asks.",
+    youAreIn: "You are in this constituency:",
+    pickYourSeat:
+      "You are close to a boundary, and our map is not exact there. Choose your constituency:",
+    nearStateEdge:
+      "This is near the edge of Tamil Nadu. If you are in Puducherry or another state, this is not your constituency.",
+    locationOutside:
+      "This place is not in any Assembly constituency of Tamil Nadu. You can find yours in the list below.",
+    locationImprecise:
+      "Your device gave only a rough location, so we cannot tell the constituency. Turn on precise location and try again, or find it in the list below.",
+    locationProblem: {
+      denied:
+        "Location is blocked for this site. Allow it in your browser's settings, or find your constituency in the list below.",
+      unavailable:
+        "Your device could not find its location. Try again, or find your constituency in the list below.",
+      timeout:
+        "Finding your location took too long. Try again, or find your constituency in the list below.",
+      unsupported:
+        "This browser cannot give your location to this page. You can find your constituency in the list below.",
+    },
+    notWhereYouVote: "You may be registered to vote in a different place.",
+    checkVoterRoll: "Check on the Election Commission's voter search",
+    seeSeatOnMap: "See it on the map",
+    mySeat: "My seat",
+    saveMySeat: "Save as My seat",
+    savedMySeat: "Saved as My seat, on this device only",
+    mySeatNotKept: "This browser is not saving it. It will be gone when you close the page.",
+    changeMySeat: "Change",
+    forgetMySeat: "Forget",
+    removeMySeat: "Remove as My seat",
+    howToChangeMySeat: "Use your location, or open any constituency and choose “Save as My seat”.",
+    mySeatMissing: (number: string) =>
+      `Your saved seat, number ${number}, is not in the latest election. Please choose it again.`,
+    lastResult: "Last result",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -914,6 +951,44 @@ export const labels = {
       `${year} முதலான சட்டமன்ற இடைத்தேர்தல்கள் மட்டுமே எங்களிடம் உள்ளன. இந்தப் பதவிக்காலத்தில் அதற்கு முன் நடந்திருந்தால், அது இங்கே இருக்காது.`,
     rankMlasOfElection: "இந்த எம்.எல்.ஏ.க்களின் தரவரிசை",
     seeEveryConstituency: "எல்லாத் தொகுதிகளையும் பார்க்க",
+    findMySeat: "என் தொகுதியைக் கண்டறிய",
+    useMyLocation: "இருப்பிடத்தைப் பயன்படுத்து",
+    locationPrivacy: "இருப்பிடம் இந்தச் சாதனத்திலேயே இருக்கும்; நாங்கள் பார்ப்பதோ சேமிப்பதோ இல்லை.",
+    locating: "உங்கள் இருப்பிடத்தைக் கண்டறிகிறது… உலாவி கேட்டால் அனுமதிக்கவும்.",
+    youAreIn: "நீங்கள் இருக்கும் தொகுதி:",
+    pickYourSeat:
+      "நீங்கள் ஒரு தொகுதி எல்லைக்கு அருகில் இருக்கிறீர்கள்; அங்கு எங்கள் வரைபடம் துல்லியமானது அல்ல. உங்கள் தொகுதியைத் தேர்வு செய்யவும்:",
+    nearStateEdge:
+      "இது தமிழ்நாட்டின் எல்லைக்கு அருகில் உள்ளது. நீங்கள் புதுச்சேரியிலோ வேறு மாநிலத்திலோ இருந்தால், இது உங்கள் தொகுதி அல்ல.",
+    locationOutside:
+      "இந்த இடம் தமிழ்நாட்டின் எந்தச் சட்டமன்றத் தொகுதியிலும் இல்லை. உங்கள் தொகுதியைக் கீழே உள்ள பட்டியலில் காணலாம்.",
+    locationImprecise:
+      "உங்கள் சாதனம் தோராயமான இடத்தை மட்டுமே தந்தது; எனவே தொகுதியைச் சொல்ல முடியவில்லை. துல்லியமான இருப்பிடத்தை இயக்கி மீண்டும் முயலவும், அல்லது கீழே உள்ள பட்டியலில் காணவும்.",
+    locationProblem: {
+      denied:
+        "இந்தத் தளத்துக்கு இருப்பிட அனுமதி இல்லை. உலாவியின் அமைப்புகளில் அனுமதிக்கவும், அல்லது கீழே உள்ள பட்டியலில் உங்கள் தொகுதியைக் காணவும்.",
+      unavailable:
+        "உங்கள் சாதனத்தால் இருப்பிடத்தைக் கண்டறிய முடியவில்லை. மீண்டும் முயலவும், அல்லது கீழே உள்ள பட்டியலில் உங்கள் தொகுதியைக் காணவும்.",
+      timeout:
+        "இருப்பிடத்தைக் கண்டறிய அதிக நேரம் ஆனது. மீண்டும் முயலவும், அல்லது கீழே உள்ள பட்டியலில் உங்கள் தொகுதியைக் காணவும்.",
+      unsupported:
+        "இந்த உலாவியால் இந்தப் பக்கத்துக்கு இருப்பிடத்தைத் தர முடியாது. உங்கள் தொகுதியைக் கீழே உள்ள பட்டியலில் காணலாம்.",
+    },
+    notWhereYouVote: "நீங்கள் வாக்காளராகப் பதிவு செய்த இடம் வேறாக இருக்கலாம்.",
+    checkVoterRoll: "தேர்தல் ஆணையத்தின் வாக்காளர் தேடலில் சரிபார்க்க",
+    seeSeatOnMap: "வரைபடத்தில் பார்க்க",
+    mySeat: "என் தொகுதி",
+    saveMySeat: "என் தொகுதியாகச் சேமி",
+    savedMySeat: "என் தொகுதியாக இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்பட்டது",
+    mySeatNotKept: "இந்த உலாவி இதைச் சேமிக்கவில்லை. பக்கத்தை மூடினால் இது அழிந்துவிடும்.",
+    changeMySeat: "மாற்று",
+    forgetMySeat: "நீக்கு",
+    removeMySeat: "என் தொகுதி என்பதை நீக்கு",
+    howToChangeMySeat:
+      "உங்கள் இருப்பிடத்தைப் பயன்படுத்தவும், அல்லது ஒரு தொகுதியைத் திறந்து “என் தொகுதியாகச் சேமி” என்பதைத் தேர்வு செய்யவும்.",
+    mySeatMissing: (number: string) =>
+      `நீங்கள் சேமித்த தொகுதி (எண் ${number}) அண்மைய தேர்தலில் இல்லை. மீண்டும் தேர்வு செய்யவும்.`,
+    lastResult: "கடைசி முடிவு",
     missingSeats: (count: string, _total: number) =>
       `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
   },

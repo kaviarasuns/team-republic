@@ -14,3 +14,11 @@ export const writeStored = (key: string, value: string): boolean => {
     return false;
   }
 };
+
+export const removeStored = (key: string): void => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+};

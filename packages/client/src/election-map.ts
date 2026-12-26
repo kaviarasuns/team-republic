@@ -11,8 +11,11 @@ export const FIRST_MAP_YEAR: Readonly<Record<House, number>> = { assembly: 2011,
 
 export type MapLayer = "party" | "margin";
 
+export const isOnTodaysBoundaries = (election: Election): boolean =>
+  election.year >= FIRST_MAP_YEAR[election.house];
+
 export const isOnMap = (election: Election): boolean =>
-  election.kind === "general" && election.year >= FIRST_MAP_YEAR[election.house];
+  election.kind === "general" && isOnTodaysBoundaries(election);
 
 export const PARTY_SLOTS = ["#2a78d6", "#eb6834", "#1baf7a"] as const;
 

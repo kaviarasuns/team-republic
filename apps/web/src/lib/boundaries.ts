@@ -1,4 +1,6 @@
 import type { House } from "@team-republic/contracts";
+import * as Effect from "effect/Effect";
+import * as Atom from "effect/reactivity/Atom";
 
 const FILES: Readonly<Record<House, { readonly url: string; readonly key: "ac" | "pc" }>> = {
   assembly: { url: "/maps/tn-ac-2008.geojson", key: "ac" },
@@ -13,11 +15,11 @@ export const BOUNDARIES_SOURCE = {
 
 export const BOUNDARIES_CREDIT = `<a href="${BOUNDARIES_SOURCE.url}" target="_blank" rel="noopener noreferrer">${BOUNDARIES_SOURCE.name}</a> (${BOUNDARIES_SOURCE.licence})`;
 
-type Position = readonly [number, number];
+export type Position = readonly [number, number];
 
 export interface SeatFeature {
   readonly type: "Feature";
-  readonly properties: { readonly seat: number };
+  readonly properties: { readonly seat: number; readonly lokSabhaSeat: number };
   readonly geometry:
     | { readonly type: "Polygon"; readonly coordinates: readonly (readonly Position[])[] }
     | {
@@ -44,13 +46,18 @@ const toSeatFeature = (value: unknown, key: "ac" | "pc"): SeatFeature => {
     geometry?: { type?: unknown };
   } | null;
   const seat = feature?.properties?.[key];
+  const lokSabhaSeat = feature?.properties?.pc;
   const type = feature?.geometry?.type;
-  if (typeof seat !== "number" || (type !== "Polygon" && type !== "MultiPolygon")) {
+  if (
+    typeof seat !== "number" ||
+    typeof lokSabhaSeat !== "number" ||
+    (type !== "Polygon" && type !== "MultiPolygon")
+  ) {
     throw new Error("Boundaries file has a feature without a seat number or polygon");
   }
   return {
     type: "Feature",
-    properties: { seat },
+    properties: { seat, lokSabhaSeat },
     geometry: feature?.geometry as SeatFeature["geometry"],
   };
 };
@@ -72,18 +79,21 @@ export const loadBoundaries = async (
   };
 };
 
+export const assemblyBoundariesAtom = Atom.make(
+  Effect.tryPromise((signal) => loadBoundaries("assembly", signal)),
+);
+
+export const ringsOf = ({ geometry }: SeatFeature): readonly (readonly Position[])[] =>
+  geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
+
 export const seatBounds = (collection: SeatCollection, seat: number): Bounds | null => {
   const feature = collection.features.find((item) => item.properties.seat === seat);
   if (feature === undefined) return null;
-  const rings =
-    feature.geometry.type === "Polygon"
-      ? feature.geometry.coordinates
-      : feature.geometry.coordinates.flat();
   let west = Infinity;
   let south = Infinity;
   let east = -Infinity;
   let north = -Infinity;
-  for (const ring of rings) {
+  for (const ring of ringsOf(feature)) {
     for (const [lng, lat] of ring) {
       west = Math.min(west, lng);
       east = Math.max(east, lng);
