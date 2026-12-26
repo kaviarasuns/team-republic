@@ -63,7 +63,8 @@ export function YourMp({
       </p>
     );
   }
-  const seat = AsyncResult.isSuccess(result) ? result.value.seat : null;
+  if (AsyncResult.isInitial(result)) return <div className="mt-4 h-28" />;
+  const seat = result.value.seat;
   if (seat === null) return null;
   return (
     <p className="mt-4 rounded-xl bg-white px-3.5 py-3 text-sm text-neutral-700 shadow-card">

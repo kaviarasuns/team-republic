@@ -31,6 +31,8 @@ import { SourceLink } from "../../lib/source-link.tsx";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/mps/$constituencyId")({
+  loader: ({ context, params }) =>
+    context.startLoading(lokSabhaSeatAtom(params.constituencyId as ConstituencyId)),
   component: LokSabhaSeatPage,
 });
 
@@ -54,6 +56,7 @@ function LokSabhaSeatPage() {
   );
   return (
     <div>
+      {shown === null ? <h1 className="sr-only">{L.lokSabhaConstituency}</h1> : null}
       <AsyncResultView
         result={result}
         retry={retry}
@@ -95,6 +98,13 @@ function LokSabhaSeatPage() {
           </>
         )}
       />
+      {AsyncResult.isFailure(result) ? (
+        <p className="mt-6">
+          <Link to="/mps" className="text-sm text-neutral-600 underline hover:text-neutral-900">
+            ← {L.mps}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

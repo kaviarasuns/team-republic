@@ -12,6 +12,7 @@ interface PickerProps {
 
 export function YearPicker({ locale, ...props }: PickerProps & { locale: Locale }) {
   const result = useAtomValue(electionsAtom);
+  if (AsyncResult.isInitial(result)) return <div className="h-11 w-52" />;
   if (!AsyncResult.isSuccess(result)) return null;
   return (
     <ElectionSelect
@@ -42,7 +43,7 @@ export function ElectionSelect({
         id={id}
         value={value}
         onChange={(event) => onSelect(event.target.value as ElectionId)}
-        className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base shadow-sm"
+        className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base shadow-sm"
       >
         {elections.map((election) => (
           <option key={election.id} value={election.id}>

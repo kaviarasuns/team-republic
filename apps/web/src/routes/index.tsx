@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
-  electionMapAtom,
   electionsAtom,
   featuredParties,
   formatNumber,
@@ -9,6 +8,7 @@ import {
   type Locale,
   partyColor,
   partyText,
+  shownElectionMapAtom,
 } from "@team-republic/client";
 import type {
   ConstituencyId,
@@ -64,6 +64,12 @@ export const Route = createFileRoute("/")({
     }
     return result;
   },
+  loaderDeps: ({ search }) => ({ election: search.election }),
+  loader: ({ context, deps }) =>
+    context.startLoading(
+      deps.election === undefined ? latestElectionMapAtom : shownElectionMapAtom(deps.election),
+      electionsAtom,
+    ),
   component: ConstituenciesPage,
 });
 
@@ -73,15 +79,8 @@ function ConstituenciesPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const elections = useAtomValue(electionsAtom);
-  const shownId =
-    search.election ??
-    (AsyncResult.isSuccess(elections)
-      ? elections.value.elections.find(({ kind }) => kind === "general")?.id
-      : undefined);
-  const mapAtom = useMemo(
-    () => (shownId === undefined ? latestElectionMapAtom : electionMapAtom(shownId)),
-    [shownId],
-  );
+  const mapAtom =
+    search.election === undefined ? latestElectionMapAtom : shownElectionMapAtom(search.election);
   const result = useAtomValue(mapAtom);
   const retry = useRetry(electionsAtom, mapAtom);
   const data = AsyncResult.isSuccess(result) ? result.value : null;
@@ -270,8 +269,8 @@ function Directory({
 
   return (
     <>
-      <div className="sticky top-24 z-10 -mx-4 flex flex-wrap items-center gap-2.5 bg-neutral-50 px-4 py-2.5 sm:top-14">
-        <label className="relative flex min-w-[12rem] flex-[1_1_16rem] items-center sm:max-w-md">
+      <div className="tall:sticky top-25 z-10 -mx-4 flex flex-wrap items-center gap-2.5 bg-neutral-50 px-4 py-2.5 sm:top-14">
+        <label className="relative flex min-w-[min(12rem,100%)] flex-[1_1_16rem] items-center sm:max-w-md">
           <span className="sr-only">{L.search}</span>
           <svg
             className="pointer-events-none absolute left-3 text-neutral-500"
@@ -303,7 +302,7 @@ function Directory({
             placeholder={L.search}
             autoComplete="off"
             spellCheck={false}
-            className="peer h-10 w-full rounded-xl bg-white pr-9 pl-9 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+            className="peer h-11 w-full rounded-xl bg-white pr-9 pl-9 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:h-10 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
           />
           <kbd
             aria-hidden
@@ -313,12 +312,12 @@ function Directory({
           </kbd>
         </label>
         <ReservationSwitch value={reservation} onChange={setReservation} locale={locale} />
-        <label className="md:hidden">
+        <label className="min-w-26 flex-1 md:hidden">
           <span className="sr-only">{jumpLabel}</span>
           <select
             value=""
             onChange={(event) => event.target.value !== "" && jump(event.target.value)}
-            className="h-9 rounded-lg bg-white px-2.5 text-sm font-medium shadow-card"
+            className="h-11 w-full rounded-xl bg-white px-2.5 text-sm font-medium shadow-card"
           >
             <option value="">{jumpLabel}</option>
             {groups.map((group) => (
@@ -383,7 +382,7 @@ function Directory({
             )}
           </div>
         ) : (
-          <div className="gap-4 sm:columns-2 lg:columns-3">
+          <div className="gap-4 sm:max-md:columns-2 lg:columns-2 xl:columns-3">
             {groups.map((group) => (
               <GroupCard
                 key={group.key}
@@ -434,19 +433,18 @@ function ReservationSwitch({
   ];
   return (
     <div
-      role="radiogroup"
+      role="group"
       aria-label={L.reservationFilter}
-      className="inline-flex shrink-0 gap-0.5 rounded-xl bg-neutral-200/70 p-[3px]"
+      className="inline-flex max-w-full flex-wrap gap-0.5 rounded-xl bg-neutral-200/70 p-[3px]"
     >
       {options.map(([option, text, title]) => (
         <button
           key={option}
           type="button"
-          role="radio"
-          aria-checked={value === option}
+          aria-pressed={value === option}
           title={title}
           onClick={() => onChange(option)}
-          className="h-[30px] rounded-lg px-3 text-sm font-medium whitespace-nowrap text-neutral-600 transition-[background-color,color,box-shadow,transform] duration-150 ease-out-strong hover:text-neutral-900 active:scale-[0.97] aria-checked:bg-white aria-checked:text-neutral-900 aria-checked:shadow-[0_0_0_1px_rgb(0_0_0/0.05),0_1px_2px_rgb(0_0_0/0.08)]"
+          className="h-11 min-w-11 rounded-lg px-2.5 md:h-[30px] md:px-3 text-sm font-medium whitespace-nowrap text-neutral-600 transition-[background-color,color,box-shadow,transform] duration-150 ease-out-strong hover:text-neutral-900 active:scale-[0.97] aria-pressed:bg-white aria-pressed:text-neutral-900 aria-pressed:shadow-[0_0_0_1px_rgb(0_0_0/0.05),0_1px_2px_rgb(0_0_0/0.08)]"
         >
           {text}
         </button>
@@ -603,9 +601,9 @@ function SeatRow({
       resetScroll={false}
       data-seat={constituency.id}
       aria-current={current || undefined}
-      className="flex min-h-9 flex-wrap items-center gap-x-2.5 rounded-lg px-2.5 py-1 transition-colors duration-100 ease-out hover:bg-neutral-100 active:bg-neutral-200/70 aria-[current]:bg-neutral-100"
+      className="flex min-h-11 flex-wrap items-center gap-x-2.5 rounded-lg px-2.5 py-1 md:min-h-9 transition-colors duration-100 ease-out hover:bg-neutral-100 active:bg-neutral-200/70 aria-[current]:bg-neutral-100"
     >
-      <span className="w-7 shrink-0 text-xs text-neutral-500 tabular-nums">
+      <span className="w-7 shrink-0 text-xs text-neutral-600 tabular-nums">
         {formatNumber(constituency.number, locale)}
       </span>
       <span className="max-w-[calc(100%-2.375rem)] flex-auto break-words font-medium text-neutral-900">
@@ -622,7 +620,7 @@ function SeatRow({
       {outcome.isVacant ? <VacantTag locale={locale} /> : null}
       {winner !== null ? (
         <span
-          className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-neutral-500"
+          className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-neutral-600"
           title={`${L.winner}: ${
             winner.party !== null ? partyText(winner.party, locale) : L.independent
           }${winner.symbol !== null ? ` · ${L.symbol}: ${winner.symbol}` : ""}`}

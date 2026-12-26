@@ -242,8 +242,8 @@ function MapPage() {
 
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
-      <section className="flex h-[64dvh] min-h-88 shrink-0 flex-col bg-[#fcfcfb] lg:order-2 lg:h-full lg:flex-1">
-        <div className="relative min-h-0 flex-1">
+      <section className="flex shrink-0 flex-col bg-[#fcfcfb] lg:order-2 lg:h-full lg:flex-1">
+        <div className="relative h-[calc(64dvh-6rem)] min-h-64 lg:h-auto lg:min-h-0 lg:flex-1">
           <AsyncResultView
             result={shapes}
             retry={retryShapes}
@@ -267,7 +267,6 @@ function MapPage() {
               {hoveredSeat.summary}
             </SeatTooltip>
           )}
-          <SelectedSeat seat={selectedSeat} house={house} locale={locale} />
           {data !== null && !onMap ? (
             <p className="absolute inset-x-4 top-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 text-sm text-neutral-700 shadow-sm">
               {data.election.kind === "bye"
@@ -278,6 +277,7 @@ function MapPage() {
             </p>
           ) : null}
         </div>
+        <SelectedSeat seat={selectedSeat} house={house} locale={locale} />
         <YearBar
           elections={houseElections ?? []}
           selected={data?.election.id ?? null}
@@ -751,7 +751,7 @@ function SelectedSeat({
 }) {
   return (
     <div
-      className={`absolute right-2 bottom-2 max-w-[calc(100%-4.5rem)] sm:max-w-80 rounded-lg bg-white px-3 py-2 text-sm shadow-md lg:sr-only ${
+      className={`mx-3 mb-3 rounded-lg bg-white px-3 py-2 text-sm shadow-card lg:sr-only ${
         seat === null ? "sr-only" : ""
       }`}
     >

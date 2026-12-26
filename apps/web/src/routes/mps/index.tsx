@@ -43,6 +43,12 @@ export const Route = createFileRoute("/mps/")({
     typeof search.election === "string" && search.election !== ""
       ? { election: search.election as ElectionId }
       : {},
+  loaderDeps: ({ search }) => ({ election: search.election }),
+  loader: ({ context, deps }) =>
+    context.startLoading(
+      lokSabhaElectionsAtom,
+      deps.election === undefined ? mpsAtom : electionMapAtom(deps.election),
+    ),
   component: MpsPage,
 });
 
@@ -126,63 +132,68 @@ function MpsPage() {
   const electionTitle = useElectionTitle();
   usePageTitle(L.mps, past === undefined ? null : electionTitle(past));
   return (
-    <AsyncResultView
-      result={list}
-      retry={retry}
-      locale={locale}
-      onSuccess={({
-        elections,
-        currentElectionId,
-        byeElections,
-        unpublishedByeElections,
-      }: LokSabhaElectionList) => {
-        const asked = elections.find((election) => election.id === search.election)?.id;
-        const shown = asked ?? currentElectionId ?? elections[0]?.id ?? null;
-        const mapped = elections.find((election) => election.id === shown && isOnMap(election));
-        return (
-          <>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.mps}</h1>
-              <ElectionSelect
-                className=""
-                label={L.lokSabhaYear}
-                elections={elections}
-                selected={shown}
-                onSelect={(id) =>
-                  void navigate({
-                    search: id === currentElectionId ? {} : { election: id },
-                    replace: true,
-                  })
-                }
-              />
-            </div>
-            {mapped === undefined ? null : (
-              <p className="mt-2 text-sm">
-                <Link
-                  to="/map"
-                  search={{ election: mapped.id }}
-                  className="text-neutral-700 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
-                >
-                  {L.seeOnMap}
-                </Link>
-              </p>
-            )}
-            {shown === null || shown === currentElectionId ? (
-              <SittingMps locale={locale} />
-            ) : (
-              <PastWinners
-                id={shown}
-                byeElections={byeElections.filter((entry) => entry.termElectionId === shown)}
-                unpublished={unpublishedByeElections.filter(
-                  (entry) => entry.termElectionId === shown,
-                )}
-                locale={locale}
-              />
-            )}
-          </>
-        );
-      }}
-    />
+    <>
+      {AsyncResult.isSuccess(list) ? null : (
+        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.mps}</h1>
+      )}
+      <AsyncResultView
+        result={list}
+        retry={retry}
+        locale={locale}
+        onSuccess={({
+          elections,
+          currentElectionId,
+          byeElections,
+          unpublishedByeElections,
+        }: LokSabhaElectionList) => {
+          const asked = elections.find((election) => election.id === search.election)?.id;
+          const shown = asked ?? currentElectionId ?? elections[0]?.id ?? null;
+          const mapped = elections.find((election) => election.id === shown && isOnMap(election));
+          return (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{L.mps}</h1>
+                <ElectionSelect
+                  className=""
+                  label={L.lokSabhaYear}
+                  elections={elections}
+                  selected={shown}
+                  onSelect={(id) =>
+                    void navigate({
+                      search: id === currentElectionId ? {} : { election: id },
+                      replace: true,
+                    })
+                  }
+                />
+              </div>
+              {mapped === undefined ? null : (
+                <p className="mt-2 text-sm">
+                  <Link
+                    to="/map"
+                    search={{ election: mapped.id }}
+                    className="text-neutral-700 underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-800"
+                  >
+                    {L.seeOnMap}
+                  </Link>
+                </p>
+              )}
+              {shown === null || shown === currentElectionId ? (
+                <SittingMps locale={locale} />
+              ) : (
+                <PastWinners
+                  id={shown}
+                  byeElections={byeElections.filter((entry) => entry.termElectionId === shown)}
+                  unpublished={unpublishedByeElections.filter(
+                    (entry) => entry.termElectionId === shown,
+                  )}
+                  locale={locale}
+                />
+              )}
+            </>
+          );
+        }}
+      />
+    </>
   );
 }
 
@@ -327,7 +338,7 @@ function SeatDirectory({
         aria-label={searchLabel}
         autoComplete="off"
         spellCheck={false}
-        className="mt-4 h-10 w-full rounded-xl bg-white px-3.5 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:text-sm"
+        className="mt-4 h-11 w-full rounded-xl bg-white px-3.5 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:h-10 sm:text-sm"
       />
       {shown.length === 0 ? (
         <p className="py-8 text-center text-neutral-600" role="status">

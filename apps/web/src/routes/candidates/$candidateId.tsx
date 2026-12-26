@@ -30,6 +30,8 @@ import { SourceLink } from "../../lib/source-link.tsx";
 import { useRetry } from "../../lib/use-retry.ts";
 
 export const Route = createFileRoute("/candidates/$candidateId")({
+  loader: ({ context, params }) =>
+    context.startLoading(candidateProfileAtom(params.candidateId as CandidateId)),
   component: CandidateProfilePage,
 });
 
@@ -52,6 +54,7 @@ function CandidateProfilePage() {
 
   return (
     <div>
+      {profile === null ? <h1 className="sr-only">{L.candidate}</h1> : null}
       <AsyncResultView
         result={result}
         retry={retry}

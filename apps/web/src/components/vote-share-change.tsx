@@ -141,7 +141,7 @@ export function SeatChangeCard({
         <Link
           to={seatPage(house)}
           params={{ constituencyId: constituency.id }}
-          className="mt-3 inline-block text-sm font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900"
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-neutral-900 underline decoration-neutral-400 underline-offset-2 hover:decoration-neutral-900"
         >
           {L.fullResult} →
         </Link>

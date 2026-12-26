@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
-  electionMapAtom,
   electionsAtom,
   formatNumber,
   formatPercent,
@@ -10,6 +9,7 @@ import {
   marginPercent,
   partyShort,
   partyText,
+  shownElectionMapAtom,
 } from "@team-republic/client";
 import type { ConstituencyId, Election, ElectionId, ElectionMap } from "@team-republic/contracts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -65,6 +65,12 @@ export const Route = createFileRoute("/leaderboard")({
         : {}),
     };
   },
+  loaderDeps: ({ search }) => ({ election: search.election }),
+  loader: ({ context, deps }) =>
+    context.startLoading(
+      deps.election === undefined ? latestElectionMapAtom : shownElectionMapAtom(deps.election),
+      electionsAtom,
+    ),
   component: LeaderboardPage,
 });
 
@@ -103,10 +109,8 @@ function LeaderboardPage() {
       : years.find(({ id }) => id === search.election)?.id;
   const notRanked =
     AsyncResult.isSuccess(elections) && search.election !== undefined && shownId === undefined;
-  const mapAtom = useMemo(
-    () => (shownId === undefined ? latestElectionMapAtom : electionMapAtom(shownId)),
-    [shownId],
-  );
+  const mapAtom =
+    search.election === undefined ? latestElectionMapAtom : shownElectionMapAtom(search.election);
   const result = useAtomValue(mapAtom);
   const retry = useRetry(electionsAtom, mapAtom);
   const data = AsyncResult.isSuccess(result) && !notRanked ? result.value : null;
@@ -174,7 +178,7 @@ function YearChips({
                 search={({ sort, order }) => ({ sort, order, election: election.id })}
                 resetScroll={false}
                 aria-current={current ? "true" : undefined}
-                className={`flex h-10 items-center rounded-full px-3.5 text-sm tabular-nums transition-transform duration-150 ease-out-strong active:scale-[0.97] ${
+                className={`flex h-11 items-center rounded-full px-3.5 text-sm tabular-nums transition-transform duration-150 ease-out-strong active:scale-[0.97] ${
                   current
                     ? "bg-neutral-900 font-semibold text-white"
                     : "bg-white text-neutral-700 shadow-card hover:text-neutral-900"
@@ -269,7 +273,7 @@ function Leaderboard({ data, locale }: { data: ElectionMap; locale: Locale }) {
           aria-label={L.searchMlas}
           autoComplete="off"
           spellCheck={false}
-          className="h-10 w-full rounded-xl bg-white px-3.5 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:text-sm md:max-w-md"
+          className="h-11 w-full rounded-xl bg-white px-3.5 text-base shadow-card outline-none placeholder:text-neutral-500 focus-visible:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_0_0_4px_rgb(0_0_0/0.06)] sm:h-10 sm:text-sm md:max-w-md"
         />
         <label className="flex min-w-0 items-center gap-3 text-sm font-medium text-neutral-700 lg:hidden">
           <span className="shrink-0">{L.rankBy}</span>
@@ -283,7 +287,7 @@ function Leaderboard({ data, locale }: { data: ElectionMap; locale: Locale }) {
                 resetScroll: false,
               });
             }}
-            className="h-10 min-w-0 rounded-lg border border-neutral-300 bg-white px-2.5 text-base font-normal text-neutral-900"
+            className="h-11 min-w-0 rounded-lg border border-neutral-300 bg-white px-2.5 text-base font-normal text-neutral-900"
           >
             {MEASURES.flatMap((measure) => [
               <option key={`${measure} desc`} value={`${measure} desc`}>
@@ -337,7 +341,7 @@ function PartyTag({ seat, locale }: { seat: WonSeat; locale: Locale }) {
   return (
     <span
       title={party === null ? labels[locale].independent : partyText(party, locale)}
-      className="inline-block rounded bg-white px-1.5 py-px text-xs font-semibold whitespace-nowrap text-neutral-700 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]"
+      className="inline-block rounded bg-white px-1.5 py-px text-xs font-semibold text-neutral-700 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]"
     >
       {partyShort(party, locale)}
     </span>
@@ -382,7 +386,7 @@ function Board({
     return seat.margin === null ? null : voteCount(seat.margin, locale);
   };
   return (
-    <section className="rounded-xl bg-white p-2 shadow-card">
+    <section className="min-w-0 rounded-xl bg-white p-2 shadow-card">
       <header className="px-3 pt-2.5 pb-3">
         <h2 className="font-semibold text-neutral-900">{title}</h2>
         <p className="text-[13px] text-neutral-600">{note}</p>
@@ -429,7 +433,7 @@ function Board({
         type="button"
         onClick={onOpenTable}
         aria-label={`${title}: ${L.fullRanking}`}
-        className="mt-1 min-h-10 w-full rounded-lg px-3 text-left text-sm font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900"
+        className="mt-1 min-h-11 w-full rounded-lg px-3 text-left text-sm font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900"
       >
         {L.fullRanking}
       </button>
@@ -438,7 +442,7 @@ function Board({
 }
 
 const headCell =
-  "sticky top-14 z-10 border-b border-neutral-200 bg-white p-0 font-normal text-neutral-600";
+  "tall:sticky top-14 z-10 border-b border-neutral-200 bg-white p-0 font-normal text-neutral-600";
 
 function RankingTable({
   rows,
@@ -510,6 +514,7 @@ function RankingTable({
             className="cursor-pointer hover:bg-neutral-50 [&:not(:first-child)>td]:border-t [&>td]:border-neutral-100"
           >
             <td className="w-12 py-2 pl-3.5 text-neutral-500 tabular-nums lg:w-16">
+              <span className="sr-only lg:hidden">{L.rank} </span>
               {place ?? "–"}
             </td>
             <td className="px-3 py-2 wrap-anywhere">
@@ -541,6 +546,7 @@ function RankingTable({
                     : "text-neutral-600 max-lg:hidden"
                 }`}
               >
+                <span className="sr-only lg:hidden">{L.leaderboardMeasure[measure]}: </span>
                 {measureText(seat, measure, locale)}
               </td>
             ))}
