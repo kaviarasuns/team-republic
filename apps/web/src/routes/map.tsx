@@ -284,6 +284,10 @@ function MapPage() {
           }}
           locale={locale}
         />
+        {data !== null &&
+        (AsyncResult.isFailure(elections) || AsyncResult.isFailure(lokSabhaResult)) ? (
+          <LoadFailed className="my-4" retry={retry} locale={locale} />
+        ) : null}
         <AsyncResultView
           result={result}
           retry={retry}
