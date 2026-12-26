@@ -275,6 +275,70 @@ export const labels = {
     noMlaMatches: "No MLA, party or constituency matches your search.",
     leaderboardNote:
       "This ranks election results, not an MLA's work in office. A person listed here may no longer hold the seat. Bye-elections are not counted.",
+    parties: "Parties",
+    partiesIntro:
+      "Every party in the Election Commission's results for Tamil Nadu since 1967: Assembly and Lok Sabha elections.",
+    searchParties: "Search by party name or abbreviation",
+    partySearchHelp: "Type in English letters, as the Election Commission prints the names.",
+    noPartyMatches: "No party matches your search. Try fewer letters, or the abbreviation.",
+    partiesFound: (count: string, total: number) =>
+      total === 1 ? `${count} party found` : `${count} parties found`,
+    partiesWithSeats: (count: string) => `Parties that have won a seat (${count})`,
+    partiesWithoutSeats: (count: string) => `Parties that have not won a seat (${count})`,
+    partyOrder:
+      "Parties that have won a seat in a general election come first. Each list runs from A to Z by abbreviation. Under each name are the seats it won out of the seats it contested.",
+    partyTally: {
+      assembly: (won: string, contested: string, elections: number) =>
+        `Assembly: won ${won} of ${contested} seats · ${elections} ${elections === 1 ? "election" : "elections"}`,
+      lok_sabha: (won: string, contested: string, elections: number) =>
+        `Lok Sabha: won ${won} of ${contested} seats · ${elections} ${elections === 1 ? "election" : "elections"}`,
+    },
+    onlyByeElections: "Contested bye-elections only",
+    independentsHaveNoPage:
+      "Independent candidates do not belong to a party, so they have no page here.",
+    findIndependents: "Find a candidate by name",
+    partySplitNote:
+      "When a party split, merged or changed its name, it is listed separately unless the Election Commission's reports show it is the same party. For example, the 1989 Assembly report has ADK(JL), ADK(JR) and ADMK as separate parties, so they are separate here too.",
+    seeAllParties: "See all parties",
+    partySymbolNote:
+      "A symbol is shown only when the report of the party's latest general election prints the same one for all its candidates. It can change from one election to the next.",
+    symbolIn: (year: number, name: string) => `Symbol in ${year}: ${name}`,
+    alsoPrintedAs: (names: string) => `Some reports print it as ${names}`,
+    electionsContested: (count: number, first: number, last: number) =>
+      count === 1 ? `1 election, ${first}` : `${count} elections, ${first}–${last}`,
+    ofContested: (count: string) => `of ${count} contested`,
+    houseElections: { assembly: "Assembly elections", lok_sabha: "Lok Sabha elections" },
+    election: "Election",
+    shareOfState: "Share of all votes in Tamil Nadu",
+    wonPerContested: "Seats won / contested",
+    votesAndShare: "Share of all votes, and votes",
+    shareWhereContested: "Share in seats contested",
+    noCandidates: "No candidates in this report",
+    noCandidatesMark:
+      "– means the party has no candidates in that election's report. It is not 0%.",
+    aboutFigures: "About these figures",
+    partyShareNote:
+      "The share of all votes is the party's votes out of every vote in Tamil Nadu. The share in seats contested counts only the constituencies where the party had a candidate. Both include NOTA votes where the report counts them.",
+    partyAllianceNote:
+      "Alliances decide which seats a party contests. Its share of all votes can rise or fall just because it contested more or fewer seats. Each candidate is counted under the party that the report prints, even if they belong to an ally.",
+    partyMissingSeats: (year: number, count: string) =>
+      `The ${year} report has no result for ${count} seats, so they are not counted.`,
+    partyGeneralOnly: "Bye-elections are not counted in the totals above.",
+    partySeats: "Results by constituency",
+    wonOfContested: (won: string, contested: string) =>
+      `Won ${won} of the ${contested} seats it contested.`,
+    everySeatContested: "Every seat it contested",
+    highestShares: "Highest vote shares",
+    lowestShares: "Lowest vote shares",
+    showAll: (count: string) => `Show all ${count}`,
+    wonMostOften: {
+      assembly: (since: number) => `Assembly seats won most often since ${since}`,
+      lok_sabha: (since: number) => `Lok Sabha seats won most often since ${since}`,
+    },
+    wonMostOftenNote:
+      "Seats won in at least two general elections on today's boundaries, matched by constituency number. Earlier elections had other boundaries, so they are not joined.",
+    partyByeElections: "Bye-elections contested",
+    partyByeElectionsNote: "Only bye-elections we have a result for are listed.",
     missingSeats: (count: string, total: number) =>
       total === 1
         ? `This election's report has no result for ${count} seat.`
@@ -555,6 +619,70 @@ export const labels = {
     noMlaMatches: "உங்கள் தேடலுக்குப் பொருந்தும் எம்.எல்.ஏ., கட்சி அல்லது தொகுதி இல்லை.",
     leaderboardNote:
       "இது தேர்தல் முடிவுகளின் தரவரிசை; எம்.எல்.ஏ.க்களின் பணியை மதிப்பிடுவது அல்ல. இங்குள்ள ஒருவர் இப்போது அந்தத் தொகுதியின் எம்.எல்.ஏ.வாக இல்லாமல் இருக்கலாம். இடைத்தேர்தல்கள் சேர்க்கப்படவில்லை.",
+    parties: "கட்சிகள்",
+    partiesIntro:
+      "1967 முதல் தமிழ்நாட்டின் சட்டமன்ற, மக்களவைத் தேர்தல்களுக்குத் தேர்தல் ஆணையம் வெளியிட்ட முடிவுகளில் உள்ள எல்லாக் கட்சிகளும்.",
+    searchParties: "கட்சியின் பெயர் அல்லது சுருக்கம் மூலம் தேடுக",
+    partySearchHelp: "தேர்தல் ஆணையம் அச்சிடும் விதத்தில், ஆங்கில எழுத்துகளில் தட்டச்சு செய்யவும்.",
+    noPartyMatches:
+      "உங்கள் தேடலுக்குப் பொருந்தும் கட்சி இல்லை. குறைவான எழுத்துகளிலோ சுருக்கத்திலோ தேடிப் பாருங்கள்.",
+    partiesFound: (count: string, total: number) =>
+      total === 1 ? `${count} கட்சி கிடைத்தது` : `${count} கட்சிகள் கிடைத்தன`,
+    partiesWithSeats: (count: string) => `ஒரு தொகுதியிலாவது வென்ற கட்சிகள் (${count})`,
+    partiesWithoutSeats: (count: string) => `எந்தத் தொகுதியிலும் வெல்லாத கட்சிகள் (${count})`,
+    partyOrder:
+      "பொதுத் தேர்தலில் ஒரு தொகுதியிலாவது வென்ற கட்சிகள் முதலில் வருகின்றன. இரண்டு பட்டியல்களும் ஆங்கிலச் சுருக்கத்தின் அகர வரிசையில் (A–Z) உள்ளன. போட்டியிட்ட இடங்களில் எத்தனை வென்றது என்பது ஒவ்வொரு பெயருக்கும் கீழே உள்ளது.",
+    partyTally: {
+      assembly: (won: string, contested: string, elections: number) =>
+        `சட்டமன்றம்: ${contested} இடங்களில் ${won} வெற்றி · ${elections} ${elections === 1 ? "தேர்தல்" : "தேர்தல்கள்"}`,
+      lok_sabha: (won: string, contested: string, elections: number) =>
+        `மக்களவை: ${contested} இடங்களில் ${won} வெற்றி · ${elections} ${elections === 1 ? "தேர்தல்" : "தேர்தல்கள்"}`,
+    },
+    onlyByeElections: "இடைத்தேர்தல்களில் மட்டும் போட்டியிட்டது",
+    independentsHaveNoPage:
+      "சுயேச்சை வேட்பாளர்கள் எந்தக் கட்சியையும் சேர்ந்தவர்கள் அல்லர்; எனவே அவர்களுக்கு இங்கே பக்கம் இல்லை.",
+    findIndependents: "வேட்பாளரைப் பெயரால் தேடுக",
+    partySplitNote:
+      "ஒரு கட்சி பிரிந்தாலோ, இணைந்தாலோ, பெயர் மாறினாலோ, அது அதே கட்சி என்று தேர்தல் ஆணையத்தின் அறிக்கைகள் காட்டாவிட்டால் தனிக் கட்சியாகவே பட்டியலிடுகிறோம். எடுத்துக்காட்டாக, 1989 சட்டமன்றத் தேர்தல் அறிக்கையில் ADK(JL), ADK(JR), ADMK ஆகியவை தனித்தனிக் கட்சிகளாக உள்ளன; இங்கும் அப்படியே உள்ளன.",
+    seeAllParties: "எல்லாக் கட்சிகளையும் பார்க்க",
+    partySymbolNote:
+      "கட்சி கடைசியாகப் போட்டியிட்ட பொதுத் தேர்தலின் அறிக்கை, அதன் எல்லா வேட்பாளர்களுக்கும் ஒரே சின்னத்தை அச்சிட்டிருந்தால் மட்டுமே சின்னம் காட்டப்படும். தேர்தலுக்குத் தேர்தல் சின்னம் மாறலாம்.",
+    symbolIn: (year: number, name: string) => `${year}-இல் சின்னம்: ${name}`,
+    alsoPrintedAs: (names: string) => `சில அறிக்கைகளில் ${names} என்றும் அச்சிடப்பட்டுள்ளது`,
+    electionsContested: (count: number, first: number, last: number) =>
+      count === 1 ? `1 தேர்தல், ${first}` : `${count} தேர்தல்கள், ${first}–${last}`,
+    ofContested: (count: string) => `போட்டி: ${count}`,
+    houseElections: { assembly: "சட்டமன்றத் தேர்தல்கள்", lok_sabha: "மக்களவைத் தேர்தல்கள்" },
+    election: "தேர்தல்",
+    shareOfState: "தமிழ்நாட்டின் மொத்த வாக்குகளில் பங்கு",
+    wonPerContested: "வெற்றி / போட்டி",
+    votesAndShare: "மொத்த வாக்கில் பங்கு, வாக்குகள்",
+    shareWhereContested: "போட்டியிட்ட இடங்களில் பங்கு",
+    noCandidates: "இந்த அறிக்கையில் வேட்பாளர் இல்லை",
+    noCandidatesMark: "– என்றால், அந்தத் தேர்தல் அறிக்கையில் கட்சிக்கு வேட்பாளர் இல்லை என்று பொருள். அது 0% அல்ல.",
+    aboutFigures: "இந்த எண்களைப் பற்றி",
+    partyShareNote:
+      "மொத்த வாக்கில் பங்கு என்பது தமிழ்நாட்டில் பதிவான எல்லா வாக்குகளிலும் கட்சி பெற்ற வாக்குகளின் சதவீதம். போட்டியிட்ட இடங்களில் பங்கு என்பது கட்சிக்கு வேட்பாளர் இருந்த தொகுதிகளை மட்டும் கணக்கிடுகிறது. அறிக்கையில் நோட்டா வாக்குகள் இருந்தால், இரண்டிலும் அவை சேர்க்கப்படுகின்றன.",
+    partyAllianceNote:
+      "ஒரு கட்சி எந்தத் தொகுதிகளில் போட்டியிடும் என்பதைக் கூட்டணிகள் முடிவு செய்கின்றன. கூடுதலான அல்லது குறைவான தொகுதிகளில் போட்டியிட்டதாலேயே மொத்த வாக்குகளில் அதன் பங்கு ஏறலாம் அல்லது இறங்கலாம். கூட்டணிக் கட்சியைச் சேர்ந்தவராக இருந்தாலும், அறிக்கை அச்சிடும் கட்சியின் கீழேயே ஒவ்வொரு வேட்பாளரும் கணக்கிடப்படுகிறார்.",
+    partyMissingSeats: (year: number, count: string) =>
+      `${year} அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை; எனவே அவை கணக்கில் இல்லை.`,
+    partyGeneralOnly: "மேலே உள்ள மொத்தங்களில் இடைத்தேர்தல்கள் சேர்க்கப்படவில்லை.",
+    partySeats: "தொகுதி வாரியான முடிவுகள்",
+    wonOfContested: (won: string, contested: string) =>
+      `போட்டியிட்ட ${contested} தொகுதிகளில் ${won} வெற்றி.`,
+    everySeatContested: "போட்டியிட்ட எல்லாத் தொகுதிகளும்",
+    highestShares: "அதிக வாக்கு சதவீதம்",
+    lowestShares: "குறைந்த வாக்கு சதவீதம்",
+    showAll: (count: string) => `எல்லாவற்றையும் காட்டு (${count})`,
+    wonMostOften: {
+      assembly: (since: number) => `${since} முதல் அதிக முறை வென்ற சட்டமன்றத் தொகுதிகள்`,
+      lok_sabha: (since: number) => `${since} முதல் அதிக முறை வென்ற மக்களவைத் தொகுதிகள்`,
+    },
+    wonMostOftenNote:
+      "இன்றைய எல்லைகளில் நடந்த பொதுத் தேர்தல்களில் இரண்டு முறையாவது வென்ற தொகுதிகள்; தொகுதி எண்ணைக் கொண்டு பொருத்தப்பட்டவை. முந்தைய தேர்தல்களில் எல்லைகள் வேறு என்பதால் அவை சேர்க்கப்படவில்லை.",
+    partyByeElections: "போட்டியிட்ட இடைத்தேர்தல்கள்",
+    partyByeElectionsNote: "எங்களிடம் முடிவு உள்ள இடைத்தேர்தல்கள் மட்டுமே இங்கே உள்ளன.",
     missingSeats: (count: string, _total: number) =>
       `இந்தத் தேர்தலின் அறிக்கையில் ${count} தொகுதிகளுக்கு முடிவு இல்லை.`,
   },

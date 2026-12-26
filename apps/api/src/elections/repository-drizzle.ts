@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gte, lte, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect, Layer } from "effect";
 import { Database } from "../db/database.ts";
@@ -155,6 +155,14 @@ const winnerColumns = {
   },
 };
 
+const partyColumns = {
+  id: t.party.id,
+  key: t.party.key,
+  abbreviation: t.party.abbreviation,
+  nameEn: t.party.nameEn,
+  nameTa: t.party.nameTa,
+};
+
 const constituencyColumns = {
   id: t.constituency.id,
   electionId: t.constituency.electionId,
@@ -243,6 +251,16 @@ export const ElectionRepositoryDrizzle = Layer.effect(
         .innerJoin(t.election, eq(t.election.id, t.constituency.electionId))
         .leftJoin(t.acDistrict, currentDistrict)
         .leftJoin(t.lokSabhaSeatName, lokSabhaSeat);
+
+    const seatVotes = db
+      .select({
+        constituencyId: t.candidacy.constituencyId,
+        candidateVotes: sum(t.candidacy.totalVotes).as("candidate_votes"),
+      })
+      .from(t.candidacy)
+      .where(eq(t.candidacy.status, "result"))
+      .groupBy(t.candidacy.constituencyId)
+      .as("seat_votes");
 
     return ElectionRepository.of({
       listElections: run(
@@ -355,6 +373,104 @@ export const ElectionRepositoryDrizzle = Layer.effect(
         ).pipe(
           Effect.map((rows) =>
             rows.map(({ seats, ...party }) => ({ party, seats: Number(seats) })),
+          ),
+        ),
+
+      listPartyTallies: run(
+        db
+          .select({
+            party: partyColumns,
+            electionId: t.candidacy.electionId,
+            seatsContested: countDistinct(t.candidacy.constituencyId),
+            seatsWon: sql<string>`count(*) filter (where ${t.candidacy.isWinner})`,
+            symbols: sql<Array<string | null>>`array_agg(distinct ${t.candidacy.symbol})`,
+          })
+          .from(t.candidacy)
+          .innerJoin(t.party, eq(t.party.id, t.candidacy.partyId))
+          .where(eq(t.candidacy.status, "result"))
+          .groupBy(t.party.id, t.candidacy.electionId),
+      ).pipe(
+        Effect.map((rows) =>
+          rows.map((row) => ({
+            ...row,
+            seatsContested: Number(row.seatsContested),
+            seatsWon: Number(row.seatsWon),
+          })),
+        ),
+      ),
+
+      findParty: (id) =>
+        isUuid(id)
+          ? run(db.select(partyColumns).from(t.party).where(eq(t.party.id, id))).pipe(
+              Effect.map((rows) => rows[0] ?? null),
+            )
+          : Effect.succeed(null),
+
+      listGeneralElectionVotes: run(
+        db
+          .select({
+            election: electionColumns,
+            document: t.sourceDocument,
+            seats: count(),
+            candidateVotes: sum(seatVotes.candidateVotes),
+            notaVotes: sum(t.constituency.notaVotes),
+          })
+          .from(t.election)
+          .innerJoin(t.constituency, eq(t.constituency.electionId, t.election.id))
+          .innerJoin(seatVotes, eq(seatVotes.constituencyId, t.constituency.id))
+          .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.election.sourceDocumentId))
+          .where(eq(t.election.kind, "general"))
+          .groupBy(t.election.id, t.sourceDocument.id)
+          .orderBy(t.election.year),
+      ).pipe(
+        Effect.map((rows) =>
+          rows.map(({ election, document, seats, candidateVotes, notaVotes }) => ({
+            election,
+            seats: Number(seats),
+            candidateVotes: Number(candidateVotes),
+            notaVotes: Number(notaVotes),
+            source: toDocumentSource(document),
+          })),
+        ),
+      ),
+
+      listPartyCandidacies: (partyId, electionId) =>
+        run(
+          db
+            .select({
+              election: electionColumns,
+              constituency: constituencyColumns,
+              candidateId: t.candidate.id,
+              candidateNameEn: t.candidate.nameEn,
+              candidateNameTa: t.candidate.nameTa,
+              symbol: t.candidacy.symbol,
+              totalVotes: t.candidacy.totalVotes,
+              isWinner: t.candidacy.isWinner,
+              candidateVotes: seatVotes.candidateVotes,
+            })
+            .from(t.candidacy)
+            .innerJoin(t.election, eq(t.election.id, t.candidacy.electionId))
+            .innerJoin(t.constituency, eq(t.constituency.id, t.candidacy.constituencyId))
+            .innerJoin(seatVotes, eq(seatVotes.constituencyId, t.constituency.id))
+            .innerJoin(t.sourceDocument, eq(t.sourceDocument.id, t.constituency.sourceDocumentId))
+            .innerJoin(t.candidate, eq(t.candidate.id, t.candidacy.candidateId))
+            .leftJoin(t.acDistrict, currentDistrict)
+            .leftJoin(t.lokSabhaSeatName, lokSabhaSeat)
+            .where(
+              and(
+                eq(t.candidacy.partyId, partyId),
+                eq(t.candidacy.status, "result"),
+                electionId === undefined ? undefined : eq(t.candidacy.electionId, electionId),
+              ),
+            ),
+        ).pipe(
+          Effect.map((rows) =>
+            rows.map(({ constituency, totalVotes, candidateVotes, ...row }) => ({
+              ...row,
+              constituency: toConstituencyRow(constituency),
+              totalVotes: totalVotes ?? 0,
+              candidateVotes: Number(candidateVotes),
+            })),
           ),
         ),
 

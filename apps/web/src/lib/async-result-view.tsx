@@ -59,6 +59,7 @@ function errorMessage(error: unknown, retry: () => void, locale: Locale): ReactN
       case "ConstituencyNotFound":
       case "CandidateNotFound":
       case "ElectionNotFound":
+      case "PartyNotFound":
         return (
           <p
             className="rounded-lg border border-neutral-200 bg-white px-4 py-6 text-neutral-700"

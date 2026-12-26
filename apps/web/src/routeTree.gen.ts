@@ -18,6 +18,8 @@ import { Route as CandidatesCandidateIdRouteImport } from './routes/candidates/$
 import { Route as ConstituenciesConstituencyIdRouteImport } from './routes/constituencies/$constituencyId'
 import { Route as MpsIndexRouteImport } from './routes/mps/index'
 import { Route as MpsConstituencyIdRouteImport } from './routes/mps/$constituencyId'
+import { Route as PartiesIndexRouteImport } from './routes/parties/index'
+import { Route as PartiesPartyIdRouteImport } from './routes/parties/$partyId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -65,6 +67,16 @@ const MpsConstituencyIdRoute = MpsConstituencyIdRouteImport.update({
   path: '/mps/$constituencyId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PartiesIndexRoute = PartiesIndexRouteImport.update({
+  id: '/parties/',
+  path: '/parties/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartiesPartyIdRoute = PartiesPartyIdRouteImport.update({
+  id: '/parties/$partyId',
+  path: '/parties/$partyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,8 +86,10 @@ export interface FileRoutesByFullPath {
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
   '/mps/$constituencyId': typeof MpsConstituencyIdRoute
+  '/parties/$partyId': typeof PartiesPartyIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/mps/': typeof MpsIndexRoute
+  '/parties/': typeof PartiesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -85,8 +99,10 @@ export interface FileRoutesByTo {
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
   '/mps/$constituencyId': typeof MpsConstituencyIdRoute
+  '/parties/$partyId': typeof PartiesPartyIdRoute
   '/candidates': typeof CandidatesIndexRoute
   '/mps': typeof MpsIndexRoute
+  '/parties': typeof PartiesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -97,8 +113,10 @@ export interface FileRoutesById {
   '/candidates/$candidateId': typeof CandidatesCandidateIdRoute
   '/constituencies/$constituencyId': typeof ConstituenciesConstituencyIdRoute
   '/mps/$constituencyId': typeof MpsConstituencyIdRoute
+  '/parties/$partyId': typeof PartiesPartyIdRoute
   '/candidates/': typeof CandidatesIndexRoute
   '/mps/': typeof MpsIndexRoute
+  '/parties/': typeof PartiesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -110,8 +128,10 @@ export interface FileRouteTypes {
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
     | '/mps/$constituencyId'
+    | '/parties/$partyId'
     | '/candidates/'
     | '/mps/'
+    | '/parties/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -121,8 +141,10 @@ export interface FileRouteTypes {
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
     | '/mps/$constituencyId'
+    | '/parties/$partyId'
     | '/candidates'
     | '/mps'
+    | '/parties'
   id:
     | '__root__'
     | '/'
@@ -132,8 +154,10 @@ export interface FileRouteTypes {
     | '/candidates/$candidateId'
     | '/constituencies/$constituencyId'
     | '/mps/$constituencyId'
+    | '/parties/$partyId'
     | '/candidates/'
     | '/mps/'
+    | '/parties/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -144,8 +168,10 @@ export interface RootRouteChildren {
   CandidatesCandidateIdRoute: typeof CandidatesCandidateIdRoute
   ConstituenciesConstituencyIdRoute: typeof ConstituenciesConstituencyIdRoute
   MpsConstituencyIdRoute: typeof MpsConstituencyIdRoute
+  PartiesPartyIdRoute: typeof PartiesPartyIdRoute
   CandidatesIndexRoute: typeof CandidatesIndexRoute
   MpsIndexRoute: typeof MpsIndexRoute
+  PartiesIndexRoute: typeof PartiesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -213,6 +239,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MpsConstituencyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/parties/': {
+      id: '/parties/'
+      path: '/parties'
+      fullPath: '/parties/'
+      preLoaderRoute: typeof PartiesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parties/$partyId': {
+      id: '/parties/$partyId'
+      path: '/parties/$partyId'
+      fullPath: '/parties/$partyId'
+      preLoaderRoute: typeof PartiesPartyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -224,8 +264,10 @@ const rootRouteChildren: RootRouteChildren = {
   CandidatesCandidateIdRoute: CandidatesCandidateIdRoute,
   ConstituenciesConstituencyIdRoute: ConstituenciesConstituencyIdRoute,
   MpsConstituencyIdRoute: MpsConstituencyIdRoute,
+  PartiesPartyIdRoute: PartiesPartyIdRoute,
   CandidatesIndexRoute: CandidatesIndexRoute,
   MpsIndexRoute: MpsIndexRoute,
+  PartiesIndexRoute: PartiesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

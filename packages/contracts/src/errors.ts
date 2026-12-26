@@ -14,6 +14,10 @@ export class CandidateNotFound extends Schema.TaggedError<CandidateNotFound>()(
   { candidateId: Schema.String },
 ) {}
 
+export class PartyNotFound extends Schema.TaggedError<PartyNotFound>()("PartyNotFound", {
+  partyId: Schema.String,
+}) {}
+
 export class DataUnavailable extends Schema.TaggedError<DataUnavailable>()("DataUnavailable", {
   message: Schema.String,
 }) {}

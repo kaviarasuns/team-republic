@@ -153,6 +153,14 @@ export const abbreviationKey = (printed: string, fullName: string | null): strin
   return `abbr:${storedAbbreviation(printed, fullName).toUpperCase()}`;
 };
 
+export const otherAbbreviations = (key: string): ReadonlyArray<string> =>
+  [
+    ...[...RENAMED_ABBREVIATIONS].map(([abbreviation, later]) => ({ abbreviation, later })),
+    ...RENAMED_WITH_NAME,
+  ]
+    .filter(({ later }) => key === `abbr:${later}`)
+    .map(({ abbreviation }) => abbreviation);
+
 export const nameKey = (fullName: string): string => `name:${normalisePartyName(fullName)}`;
 
 export const checkSameParty = (key: string, storedName: string | null, readName: string | null) => {

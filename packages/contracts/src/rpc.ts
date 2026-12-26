@@ -15,7 +15,10 @@ import {
   LokSabhaElectionList,
   LokSabhaSeat,
   MpList,
+  PartyElectionSeats,
   PartyId,
+  PartyList,
+  PartyRecord,
   PhotoCredits,
   PhotoId,
   PhotoReportReason,
@@ -27,6 +30,7 @@ import {
   ConstituencyNotFound,
   DataUnavailable,
   ElectionNotFound,
+  PartyNotFound,
   PhotoNotFound,
 } from "./errors.ts";
 
@@ -93,6 +97,20 @@ export class ElectionRpcs extends RpcGroup.make(
     payload: { candidateId: CandidateId },
     success: CandidateProfile,
     error: CandidateNotFound,
+  }),
+  Rpc.make("ListParties", {
+    payload: {},
+    success: PartyList,
+  }),
+  Rpc.make("GetParty", {
+    payload: { partyId: PartyId },
+    success: PartyRecord,
+    error: PartyNotFound,
+  }),
+  Rpc.make("GetPartyElectionSeats", {
+    payload: { partyId: PartyId, electionId: ElectionId },
+    success: PartyElectionSeats,
+    error: Schema.Union([PartyNotFound, ElectionNotFound]),
   }),
   Rpc.make("ReportPhoto", {
     payload: {
